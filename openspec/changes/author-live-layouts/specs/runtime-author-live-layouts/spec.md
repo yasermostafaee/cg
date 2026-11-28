@@ -186,6 +186,12 @@ command.
 - **WHEN** the operator resets the first plate after playing
 - **THEN** it pauses at the first frame and the second plate retains its current state
 
+#### Scenario: Preview two fully overlapping media plates
+
+- **WHEN** the editor shows a media plate linked over another media plate
+- **THEN** both plates' named transports can be clicked independently even where their picture rectangles coincide
+- **AND** preset and Focus visibility determine which transports are shown.
+
 #### Scenario: Restore the selected preset's arrangement
 
 - **WHEN** the operator edits gaps, margins, aspect, fit or custom placement and selects Reset to defaults in Arrange
@@ -211,6 +217,8 @@ grid slot.
 - **THEN** Edit live layout, PVW and Programme use the same placement and foreground order with two independent sources
 - **AND** when moving between looks, the mask, border, title and artwork move with their plate
   through the transition.
+- **AND** on Programme at 1080i50, each linked group's titles and masks follow the native mixer
+  timing even if the plates have no border.
 
 #### Scenario: Focus a preset containing a linked overlay
 
@@ -227,3 +235,10 @@ grid slot.
 - **WHEN** a layout package compiled on an older version contains an independent overlay Focus
 - **THEN** CG Bridge refuses a request to enter that look without changing Programme
 - **AND** an existing on-air row in that look can switch to an independent Focus or return to the originating preset.
+
+#### Scenario: Upgrade an older saved base-only Focus page
+
+- **WHEN** the console rebuilds a verified authored package whose derived Focus omitted its linked overlays
+- **THEN** the new page and its metadata include the overlays and masks while retaining the original verified package
+- **AND** the Programme page is promoted only through the existing rebuild path once the prior page may be replaced safely
+- **AND** a rebuild of that same package from an older console cannot remove the restored group.

@@ -998,6 +998,82 @@ export async function compileControlLiveLayout(
   return packageBytes;
 }
 
+async function readLayoutAttachments(
+  layout: ControlLiveLayout,
+  files: ReadonlyMap<string, Uint8Array>,
+): Promise<Map<string, ControlLiveLayoutFrameAttachmentSource>> {
+  const attachments = new Map<string, ControlLiveLayoutFrameAttachmentSource>();
+  for (const { sourceId, name } of controlLiveLayoutAttachments(layout)) {
+    if (attachments.has(sourceId)) continue;
+    const raw = files.get(frameAttachmentArchivePath(sourceId));
+    if (raw === undefined || sha256Hex(raw) !== sourceId)
+      throw new FeedbackError('The saved plate graphic “{name}” is unavailable.', { name });
+    attachments.set(sourceId, await unpackControlLiveLayoutFrameAttachment(raw));
+  }
+  return attachments;
+}
+
+/** Recover derived Focus scenes from a verified, older Control-authored layout. */
+export async function restoreControlLiveLayoutFocusOverlays(
+  scene: Scene,
+  files: ReadonlyMap<string, Uint8Array>,
+): Promise<Scene> {
+  const layout = scene.controlLiveLayout;
+  const compositions = scene.compositions;
+  const groups = scene.lookGroups;
+  const authored = groups?.find(({ id }) => id === 'live-layout');
+  if (
+    !layout?.frames.some(({ overlay }) => overlay !== undefined) ||
+    compositions === undefined ||
+    groups === undefined ||
+    authored === undefined
+  )
+    return scene;
+
+  const saved = new Map(compositions.map((composition) => [composition.id, composition]));
+  const outdated = new Map<string, string>();
+  for (const look of authored.looks) {
+    const focus = controlLiveLayoutFocusTarget(layout, look.id);
+    if (focus === undefined || look.instanceId !== 'layout-look-' + look.id) continue;
+    const compositionId = look.instanceId + '-contents';
+    const children = saved.get(compositionId)?.layers[0]?.children;
+    if (children?.some(({ id }) => id === 'instance-' + focus.frameId) !== true) continue;
+    if (
+      layout.frames.some(
+        ({ id, overlay }) =>
+          overlay?.frameId === focus.frameId &&
+          !children.some((child) => child.id === 'instance-' + id),
+      )
+    )
+      outdated.set(look.id, compositionId);
+  }
+  if (outdated.size === 0) return scene;
+
+  const compiled = buildControlLiveLayoutScene(layout, await readLayoutAttachments(layout, files));
+  const updatedIds = new Set(outdated.values());
+  const replacements = new Map(
+    compiled.compositions
+      ?.filter(({ id }) => updatedIds.has(id))
+      .map((composition) => [composition.id, composition]),
+  );
+  return {
+    ...scene,
+    compositions: compositions.map(
+      (composition) => replacements.get(composition.id) ?? composition,
+    ),
+    lookGroups: groups.map((group) =>
+      group === authored
+        ? {
+            ...group,
+            looks: group.looks.map((look) =>
+              outdated.has(look.id) ? { ...look, allowOperatorAutoLayout: false } : look,
+            ),
+          }
+        : group,
+    ),
+  };
+}
+
 export async function readControlLiveLayout(bytes: Uint8Array): Promise<{
   layout: ControlLiveLayout;
   asset?: Blob;
@@ -1011,15 +1087,8 @@ export async function readControlLiveLayout(bytes: Uint8Array): Promise<{
   if (layout === undefined)
     throw new Error('This template does not contain an editable live layout.');
   const fonts = new Map<string, Blob>();
-  const attachments = new Map<string, ControlLiveLayoutFrameAttachmentSource>();
+  const attachments = await readLayoutAttachments(layout, files);
   const fallbackFiles = new Map<string, Blob>();
-  for (const { sourceId, name } of controlLiveLayoutAttachments(layout)) {
-    if (attachments.has(sourceId)) continue;
-    const raw = files.get(frameAttachmentArchivePath(sourceId));
-    if (raw === undefined || sha256Hex(raw) !== sourceId)
-      throw new FeedbackError('The saved plate graphic “{name}” is unavailable.', { name: name });
-    attachments.set(sourceId, await unpackControlLiveLayoutFrameAttachment(raw));
-  }
   for (const font of layout.fonts ?? []) {
     const entry = manifest.assetIndex.find(({ id, kind }) => id === font.id && kind === 'font');
     const data = entry === undefined ? undefined : files.get(entry.path);

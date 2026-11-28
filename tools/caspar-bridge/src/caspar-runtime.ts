@@ -16067,8 +16067,16 @@ export class CasparRuntime {
           movingFrames.has(frame.id) &&
           controlLiveLayoutPlateBorder(frame, layout.resolution) !== undefined,
       ) === true;
+    // A linked group can have captions but no border. Its foreground still
+    // follows the native mixer, even when overlap prevents a native artwork route.
+    const linkedArtwork =
+      foreground !== undefined &&
+      layout?.frames.some(
+        ({ id, overlay }) =>
+          overlay !== undefined && (movingFrames.has(id) || movingFrames.has(overlay.frameId)),
+      ) === true;
     const interlacedPresetFrameMs =
-      borderedArtwork &&
+      (borderedArtwork || linkedArtwork) &&
       this.#adapter.primarySession === page.session &&
       this.#modeReadFrom.get(channel) === this.#adapter.currentPrimary &&
       mode?.trim().toLowerCase() === '1080i5000' &&
@@ -18482,7 +18490,9 @@ export class CasparRuntime {
       const movingArtwork =
         phase.focusSlide !== undefined ||
         phase.focusArtwork !== undefined ||
-        phase.frames.some(({ from, to }) => !sameMixerRect(from, to, 1e-8));
+        phase.frames.some(({ from, to }) => !sameMixerRect(from, to, 1e-8)) ||
+        (linkedArtwork &&
+          ((phase.opacityArtwork?.length ?? 0) > 0 || (phase.decorationOpacity?.length ?? 0) > 0));
       const mixerFrameMs =
         phase.authoredPreset === true &&
         phase.focusSlide === undefined &&
@@ -18491,11 +18501,13 @@ export class CasparRuntime {
         batch.staged === true
           ? interlacedPresetFrameMs
           : null;
-      // 1080i50 PGM capture shows paced CEF artwork exactly one mixer step early
-      // in both directions without the offset. Keep the native commit deadline.
+      // The isolated 1080i50 capture puts a linked group's HTML-only captions
+      // two steps behind its native masks with the native-border calibration.
+      // Advance the linked artwork by a frame against the same mixer deadline.
       const focusAdvance =
         phase.focusSlide !== undefined && phase.durationMs > 0 ? focusArtworkAdvance : 0;
-      const artworkOffset = mixerFrameMs ?? -focusAdvance;
+      const artworkOffset =
+        mixerFrameMs === null ? -focusAdvance : mixerFrameMs * (linkedArtwork ? -1 : 1);
       const delayArtwork = phase.delayMs !== undefined || mixerFrameMs !== null;
       const backdropLook =
         effect.focusSwap?.motionArtwork?.lookId ?? effect.focusSwap?.stationaryBackdropLook;

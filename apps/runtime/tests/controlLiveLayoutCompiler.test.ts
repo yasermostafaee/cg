@@ -105,7 +105,7 @@ describe('CG Control authored live layouts', () => {
       presets: [...baseline.presets, single],
     };
     const bytes = await compileControlLiveLayout(layout);
-    const { scene } = await unpack(bytes);
+    const { scene, manifest } = await unpack(bytes);
     const carrier = buildTemplateLiveSources(scene);
     const panel = carrier.looks?.find(({ id }) => id === layout.defaultPresetId);
     const pair = carrier.looks?.find(({ id }) => id === 'preset-pair');
@@ -156,6 +156,48 @@ describe('CG Control authored live layouts', () => {
     expect(baseIn(single.id)).not.toHaveProperty('hiddenTextIds');
     expect(baseIn(controlLiveLayoutFocusLookId(single.id, baseId))).toHaveProperty('hiddenTextIds');
     expect((await readControlLiveLayout(bytes)).layout).toEqual(layout);
+
+    const oldFocusId = controlLiveLayoutFocusLookId(layout.defaultPresetId, baseId);
+    const oldFocusComposition = 'layout-look-' + oldFocusId + '-contents';
+    const legacy = await pack({
+      scene: {
+        ...scene,
+        compositions:
+          scene.compositions?.map((composition) =>
+            composition.id === oldFocusComposition
+              ? {
+                  ...composition,
+                  layers: composition.layers.map((layer) => ({
+                    ...layer,
+                    children: layer.children.filter(({ id }) => id !== 'instance-' + overlayId),
+                  })),
+                }
+              : composition,
+          ) ?? [],
+      },
+      manifestExtras: manifest,
+      indexHtml: '',
+      cgJs: '',
+      cgCss: '',
+    });
+    expect(
+      buildTemplateLiveSources((await unpack(legacy)).scene).looks?.find(
+        ({ id }) => id === oldFocusId,
+      )?.rects[overlayId],
+    ).toBeUndefined();
+    const delivery = await produceTemplateDelivery(legacy);
+    const rebuiltFocus = delivery.template.liveSources?.looks?.find(({ id }) => id === oldFocusId);
+    expect(rebuiltFocus).toEqual(focus);
+    expect(delivery.template.controlLiveLayoutSource).toBe(sha256Hex(legacy));
+    expect(delivery.template.controlLiveLayout).toEqual(layout);
+    const exportedScene = (html: string): unknown => {
+      const json = /^\s*var scene = (\{.+\});$/m.exec(html)?.[1];
+      if (json === undefined) throw new Error('Missing scene in the Programme page');
+      return JSON.parse(json) as unknown;
+    };
+    expect(exportedScene(delivery.html)).toEqual(
+      exportedScene((await produceTemplateDelivery(bytes)).html),
+    );
   });
 
   it('keeps legacy plates transparent on Programme and applies authored fallback per plate', async () => {

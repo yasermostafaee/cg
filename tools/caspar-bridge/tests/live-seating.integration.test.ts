@@ -4355,6 +4355,7 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
     id: 'resized',
     name: 'Resized',
     customRects: { ...preset.customRects, base: { x: 0.125, y: 0.125, width: 0.75, height: 0.75 } },
+    hiddenFocusTitles: ['overlay'],
   };
   const layout: ControlLiveLayout = {
     id: 'lower-third',
@@ -4437,6 +4438,7 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
     controlLiveLayout: layout,
     liveSources: { ...legacyTemplate.liveSources, looks: [wide, large, focus, guestFocus] },
   };
+  const pacedHtml = PRESET_ARTWORK_FADE_HTML + CG_LIVE_PRESET_MIXER_PACING_PAGE_MARKER;
   const r = await boot({
     template: currentTemplate,
     catalog: catalog({ layerRange: DEPARTURE_BAND }),
@@ -4445,7 +4447,7 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
       ['overlay', 'src-b'],
       ['guest', 'src-c'],
     ]),
-    html: PRESET_ARTWORK_FADE_HTML,
+    html: pacedHtml,
   });
 
   expect(await loadAndTake(r)).toMatchObject({ accepted: true });
@@ -4472,6 +4474,7 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
     clip: string,
   ) => {
     const mark = (await recvLines()).length;
+    const fromLookKey = from.id + '/overlay';
     expect(await r.setActiveLook('item-1', to.id, focusMotion)).toEqual({ ok: true });
     const lines = (await recvLines()).slice(mark);
     const move = lines.findIndex(
@@ -4484,17 +4487,35 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
     const commit = 'MIXER 1 COMMIT';
     const batch = lines.slice(lines.lastIndexOf(commit, move) + 1, lines.indexOf(commit, move));
     expect(batch).toContain(`MIXER ${overlaySlot} CLIP ${clip}${pacing}`);
-    const artworkFrames = lines.flatMap(
-      (line) => nativeBorderControl(line)?.frameTransition?.frames ?? [],
+    const artwork = lines.flatMap((line) => nativeBorderControl(line)?.frameTransition ?? []);
+    const movingOverlay = artwork.filter((phase) =>
+      phase.frames.some(
+        ({ frameKey, from, to }) => frameKey === fromLookKey && from.width !== to.width,
+      ),
     );
-    expect(artworkFrames).toContainEqual({
-      frameKey: from.id + '/overlay',
+    expect(movingOverlay).toHaveLength(2);
+    for (const phase of movingOverlay) {
+      expect(phase.mixerFrameMs).toBe(40);
+      expect(phase.delayMs).toBe(0);
+    }
+    expect(movingOverlay.flatMap(({ frames }) => frames)).toContainEqual({
+      frameKey: fromLookKey,
       lookId: from.id,
       from: from.rects.overlay,
       to: to.rects.overlay,
       fromOpacity: 1,
       toOpacity: 1,
     });
+    if (from.id === focusedId || to.id === focusedId)
+      expect(
+        movingOverlay.flatMap(({ decorationOpacity }) => decorationOpacity ?? []),
+      ).toContainEqual({
+        plateId: 'overlay',
+        title: {
+          fromOpacity: Number(from.id !== focusedId),
+          toOpacity: Number(to.id !== focusedId),
+        },
+      });
   };
   await assertMotion(wide, large, '0.3125 0.3125 0.375 0.375', '0.40625 0.40625 0.1875 0.1875');
   const assertOverlayRefused = async () => {
@@ -4539,11 +4560,15 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
   }
   const switches = (await recvLines()).slice(beforeSwitches);
   expect(switches.some((line) => line.startsWith('PLAY '))).toBe(false);
-  expect(
-    switches.flatMap((line) => nativeBorderControl(line)?.frameTransition?.frames ?? []),
-  ).toEqual(
+  const switchPhases = switches.flatMap((line) => nativeBorderControl(line)?.frameTransition ?? []);
+  expect(switchPhases.flatMap(({ frames }) => frames)).toEqual(
     expect.arrayContaining([expect.objectContaining({ frameKey: focusedId + '/overlay' })]),
   );
+  const fades = switchPhases.filter(
+    ({ durationMs, opacityArtwork }) => durationMs > 0 && (opacityArtwork?.length ?? 0) > 0,
+  );
+  expect(fades.length).toBeGreaterThan(0);
+  for (const phase of fades) expect(phase.mixerFrameMs).toBe(40);
 
   await assertMotion(focus, large, '0.3125 0.3125 0.375 0.375', '0.40625 0.40625 0.1875 0.1875');
   expect(visiblePlates()).toEqual(['base', 'guest', 'overlay']);
@@ -4595,6 +4620,28 @@ it('keeps a linked overlay mask with its picture and artwork through Take, prese
   expect(controls.some((control) => control.look === focusedId)).toBe(true);
   expect(controls.every((control) => control.frameTransition == null)).toBe(true);
   expect(recovery.some((line) => / [1-9]\d* easeinoutquad DEFER$/.test(line))).toBe(false);
+
+  // Saving the corrected compilation off air must refresh the already-loaded row.
+  expect(await r.out('item-1')).toMatchObject({ accepted: true });
+  const recompiled = r.templateSourcePut(
+    Buffer.from('recompiled linked layout').toString('base64'),
+  );
+  expect(recompiled.stored).toBe(true);
+  const recompiledSha = recompiled.sha256!;
+  const upgraded = r.templateImport(
+    { ...currentTemplate, controlLiveLayoutSource: recompiledSha },
+    pacedHtml,
+    1,
+    { sourceSha256: recompiledSha, expectedControlLayoutSource: sourceSha256 },
+  );
+  expect(upgraded.registered).toBe(true);
+  const beforeRetake = (await recvLines()).length;
+  expect(await r.take('item-1')).toMatchObject({ accepted: true });
+  expect(r.activeLookId('item-1')).toBe(focusedId);
+  expect(visiblePlates()).toEqual(['base', 'overlay']);
+  const retake = (await recvLines()).slice(beforeRetake);
+  expect(retake.some((line) => /CG 1-\d+ ADD .*lower-third~/.test(line))).toBe(true);
+  expect(retake.some((line) => /MIXER 1-\d+ CLIP 0\.375 0\.375 0\.25 0\.25/.test(line))).toBe(true);
 });
 
 it('seats inputs for a future overlapping Look without replaying them when that Look is entered', async () => {

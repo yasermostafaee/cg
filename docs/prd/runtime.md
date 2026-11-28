@@ -5551,6 +5551,8 @@ relative to the base once, with the upper plate's existing independent source an
 - WHEN the layout is saved, reopened or rehearsed THEN the link, source, mask, placement and foreground order agree with Programme.
 - WHEN the operator invokes Focus THEN the selected base expands with its linked overlays and their masks. Only independent plates are offered as Focus destinations.
 - WHEN the operator presses the corner Focus control in New/Edit live layout THEN it opens Focus even where another shot overlaps that corner.
+- WHEN linked plates overlap and their media previews are available THEN each plate has independently usable preview transport controls.
+- WHEN CG Control rebuilds an older verified authoring package THEN it restores linked overlays in the derived Focus looks. A row on air continues with its current page until that page can be replaced safely.
 - WHEN the operator returns from Focus THEN the originating preset and its overlays are restored.
 - WHEN an existing row is showing a legacy overlay-only Focus THEN the operator can return to its original preset or select a valid Focus.
 - WHEN the operator edits a plate THEN Overlay on is below Focus label.

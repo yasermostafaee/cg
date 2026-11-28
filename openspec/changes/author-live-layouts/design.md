@@ -88,6 +88,14 @@ resolves for the originating preset and current Programme geometry, and the oper
 switch away from it. A new command to enter that destination is refused before output changes.
 The plate settings place Overlay on immediately below Focus label.
 
-Packages compiled before this fix contain their original base-only Focus artwork. Open the
-layout in Edit live layout and save it with the updated console while the layout is off air
-to regenerate its Focus looks through the regular save and import path.
+For a verified older authoring package, rederive the affected Focus compositions from the
+saved layout and its verified attachments before exporting the page and deriving its metadata.
+The page rebuild keeps the package bytes and only promotes the new page when the previous
+one is free. A rebuild of the same package preserves a group once it has been restored.
+
+Linked media transports in the editor use a dedicated row below the preview. They remain
+accessible when the base and overlay have the same picture rectangle or the mask clips the
+upper picture. Picture order and the Focus control remain in the stage.
+
+On observed 1080i50 outputs, the linked group's Programme artwork uses the existing mixer-paced
+transition path, including borderless plates and opacity-only title changes.

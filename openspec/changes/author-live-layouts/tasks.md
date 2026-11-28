@@ -77,4 +77,12 @@
       the Bridge AMCP mock. Focus, switching and Return preserve the intended mask and plate order.
 - [x] The Bridge AMCP mock verified grouped Push, Slide over and Fade in each direction between
       a single plate and the masked group without replaying their inputs.
+- [x] Windows Edge reproduced the blocked Play button and verified independent transports
+      in the editor's fully overlapping masked preset, Focus and narrow RTL layout (B-466).
+- [x] Verified automatic restoration from a base-only package with its original digest. On
+      isolated CasparCG 2.5.0 at 1080i50, the rebuild waited until Stop, and Take on the same
+      row restored the masked Focus. Recorded motion between presets and Focus improved
+      caption-width alignment relative to the masked picture from 27 to 1.25 pixels at the
+      95th percentile of the 480 × 270 capture. Bridge tests reject an older rebuild of
+      the same package that would remove the linked group (B-467).
 - [ ] Record the target Playout and carrying Linux results.

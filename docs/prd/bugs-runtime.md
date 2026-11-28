@@ -14375,3 +14375,21 @@ shots. Linked overlays stay out of the independent Focus list.
 
 **Expected.** The layout button uses the normal active layout accent and PVW controls keep
 their distinct purple status.
+
+## [~] B-466 — Keep both video transports accessible when linked plates overlap ⟨priority: medium — owner, 2026-11-28⟩ — `openspec/changes/author-live-layouts/`
+
+**Repro.** Link two media plates and place their preview rectangles over one another. The
+linked plate's Play button intercepts the Play button on the base.
+
+**Expected.** Both plates have individually named, independently clickable controls even
+with fully overlapping rectangles, in the editor's preset and Focus views.
+
+## [~] B-467 — Rebuild legacy masked Focus and synchronize its titles on PGM ⟨priority: high — owner, 2026-11-28⟩ — `openspec/changes/author-live-layouts/`
+
+**Repro.** An older saved linked layout opens with the overlay in the editor, while its
+stored Programme Focus page still contains only the base. On 1080i50, visible titles
+can move out of step with native pictures and masks during a grouped switch.
+
+**Expected.** Normal verified page rebuild restores the grouped Focus without changing the
+saved package or a page already on air. The picture, mask and title follow the same mixer
+timing, including each look's title visibility.

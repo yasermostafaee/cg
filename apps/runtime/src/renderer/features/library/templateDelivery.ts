@@ -50,7 +50,10 @@ import { bytesToBase64 } from './packageBytes.js';
 import { collectListFieldTargets, type ListFieldTargets } from '../inspector/listFieldTargets.js';
 import { sharedFrameTitlesOf } from '../inspector/sharedFrameTitles.js';
 import { countdownTargetFieldsOf } from './countdownTargetFields.js';
-import { labelControlLiveLayoutFieldGroups } from '../liveLayouts/controlLiveLayoutCompiler.js';
+import {
+  labelControlLiveLayoutFieldGroups,
+  restoreControlLiveLayoutFocusOverlays,
+} from '../liveLayouts/controlLiveLayoutCompiler.js';
 
 /**
  * 🔴 `BOOK-EXPORT-01` (`B-350`) — **A FILE THAT IS NOT A TEMPLATE, IN THE OPERATOR'S WORDS.** Each
@@ -179,6 +182,8 @@ export interface TemplateImportBridge {
 }
 
 let lastBuild: { fontsCss: string; runtimeBuild: string } | null = null;
+// Page rebuilds also depend on any repair applied to the verified scene before export.
+const TEMPLATE_SCENE_REVISION = 'linked-focus-overlays-1';
 
 /**
  * 🔴 `PAGE-REBUILD-01` (`C-034`) — **WHICH TEMPLATE RUNTIME THIS CONSOLE BUILDS PAGES WITH**: its
@@ -189,7 +194,12 @@ let lastBuild: { fontsCss: string; runtimeBuild: string } | null = null;
 export function pageBuildOf(consoleVersion: string, fontsCss: string): PageBuild {
   // The fingerprint hashes ~800 KB of runtime text; it cannot change while the page runs.
   if (lastBuild?.fontsCss !== fontsCss) {
-    lastBuild = { fontsCss, runtimeBuild: pageRuntimeBuild(fontsCss) };
+    lastBuild = {
+      fontsCss,
+      runtimeBuild: sha256Hex(
+        pageRuntimeBuild(fontsCss) + '\u0000' + TEMPLATE_SCENE_REVISION,
+      ).slice(0, 16),
+    };
   }
   return { consoleVersion, runtimeBuild: lastBuild.runtimeBuild };
 }
@@ -338,7 +348,8 @@ export async function produceTemplateDelivery(
   */
   // Older duplicated compositions can carry bindings to elements in the original. Repair
   // their field definitions before both the operator metadata and programme page are derived.
-  const scene = withPageLists(discardMissingSceneElementBindings(unpacked));
+  const restored = await restoreControlLiveLayoutFocusOverlays(unpacked, files);
+  const scene = withPageLists(discardMissingSceneElementBindings(restored));
   const thumbnailPng = files.get('thumbnails/320.png');
 
   // B-067 — the operator's field form must be the template's FULL field closure, not the

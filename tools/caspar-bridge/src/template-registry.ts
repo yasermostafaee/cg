@@ -11,7 +11,12 @@ import {
   type PageBuild,
   type TemplateInfo,
 } from '@cg/shared-ipc';
-import { compareSemver, parseSemver } from '@cg/shared-schema';
+import {
+  compareSemver,
+  controlLiveLayoutFocusTarget,
+  controlLiveLayoutFocusVisibleFrameIds,
+  parseSemver,
+} from '@cg/shared-schema';
 import type { ActorContext } from './actor-context.js';
 import { CatalogueThumbnailStore } from './catalogue-thumbnail-store.js';
 import { readSharedVcgThumbnail } from './shared-template-thumbnail.js';
@@ -147,6 +152,38 @@ function builtByNewer(version: StoredVersion, build: PageBuild): boolean {
   const theirs = parseSemver(version.build.consoleVersion);
   const mine = parseSemver(build.consoleVersion);
   return theirs !== null && mine !== null && compareSemver(theirs, mine) > 0;
+}
+
+/** Rebuilding the same retained package must keep a Focus group already present on Programme. */
+function losesLinkedFocus(previous: StoredVersion, incoming: TemplateInfo): boolean {
+  const { controlLiveLayout: layout, liveSources } = previous.info;
+  const source = previous.sourceSha256;
+  if (
+    layout === undefined ||
+    source === undefined ||
+    previous.info.controlLiveLayoutSource !== source ||
+    incoming.controlLiveLayoutSource !== source ||
+    !layout.frames.some(({ overlay }) => overlay !== undefined)
+  )
+    return false;
+
+  const nextLooks = new Map(incoming.liveSources?.looks?.map((look) => [look.id, look]));
+  return (
+    liveSources?.looks?.some((look) => {
+      const focus = controlLiveLayoutFocusTarget(layout, look.id);
+      if (focus === undefined || look.rects[focus.frameId] === undefined) return false;
+      const next = nextLooks.get(look.id);
+      return controlLiveLayoutFocusVisibleFrameIds(layout, focus.frameId)
+        .slice(1)
+        .some(
+          (id) =>
+            look.rects[id] !== undefined &&
+            (next?.rects[focus.frameId] === undefined ||
+              next.rects[id] === undefined ||
+              (look.masks?.[id] !== undefined && next.masks?.[id] === undefined)),
+        );
+    }) ?? false
+  );
 }
 
 /**
@@ -833,7 +870,7 @@ export class TemplateRegistry {
    *
    * `stale` when there is nothing to do: the old page is gone or no list names it, it is current or
    * a newer CG Control built it, a rebuild of it is already waiting, or the new page is another
-   * template.
+   * template, or rebuilding the same package loses a previously compiled linked Focus.
    */
   rebuild(
     oldVersionId: string,
@@ -853,7 +890,8 @@ export class TemplateRegistry {
       old.build?.runtimeBuild === build.runtimeBuild ||
       builtByNewer(old, build) ||
       this.#pending.has(oldVersionId) ||
-      (result.ok && result.info.templateId !== old.templateId)
+      (result.ok &&
+        (result.info.templateId !== old.templateId || losesLinkedFocus(old, result.info)))
     ) {
       return { outcome: 'stale' };
     }

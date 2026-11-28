@@ -5,6 +5,11 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TEMPLATE_SOURCE_MAX_BYTES, type PageBuild, type TemplateInfo } from '@cg/shared-ipc';
 import {
+  CONTROL_LIVE_LAYOUT_DEFAULT_EFFECTS,
+  controlLiveLayoutFocusLookId,
+  type ControlLiveLayout,
+} from '@cg/shared-schema';
+import {
   TemplateRegistry,
   registryRecordFileName,
   templateVersionId,
@@ -242,6 +247,98 @@ describe('PAGE-REBUILD-01 — one page, built again', () => {
     expect(reg.rebuild('0000000000000000', NEW, ok, free, null).outcome).toBe('stale');
     expect(reg.versionOn(1, 'news')).toBe(v1);
     expect(reg.storedVersions()).toEqual([v1]);
+  });
+
+  it('keeps a rebuilt linked Focus and its mask when another build of the same release offers the older output', () => {
+    const reg = new TemplateRegistry();
+    expect(reg.putSource(PACKAGE)).toEqual({ ok: true, sha256: PACKAGE_SHA });
+    const resolution = { width: 1920, height: 1080 };
+    const base = { ...resolution, x: 0, y: 0 };
+    const overlay = { x: 0, y: 810, width: 960, height: 270 };
+    const mask = { mode: 'inside' as const, rects: [{ x: 0, y: 0, width: 1, height: 0.5 }] };
+    const layout: ControlLiveLayout = {
+      id: 'linked',
+      name: 'Linked mask',
+      resolution,
+      frameRate: 25,
+      frames: [
+        { id: 'base', title: 'Base' },
+        {
+          id: 'overlay',
+          title: 'Overlay',
+          overlay: { frameId: 'base', rect: { x: 0, y: 0.75, width: 0.5, height: 0.25 } },
+          liveMask: mask,
+        },
+      ],
+      presets: [
+        {
+          id: 'panel',
+          name: 'Panel',
+          frameIds: ['base'],
+          arrangement: 'side-by-side',
+          horizontalGap: 0,
+          verticalGap: 0,
+          hiddenTitles: [],
+          hiddenFocusTitles: [],
+          reverse: false,
+        },
+      ],
+      defaultPresetId: 'panel',
+      background: { kind: 'color', color: '#000000' },
+      effects: CONTROL_LIVE_LAYOUT_DEFAULT_EFFECTS,
+    };
+    const focus = {
+      id: controlLiveLayoutFocusLookId('panel', 'base'),
+      name: 'Focus',
+      entered: { mode: 'cut' as const },
+      rects: { base, overlay },
+      masks: { overlay: mask },
+    };
+    const carrier = {
+      resolution,
+      defaultPosition: { anchor: 'center' as const, offset: { x: 0, y: 0 } },
+      sources: [],
+    };
+    const authored = {
+      controlLiveLayout: layout,
+      controlLiveLayoutSource: PACKAGE_SHA,
+    };
+    const before = info('linked', {
+      ...authored,
+      liveSources: { ...carrier, looks: [{ ...focus, rects: { base }, masks: {} }] },
+    });
+    const after = info('linked', { ...authored, liveSources: { ...carrier, looks: [focus] } });
+    const noMask = info('linked', {
+      ...authored,
+      liveSources: { ...carrier, looks: [{ ...focus, masks: {} }] },
+    });
+    const oldBuild = { ...OLD, consoleVersion: '1.2.13' };
+    const newBuild = { ...NEW, consoleVersion: '1.2.13' };
+    const { versionId: v1 } = reg.importOn([1, 2], before, '<html>old</html>', {
+      build: oldBuild,
+      sourceSha256: PACKAGE_SHA,
+    });
+    const html = '<html>linked focus</html>';
+    const v2 = templateVersionId(after, html);
+    expect(reg.rebuild(v1, newBuild, { ok: true, info: after, html }, free, null).outcome).toBe(
+      'rebuilt',
+    );
+    expect(reg.versionOn(1, 'linked')).toBe(v2);
+    expect(reg.rebuildPlan(oldBuild).rebuild).toHaveLength(1);
+    for (const olderInfo of [before, noMask]) {
+      const offered = { ok: true as const, info: olderInfo, html: '<html>regressed</html>' };
+      expect(reg.rebuild(v2, oldBuild, offered, busy, null).outcome).toBe('stale');
+      expect(reg.isRebuildPending(v2)).toBe(false);
+      expect(reg.versionOn(2, 'linked')).toBe(v2);
+      expect(reg.htmlForServeKey(reg.serveKeyOf(v2) ?? '')).toBe(html);
+      expect(reg.storedVersions()).toEqual([v2]);
+    }
+    const imported = reg.importOn([1], before, '<html>manual import</html>', {
+      build: oldBuild,
+      sourceSha256: PACKAGE_SHA,
+    });
+    expect(reg.versionOn(1, 'linked')).toBe(imported.versionId);
+    expect(reg.versionOn(2, 'linked')).toBe(v2);
   });
 
   it('a held-back rebuild whose old page left every list meanwhile is dropped, and its page collected', () => {
