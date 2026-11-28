@@ -4314,6 +4314,11 @@ and both app assertions now follow this contract; verification evidence belongs 
 **2026-11-07 owner supersession:** for the `1.0.0` installers, the visible Revision segment is removed.
 The revision remains in the shared structured build identity for diagnostics only.
 
+**2026-11-28 build identifier:** use a unique Git prefix of at least eight characters on
+the CG Control settings rail, in CG Designer's diagnostics and on the setup windows.
+The Git checkout's default abbreviation can be seven characters. For `dd439deb` the
+settings rail showed `dd439de`, which differed from the identifier on the installer folder.
+
 ## [~] P-077 — Keep a website-ready version history ⟨priority: high — the owner, 2026-11-08⟩ — `openspec/changes/add-versioned-release-history/`
 
 **What:** Keep release changes in one tracked data file and generate a self-contained Persian, English and Arabic

@@ -222,8 +222,9 @@ test('mirrors settings and layers for Persian and Arabic, and isolates a Latin i
   const build = page.getByTestId('app-build');
   await expect(build).toContainText('شناسهٔ ساخت');
   const identifier = build.locator('bdi[dir="ltr"]');
-  await expect(identifier).toHaveText(/^[a-f0-9]{7,12}$/);
+  await expect(identifier).toHaveText(/^[a-f0-9]{8,}$/);
   await expect(identifier).toHaveCSS('direction', 'ltr');
+  const buildId = await identifier.textContent();
 
   await page.getByRole('dialog').getByRole('button', { name: 'بستن', exact: true }).click();
   await expect(page.getByRole('img', { name: /^پیش‌نمایش خالی است/ })).toContainText(
@@ -243,6 +244,8 @@ test('mirrors settings and layers for Persian and Arabic, and isolates a Latin i
   await expect(page.getByText('لغة الواجهة', { exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'عام', exact: true })).toBeVisible();
   await expect(page.locator('#cg-feedback-language')).toHaveValue('en');
+  await expect(identifier).toHaveText(buildId ?? '');
+  await expect(identifier).toHaveCSS('direction', 'ltr');
 
   await page.getByRole('dialog').getByRole('button', { name: 'إغلاق', exact: true }).click();
   await expect(page.locator('[data-layer="98"]')).toContainText('محظور');

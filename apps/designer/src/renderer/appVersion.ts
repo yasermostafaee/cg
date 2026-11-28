@@ -10,8 +10,8 @@
  */
 export const APP_VERSION: string = __CG_BUILD__.version;
 
-/** The exact build behind the version, for the line's `title`: `0.9.0 · 5f3c2a1 · 2026-09-29`. */
+/** The exact build behind the version, for the line's `title`: `0.9.0 · 5f3c2a1d · 2026-09-29`. */
 export const APP_BUILD = `${__CG_BUILD__.version} · ${__CG_BUILD__.sha} · ${__CG_BUILD__.builtAt}`;
 
-/** `D-161` — the build alone, as Help → About names it beside the version: `5f3c2a1 · 2026-09-29`. */
+/** `D-161` — the build alone, as Help → About names it beside the version: `5f3c2a1d · 2026-09-29`. */
 export const APP_BUILD_REF = `${__CG_BUILD__.sha} · ${__CG_BUILD__.builtAt}`;

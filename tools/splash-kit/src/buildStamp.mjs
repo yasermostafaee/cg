@@ -24,7 +24,8 @@ import { readFileSync } from 'node:fs';
  */
 
 /**
- * The short commit SHA — and this function MUST NEVER FAIL THE BUILD.
+ * The unique Git revision, abbreviated to at least eight characters. This helper
+ * must never fail the build.
  *
  * A source tree with no `.git` is normal, not an error: release tarballs and Docker layers
  * that copy sources without the repository both hit it, and a build that died because it
@@ -43,7 +44,7 @@ import { readFileSync } from 'node:fs';
  */
 export function shortShaOrFallback(cwd) {
   try {
-    const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    const sha = execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],

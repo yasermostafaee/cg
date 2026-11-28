@@ -23,3 +23,13 @@ carrying-commit Linux result are still owed and are not inferred from these focu
 Owner supersession, 2026-11-07: installed `1.0.0` splashes deliberately omit the visible Revision
 segment. The shared structured build identity still retains the revision for diagnostics; only the
 operator-facing text is `Version … · Build date …`.
+
+## 3. Build identifier
+
+- [x] Request a unique Git prefix of at least eight characters in the shared build stamp.
+- [x] Use the same helper for packed installers and Setup preview.
+- [x] Windows Chromium verified the identifier in English, Persian and Arabic with Git's default
+      abbreviation set to seven. The Control and Designer stamps and the three Setup pack
+      arguments all resolved to `dd439deb`.
+- [ ] Verify the exact identifier inside each new Windows installer.
+- [ ] Record the carrying Linux E2E result.

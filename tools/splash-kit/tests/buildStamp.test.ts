@@ -47,6 +47,18 @@ describe('the startup build stamp', () => {
     expect(result.stampText).toBe('Build date 2026-11-05');
   });
 
+  it('asks Git for an unambiguous revision of at least eight characters', () => {
+    const dir = app('1.2.13');
+    // Git may give an extra character when eight would be ambiguous.
+    gitRevision.mockReturnValue('dd439deb9\n');
+    expect(createBuildStamp(dir).stamp.sha).toBe('dd439deb9');
+    expect(gitRevision).toHaveBeenCalledWith(
+      'git',
+      ['rev-parse', '--short=8', 'HEAD'],
+      expect.objectContaining({ cwd: dir }),
+    );
+  });
+
   it('retains the release version when Git is unavailable', () => {
     gitRevision.mockImplementation(() => {
       throw new Error('Git unavailable');

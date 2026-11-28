@@ -127,6 +127,7 @@ test('B1 — Station setup reads "Version <release>" at the foot of its rail, in
   if (buildId === 'nogit') {
     await expect(build).toHaveCount(0);
   } else {
+    expect(buildId).toMatch(/^[a-f0-9]{8,}$/);
     await expect(build).toHaveText(`Build ${buildId}`);
     await expect(build).toBeVisible();
     const fontSize = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize);
