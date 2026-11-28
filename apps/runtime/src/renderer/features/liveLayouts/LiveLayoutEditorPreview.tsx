@@ -604,12 +604,19 @@ export function LiveLayoutEditorPreview({
   const full: LiveSourceRect = { x: 0, y: 0, width: raster.width, height: raster.height };
   const frameOrder = controlLiveLayoutPresetFrameIds(preset);
   const visiblePresetFrames = controlLiveLayoutPresetVisibleFrameIds(layout, preset);
+  const basesWithOverlays = new Set(
+    layout.frames.flatMap(({ overlay }) => (overlay === undefined ? [] : [overlay.frameId])),
+  );
   const editorFrames = controlLiveLayoutPaintFrames(layout).map((input) => {
     const number = String(layout.frames.indexOf(input) + 1);
     const alias = input.focusAlias?.trim();
+    const { id, sourceId } = input;
+    const source = labelledSource(sourceId);
     return {
       input,
       number,
+      source,
+      linked: input.overlay !== undefined || basesWithOverlays.has(id),
       position: frameOrder.indexOf(input.id) + 1,
       focusLabel: alias || number,
       focusName: alias
@@ -630,10 +637,9 @@ export function LiveLayoutEditorPreview({
   const inputPreviews = usePreviewAudioControls(
     channel,
     true,
-    editorFrames.flatMap(({ input }) => {
+    editorFrames.flatMap(({ input, source }) => {
       const id = input.sourceId;
       if (id === undefined || visible[input.id] === undefined) return [];
-      const source = labelledSource(id);
       if (source === null || source.origin !== 'input') return [];
       return [
         {
@@ -643,6 +649,55 @@ export function LiveLayoutEditorPreview({
         },
       ];
     }),
+  );
+  const previews = editorFrames.map((frame) => {
+    const { input, source, focusLabel } = frame;
+    const { id, sourceId } = input;
+    const activeShot = visible[id] !== undefined;
+    const pictureKey = pvwPlateMediaKey({ elementId: id, sourceId: sourceId ?? null });
+    const mediaEntry = catalog.sources.find((entry) => entry.id === sourceId)?.media;
+    const mediaSource =
+      sourceId !== undefined &&
+      playoutMediaIdOf(sourceId) !== null &&
+      source?.origin === 'media' &&
+      !source.unavailable &&
+      (source.durationMs ?? 0) > 1
+        ? {
+            id: sourceId,
+            name: source.name,
+            media:
+              mediaEntry ??
+              (source.durationMs === undefined ? undefined : { durationMs: source.durationMs }),
+          }
+        : undefined;
+    const transport =
+      activeShot && mediaSource !== undefined ? (
+        <div className="cg-live-layout-shot-transport">
+          <PlateMediaPlayer
+            key={JSON.stringify([channel, pictureKey, mediaEntry?.fingerprint])}
+            pictureKey={pictureKey}
+            label={plateDisplayName(id, undefined, layout)}
+            source={mediaSource}
+            channel={channel}
+            onPicture={onMediaPicture}
+          />
+        </div>
+      ) : activeShot &&
+        sourceId !== undefined &&
+        inputPreviews.pictureStateOf(sourceId) !== undefined ? (
+        <div className="cg-live-layout-shot-transport cg-live-layout-shot-live-controls">
+          <PreviewInputControls
+            controls={inputPreviews}
+            sourceId={sourceId}
+            name={source?.name ?? focusLabel}
+          />
+        </div>
+      ) : undefined;
+    return { ...frame, activeShot, pictureKey, mediaSource, transport };
+  });
+  // A linked picture can cover the base corner even where its mask is transparent.
+  const linkedTransports = previews.filter(
+    ({ linked, transport }) => linked && transport !== undefined,
   );
 
   // The editor has no programme target. Its retained DOM shots can reuse the
@@ -864,29 +919,21 @@ export function LiveLayoutEditorPreview({
         {backgroundUrl !== undefined && layout.background.kind === 'video' && (
           <video src={backgroundUrl} muted loop playsInline autoPlay aria-hidden="true" />
         )}
-        {editorFrames.map(({ input, number, position, focusLabel }) => {
+        {previews.map((frame) => {
+          const {
+            input,
+            number,
+            position,
+            focusLabel,
+            activeShot,
+            pictureKey,
+            source,
+            mediaSource,
+            linked,
+            transport,
+          } = frame;
           const { id, sourceId } = input;
-          const activeShot = visible[id] !== undefined;
           const rect = visible[id] ?? geometry[id] ?? full;
-          const pictureKey = pvwPlateMediaKey({ elementId: id, sourceId: sourceId ?? null });
-          const source = labelledSource(sourceId);
-          const mediaEntry = catalog.sources.find((entry) => entry.id === sourceId)?.media;
-          const mediaSource =
-            sourceId !== undefined &&
-            playoutMediaIdOf(sourceId) !== null &&
-            source?.origin === 'media' &&
-            !source.unavailable &&
-            (source.durationMs ?? 0) > 1
-              ? {
-                  id: sourceId,
-                  name: source.name,
-                  media:
-                    mediaEntry ??
-                    (source.durationMs === undefined
-                      ? undefined
-                      : { durationMs: source.durationMs }),
-                }
-              : undefined;
           const passive = sourceId === undefined ? undefined : sourceFrames.get(sourceId);
           const moving = mediaSource === undefined ? undefined : mediaPictures.get(pictureKey);
           // The leased stream has no calibrated active-pixel mapping. Draw the measured
@@ -1026,29 +1073,7 @@ export function LiveLayoutEditorPreview({
                   label={focusLabel}
                 />
               )}
-              {activeShot && mediaSource !== undefined && (
-                <div className="cg-live-layout-shot-transport">
-                  <PlateMediaPlayer
-                    key={JSON.stringify([channel, pictureKey, mediaEntry?.fingerprint])}
-                    pictureKey={pictureKey}
-                    label={plateDisplayName(id, undefined, layout)}
-                    source={mediaSource}
-                    channel={channel}
-                    onPicture={onMediaPicture}
-                  />
-                </div>
-              )}
-              {activeShot &&
-                sourceId !== undefined &&
-                inputPreviews.pictureStateOf(sourceId) !== undefined && (
-                  <div className="cg-live-layout-shot-transport cg-live-layout-shot-live-controls">
-                    <PreviewInputControls
-                      controls={inputPreviews}
-                      sourceId={sourceId}
-                      name={source?.name ?? focusLabel}
-                    />
-                  </div>
-                )}
+              {!linked && transport}
               {activeShot && selectedFrameId === id && placementEditor}
             </div>
           );
@@ -1092,6 +1117,24 @@ export function LiveLayoutEditorPreview({
           />
         )}
       </div>
+      {linkedTransports.length > 0 && (
+        <div className="cg-live-layout-linked-transports">
+          {linkedTransports.map(({ input, number, transport }) => {
+            const name = input.title.trim() || localizeUi('Plate {number}', { number });
+            return (
+              <div
+                key={input.id}
+                className="cg-live-layout-linked-transport"
+                role="group"
+                aria-label={name}
+              >
+                <IsolatedName>{name}</IsolatedName>
+                {transport}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {inputPreviews.failure !== undefined && (
         <span className="cg-monitor-fact" role="status" dir={feedbackDirection}>
           {feedbackProblem(inputPreviews.failure, 'Live input preview is unavailable.')}

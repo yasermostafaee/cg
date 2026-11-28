@@ -213,11 +213,7 @@ async function installPlateMediaProof(page: Page) {
     page.evaluate(() => (window as unknown as { plateMediaProof: PreviewProof }).plateMediaProof);
 }
 
-test('New live layout separates NDI pictures from explicit plate video playback', async ({
-  app,
-}) => {
-  const { page } = app;
-  await page.setViewportSize({ width: 1600, height: 1000 });
+async function enableLiveLayoutAuthoring(page: Page): Promise<void> {
   await page.addInitScript(() => {
     let held: typeof window.cg | undefined;
     Object.defineProperty(window, 'cg', {
@@ -234,6 +230,14 @@ test('New live layout separates NDI pictures from explicit plate video playback'
     });
   });
   await page.reload();
+}
+
+test('New live layout separates NDI pictures from explicit plate video playback', async ({
+  app,
+}) => {
+  const { page } = app;
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await enableLiveLayoutAuthoring(page);
   const readProof = await installPlateMediaProof(page);
   await page.evaluate(() => {
     const image = document.createElement('canvas');
@@ -383,6 +387,80 @@ test('New live layout separates NDI pictures from explicit plate video playback'
     .toBeGreaterThan(0);
   expect(await ndiPixels()).toBe(true);
   await expect(first.locator('video')).toHaveCount(0);
+  expect((await readProof()).opens).toHaveLength(2);
+  expect((await readProof()).takes).toBe(0);
+});
+
+test('linked media preview controls stay independently clickable over a fully overlapping mask', async ({
+  app,
+}) => {
+  const { page } = app;
+  await page.setViewportSize({ width: 1440, height: 980 });
+  await enableLiveLayoutAuthoring(page);
+  const readProof = await installPlateMediaProof(page);
+  await openNewLiveLayout(page);
+  const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+  for (const number of [1, 2, 3]) {
+    await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
+    await expect(
+      editor.getByRole('button', { name: `Edit plate ${number}`, exact: true }),
+    ).toBeVisible();
+  }
+  await editor.getByRole('button', { name: 'Add preset', exact: true }).click();
+  await editor.getByRole('tab', { name: 'Plate', exact: true }).click();
+  for (const plate of [1, 2]) {
+    await editor.getByRole('button', { name: `Edit plate ${plate}`, exact: true }).click();
+    await app.chooseSource(editor.getByRole('combobox', { name: 'Plate input' }), {
+      media: 'Clip 001',
+      search: 'Clip 001',
+    });
+  }
+  await editor
+    .getByRole('combobox', { name: 'Overlay on', exact: true })
+    .selectOption({ label: 'Plate 1' });
+  const position = editor.getByRole('group', { name: 'Overlay position (%)', exact: true });
+  for (const [label, value] of [
+    ['X', '0'],
+    ['Y', '0'],
+    ['Width', '100'],
+    ['Height', '100'],
+  ] as const) {
+    const field = position.getByLabel(label, { exact: true });
+    await field.fill(value);
+    await field.press('Tab');
+  }
+  await editor.getByText('Advanced plate controls', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Add mask window', exact: true }).click();
+
+  const stage = editor.locator('[data-layout-preview]');
+  const base = stage.locator('[data-frame-number="1"]');
+  const overlay = stage.locator('[data-frame-number="2"]');
+  await expect.poll(() => overlay.boundingBox()).toEqual(await base.boundingBox());
+  const firstPlay = editor.getByRole('button', { name: 'Play preview in Plate 1', exact: true });
+  const secondPlay = editor.getByRole('button', { name: 'Play preview in Plate 2', exact: true });
+  await firstPlay.click();
+  const firstGroup = editor.getByRole('group', { name: 'Plate 1', exact: true });
+  const secondGroup = editor.getByRole('group', { name: 'Plate 2', exact: true });
+  const firstPlayer = firstGroup.locator('video');
+  const secondPlayer = secondGroup.locator('video');
+  await expect(firstPlayer).toHaveJSProperty('paused', false);
+  await expect(secondPlayer).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Pause preview in Plate 1', exact: true }).click();
+  await expect(firstPlayer).toHaveJSProperty('paused', true);
+  await expect(secondPlay).toBeEnabled();
+  await editor.getByRole('button', { name: 'Focus plate 1', exact: true }).click();
+  await expect(stage).toHaveAttribute(
+    'data-focused-frame',
+    (await base.getAttribute('data-layout-preview-shot')) ?? '',
+  );
+
+  await page.setViewportSize({ width: 900, height: 980 });
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+  await secondPlay.click();
+  await expect(secondPlayer).toHaveJSProperty('paused', false);
+  await expect(firstPlayer).toHaveJSProperty('paused', true);
+  await editor.getByRole('button', { name: 'Pause preview in Plate 2', exact: true }).click();
+  await expect(secondPlayer).toHaveJSProperty('paused', true);
   expect((await readProof()).opens).toHaveLength(2);
   expect((await readProof()).takes).toBe(0);
 });
