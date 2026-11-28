@@ -12,3 +12,4 @@
 - [x] Add an optional side-by-side layout for regular and live layers and retain it with UI profiles.
 - [x] Windows Chromium verified the two columns, shared filtering, retained selection, narrow
       fallback, restored profile and reload, and the column order in Persian.
+- [x] Windows Chromium verified the Layers side by side button uses the layout accent while active and hovered, and the neutral style when inactive.

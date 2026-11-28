@@ -41,6 +41,7 @@ SHALL apply the same search, Hide empty filter and selected row.
 - **THEN** regular and live layers appear in distinct columns with their own headers
 - **AND** the first column follows the interface reading direction
 - **AND** switching between the arrangements preserves row identity, selection, and controls
+- **AND** the active layout control uses the normal layout accent, distinct from PVW controls
 
 #### Scenario: Retain the arrangement at narrow widths and after restore
 

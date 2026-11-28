@@ -1929,7 +1929,7 @@ export function LayersPanel({
                 {hasBothLayerGroups && layout.setPositions !== undefined && (
                   <Button
                     variant="icon"
-                    active={sideBySideRequested}
+                    className="cg-layers-subbar__layout"
                     aria-label={localizeUi('Layers side by side')}
                     aria-pressed={sideBySideRequested}
                     title={localizeUi('Layers side by side')}

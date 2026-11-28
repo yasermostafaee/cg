@@ -8353,6 +8353,7 @@ input[type='checkbox']:disabled:checked {
  * grid's picked day, and Station setup's Lunar Hijri day adjustment: chosen settings, not air.
  */
 .cg-tpl-filter .cg-btn[aria-pressed='true'],
+.cg-btn.cg-layers-subbar__layout[aria-pressed='true'],
 .cg-btn.cg-shared-template-entry[aria-pressed='true'],
 .cg-btn.cg-look-preset[aria-pressed='true'],
 .cg-timing-choice .cg-btn[aria-pressed='true'],
@@ -8368,6 +8369,7 @@ input[type='checkbox']:disabled:checked {
   font-weight: var(--r-weight-semibold);
 }
 .cg-tpl-filter .cg-btn[aria-pressed='true']:hover:not(:disabled),
+.cg-btn.cg-layers-subbar__layout[aria-pressed='true']:hover:not(:disabled),
 .cg-btn.cg-shared-template-entry[aria-pressed='true']:hover:not(:disabled),
 .cg-btn.cg-look-preset[aria-pressed='true']:hover:not(:disabled),
 .cg-timing-choice .cg-btn[aria-pressed='true']:hover:not(:disabled),

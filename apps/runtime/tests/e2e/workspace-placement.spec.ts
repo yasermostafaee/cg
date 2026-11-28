@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures/runtime.js';
+import { cssColour, expect, test } from './fixtures/runtime.js';
 
 async function startOf(panel: Locator, axis: 'x' | 'y'): Promise<number> {
   const bounds = await panel.boundingBox();
@@ -133,7 +133,20 @@ test('regular and live layers share filtering and keep their side-by-side layout
   const selected = regular.locator('[data-layer="80"]');
 
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toHaveCSS(
+    'background-color',
+    await cssColour(page, 'var(--r-surface-raised)'),
+  );
   await toggle.click();
+  await expect(toggle).toHaveCSS(
+    'background-color',
+    await cssColour(page, 'var(--r-look-btn-sel-line)'),
+  );
+  await page.mouse.move(0, 0);
+  await expect(toggle).toHaveCSS(
+    'background-color',
+    await cssColour(page, 'var(--r-look-btn-sel-bg)'),
+  );
   await expect(layout).toHaveAttribute('data-layer-groups-layout', 'side-by-side');
   expect(await startOf(regular, 'x')).toBeLessThan(await startOf(live, 'x'));
   expect(await startOf(regular, 'y')).toBe(await startOf(live, 'y'));
