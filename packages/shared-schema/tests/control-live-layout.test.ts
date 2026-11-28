@@ -9,6 +9,7 @@ import {
   controlLiveLayoutDecorationOpacity,
   controlLiveLayoutFocusLookId,
   controlLiveLayoutFocusRect,
+  controlLiveLayoutFocusVisibleFrameIds,
   controlLiveLayoutFrameAttachments,
   controlLiveLayoutIsFrameInPreset,
   controlLiveLayoutLegacyOverlayFocus,
@@ -442,7 +443,7 @@ describe('authored plate overlays', () => {
     ]);
   });
 
-  it('keeps explicit Focus solo and recognizes the extra picture in a linked single-base preset', () => {
+  it('keeps the explicit Focus target and preserves its attached paint order', () => {
     expect(controlLiveLayoutSoloTarget(layout, hostOnly.id)).toBeUndefined();
     expect(controlLiveLayoutSoloTarget(layout, guestOnly.id)).toEqual({
       presetId: guestOnly.id,
@@ -452,14 +453,22 @@ describe('authored plate overlays', () => {
       expect(
         controlLiveLayoutSoloTarget(layout, controlLiveLayoutFocusLookId(hostOnly.id, frameId)),
       ).toEqual({ presetId: hostOnly.id, frameId });
+    expect(controlLiveLayoutFocusVisibleFrameIds(layout, 'host')).toEqual([
+      'host',
+      'upper',
+      'upper-2',
+    ]);
+    expect(controlLiveLayoutFocusVisibleFrameIds(layout, 'guest-a')).toEqual(['guest-a']);
+    expect(controlLiveLayoutFocusVisibleFrameIds(layout, 'upper')).toEqual(['upper']);
   });
 
   it('uses normal preset decoration visibility for both plates of a linked pair', () => {
     const narrowed = {
       ...hostOnly,
       hiddenTitles: ['upper'],
-      hiddenFocusTitles: ['host'],
       hiddenBorders: ['upper'],
+      hiddenFocusTitles: ['host', 'upper-2'],
+      hiddenFocusBorders: ['upper-2'],
     };
     const saved = ControlLiveLayoutSchema.parse({
       ...layout,
@@ -470,6 +479,26 @@ describe('authored plate overlays', () => {
     ).toEqual([
       {
         plateId: 'upper',
+        border: { fromOpacity: 1, toOpacity: 0 },
+        title: { fromOpacity: 1, toOpacity: 0 },
+      },
+    ]);
+    expect(
+      controlLiveLayoutDecorationOpacity(
+        saved,
+        narrowed.id,
+        controlLiveLayoutFocusLookId(narrowed.id, 'host'),
+        ['host', 'upper', 'upper-2'],
+      ),
+    ).toEqual([
+      { plateId: 'host', title: { fromOpacity: 1, toOpacity: 0 } },
+      {
+        plateId: 'upper',
+        border: { fromOpacity: 0, toOpacity: 1 },
+        title: { fromOpacity: 0, toOpacity: 1 },
+      },
+      {
+        plateId: 'upper-2',
         border: { fromOpacity: 1, toOpacity: 0 },
         title: { fromOpacity: 1, toOpacity: 0 },
       },

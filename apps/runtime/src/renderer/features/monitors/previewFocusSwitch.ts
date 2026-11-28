@@ -13,6 +13,7 @@ type Effects = ControlLiveLayout['effects'];
 interface FrameSide {
   look: TemplateLook;
   frameId: string;
+  attachedFrameIds?: readonly string[];
   anchor: LiveSourceRect | undefined;
 }
 
@@ -27,11 +28,10 @@ const easings = {
   easeinoutquad: 'cubic-bezier(.455,.03,.515,.955)',
 };
 
-function artworkNode(doc: Document, side: FrameSide): HTMLElement | undefined {
+function artworkNode(doc: Document, look: TemplateLook, frameId: string): HTMLElement | undefined {
   // Authoring placement permission is independent of a preset's own animation.
   const key =
-    side.look.transitionFrames?.[side.frameId]?.frameKey ??
-    side.look.operatorFrames?.[side.frameId]?.frameKey;
+    look.transitionFrames?.[frameId]?.frameKey ?? look.operatorFrames?.[frameId]?.frameKey;
   if (key === undefined) return undefined;
   // Active masks can give one logical frame two authored plate leaves. The
   // general placement target may then own only the active leaf. Capture its
@@ -52,32 +52,28 @@ interface PicturePlane {
   restore: () => void;
 }
 
-/** Move the authored subtree as one visual unit, keeping its media and animation instances. */
+/** Keep a base and its attached artwork together without recreating their media. */
 function mountPlane(
   viewport: HTMLElement,
-  root: HTMLElement,
+  side: FrameSide,
   role: 'incoming' | 'outgoing',
 ): PicturePlane | undefined {
-  const { x, y, width, height } = root.getBoundingClientRect();
-  const localWidth = root.offsetWidth;
-  const localHeight = root.offsetHeight;
-  if (width <= 0 || height <= 0 || localWidth <= 0 || localHeight <= 0) return undefined;
-  const temporaryStyles = {
-    position: 'absolute',
-    top: '0',
-    left: '0',
-    width: `${String(localWidth)}px`,
-    height: `${String(localHeight)}px`,
-    'transform-origin': '0 0',
-    transform: `scale(${String(width / localWidth)}, ${String(height / localHeight)})`,
-  };
-  const restoreStyles = Object.entries(temporaryStyles).map(([property, value]) => {
-    const before = root.style.getPropertyValue(property);
-    const priority = root.style.getPropertyPriority(property);
-    root.style.setProperty(property, value);
-    return () => root.style.setProperty(property, before, priority);
-  });
-  const plane = viewport.ownerDocument.createElement('div');
+  const doc = viewport.ownerDocument;
+  const plates = [];
+  for (const id of [side.frameId, ...(side.attachedFrameIds ?? [])]) {
+    const root = artworkNode(doc, side.look, id);
+    if (root === undefined) return undefined;
+    const bounds = root.getBoundingClientRect();
+    const localWidth = root.offsetWidth;
+    const localHeight = root.offsetHeight;
+    if (bounds.width <= 0 || bounds.height <= 0 || localWidth <= 0 || localHeight <= 0)
+      return undefined;
+    plates.push({ root, bounds, localWidth, localHeight });
+  }
+  const base = plates[0];
+  if (base === undefined) return undefined;
+  const { x, y, width, height } = base.bounds;
+  const plane = doc.createElement('div');
   plane.dataset['cgPvwFocusPlane'] = role;
   plane.style.cssText = 'position:absolute;pointer-events:none;transform-origin:0 0';
   Object.assign(plane.style, {
@@ -86,16 +82,36 @@ function mountPlane(
     width: `${String(width)}px`,
     height: `${String(height)}px`,
   });
-  const origin = viewport.ownerDocument.createComment('Focus plate');
-  root.before(origin);
   viewport.append(plane);
-  plane.append(root);
+  const restorePlates = plates.map(({ root, bounds, localWidth, localHeight }) => {
+    const origin = doc.createComment('Focus plate');
+    root.before(origin);
+    const temporaryStyles = {
+      position: 'absolute',
+      top: `${String(bounds.y - y)}px`,
+      left: `${String(bounds.x - x)}px`,
+      width: `${String(localWidth)}px`,
+      height: `${String(localHeight)}px`,
+      'transform-origin': '0 0',
+      transform: `scale(${String(bounds.width / localWidth)}, ${String(bounds.height / localHeight)})`,
+    };
+    const restoreStyles = Object.entries(temporaryStyles).map(([property, value]) => {
+      const before = root.style.getPropertyValue(property);
+      const priority = root.style.getPropertyPriority(property);
+      root.style.setProperty(property, value);
+      return () => root.style.setProperty(property, before, priority);
+    });
+    plane.append(root);
+    return () => {
+      for (const reset of restoreStyles) reset();
+      origin.replaceWith(root);
+    };
+  });
   return {
     node: plane,
     bounds: { x, y, width, height },
     restore: () => {
-      for (const reset of restoreStyles) reset();
-      origin.replaceWith(root);
+      for (const restore of restorePlates) restore();
     },
   };
 }
@@ -259,14 +275,10 @@ export function previewFocusSwitch({
       'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:2147483647';
     viewport.setAttribute('aria-hidden', 'true');
     doc.body.append(viewport);
-    const outgoingNode = artworkNode(doc, before);
-    const outgoing =
-      outgoingNode === undefined ? undefined : mountPlane(viewport, outgoingNode, 'outgoing');
+    const outgoing = mountPlane(viewport, before, 'outgoing');
     if (outgoing !== undefined) planes.push(outgoing);
     commit();
-    const incomingNode = artworkNode(doc, after);
-    const incoming =
-      incomingNode === undefined ? undefined : mountPlane(viewport, incomingNode, 'incoming');
+    const incoming = mountPlane(viewport, after, 'incoming');
     if (incoming !== undefined) planes.push(incoming);
     if (
       outgoing === undefined ||

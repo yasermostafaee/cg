@@ -335,7 +335,7 @@ test('live layout settings tabs keep preset diagrams, count-based arrangements a
       ),
     );
     expect(layers.at(-1)).toBeGreaterThan(Math.max(...layers.slice(0, -1)));
-    await shot(1).getByRole('button', { name: 'Focus plate 1', exact: true }).click();
+    await editor.getByRole('button', { name: 'Focus plate 1', exact: true }).click();
     expect(await inlineRect(1)).toEqual(['0%', '10%', '100%', '90%']);
     await editor.getByRole('button', { name: /Return to/ }).click();
     await choices.getByRole('button', { name: 'Custom', exact: true }).click();
@@ -378,7 +378,7 @@ test('live layout settings tabs keep preset diagrams, count-based arrangements a
   }
 });
 
-test('a masked overlay keeps its relative placement in every preset containing its base plate', async ({
+test('a masked overlay follows its base through corner Focus, preset switches and Return', async ({
   page,
 }, testInfo) => {
   test.setTimeout(60_000);
@@ -445,13 +445,13 @@ test('a masked overlay keeps its relative placement in every preset containing i
           height: Number.parseFloat(height),
         };
       });
-    const expectAttachedGeometry = async (dialog: Locator, offset: number) => {
+    const expectAttachedGeometry = async (dialog: Locator, offset: number, top = 0.1) => {
       await expect(shot(dialog, 1)).toHaveAttribute('aria-hidden', 'false');
       await expect(shot(dialog, 2)).toHaveAttribute('aria-hidden', 'false');
       const lower = await rect(shot(dialog, 1));
       const upper = await rect(shot(dialog, 2));
       expect((upper.x - lower.x) / lower.width).toBeCloseTo(offset, 4);
-      expect((upper.y - lower.y) / lower.height).toBeCloseTo(0.1, 4);
+      expect((upper.y - lower.y) / lower.height).toBeCloseTo(top, 4);
       expect(upper.width / lower.width).toBeCloseTo(0.3, 4);
       expect(upper.height / lower.height).toBeCloseTo(0.4, 4);
       const mask = shot(dialog, 2).locator('.cg-live-layout-shot-placeholder');
@@ -566,10 +566,24 @@ test('a masked overlay keeps its relative placement in every preset containing i
     await expectDecorationsMoveWithPlate();
     await choosePreset(editor, 'Stacked');
     await expectDecorationsMoveWithPlate();
-    await expect(upperPlate.getByRole('button', { name: /^Focus plate 2/ })).toHaveCount(0);
-    await shot(editor, 1)
-      .getByRole('button', { name: /^Focus plate 1/ })
-      .click();
+    await expect(editor.getByRole('button', { name: /^Focus plate 2/ })).toHaveCount(0);
+    await editPlate(editor, 2);
+    await setNumber(relative.getByLabel('X', { exact: true }), '70');
+    await setNumber(relative.getByLabel('Y', { exact: true }), '0');
+    const beforeFocus = await expectAttachedGeometry(editor, 0.7, 0);
+    const cornerFocus = editor.getByRole('button', { name: 'Focus plate 1', exact: true });
+    await expect(cornerFocus).toBeVisible();
+    const overlap = (await upperPlate.boundingBox())!;
+    const corner = (await cornerFocus.boundingBox())!;
+    // This fixture puts the corner control where the linked shot used to intercept clicks.
+    expect(corner.x + corner.width / 2).toBeGreaterThan(overlap.x);
+    expect(corner.x + corner.width / 2).toBeLessThan(overlap.x + overlap.width);
+    expect(corner.y + corner.height / 2).toBeGreaterThan(overlap.y);
+    expect(corner.y + corner.height / 2).toBeLessThan(overlap.y + overlap.height);
+    await cornerFocus.click();
+    const inFocus = await expectAttachedGeometry(editor, 0.7, 0);
+    expect(inFocus.height).toBeGreaterThan(beforeFocus.height);
+    await expectDecorationsMoveWithPlate();
     const switchFocus = editor.getByRole('group', { name: 'Switch focused plate' });
     await expect(switchFocus.getByRole('button', { name: /^Focus plate 2/ })).toHaveCount(0);
     await switchFocus.getByRole('button', { name: /^Focus plate 3/ }).click();
@@ -577,7 +591,12 @@ test('a masked overlay keeps its relative placement in every preset containing i
       'aria-pressed',
       'true',
     );
+    await expect(upperPlate).toHaveAttribute('aria-hidden', 'true');
     await editor.getByRole('button', { name: /^Return to / }).click();
+    await expectAttachedGeometry(editor, 0.7, 0);
+    await editPlate(editor, 2);
+    await setNumber(relative.getByLabel('X', { exact: true }), '55');
+    await setNumber(relative.getByLabel('Y', { exact: true }), '10');
     await expectAttachedGeometry(editor, 0.55);
     await choosePreset(editor, 'Stacked');
     await newPreset('Third only');
@@ -613,8 +632,26 @@ test('a masked overlay keeps its relative placement in every preset containing i
     const frames = template?.controlLiveLayout?.frames;
     const baseId = frames?.[0]?.id;
     const overlayId = frames?.[1]?.id;
-    if (template === undefined || baseId === undefined || overlayId === undefined)
+    const otherId = frames?.[2]?.id;
+    const origin = template?.controlLiveLayout?.defaultPresetId;
+    if (
+      template === undefined ||
+      origin === undefined ||
+      baseId === undefined ||
+      overlayId === undefined ||
+      otherId === undefined
+    )
       throw new Error('The linked layout or its plates did not save.');
+    const focusId = controlLiveLayoutFocusLookId(origin, baseId);
+    expect(
+      bridge.runtime.setSourceAssignments({
+        assignments: [baseId, overlayId, otherId].map((plateId, index) => ({
+          templateId: template.templateId,
+          plateId,
+          sourceId: `feed-${String(index + 1)}`,
+        })),
+      }),
+    ).toMatchObject({ ok: true });
     const loaded = await page.evaluate(
       (templateId) =>
         window.cg.fixedLayers.load({
@@ -627,10 +664,8 @@ test('a masked overlay keeps its relative placement in every preset containing i
       template.templateId,
     );
     expect(loaded).toMatchObject({ accepted: true });
-    await page
-      .locator('[data-layer="59"]')
-      .getByRole('button', { name: /^ON PVW/ })
-      .click();
+    const row = page.locator('[data-layer="59"]');
+    await row.getByRole('button', { name: /^ON PVW/ }).click();
     const showMonitors = page.getByRole('button', { name: 'Show monitors' });
     if (await showMonitors.isVisible()) await showMonitors.click();
     const preview = page.getByRole('region', { name: 'PREVIEW (PVW)' });
@@ -649,6 +684,16 @@ test('a masked overlay keeps its relative placement in every preset containing i
     ).toHaveCount(0);
     await previewFocus.getByRole('button', { name: /^Focus plate 1 in Preview/ }).click();
     await expect(previewFocus.getByRole('button', { name: /^Return to / })).toBeVisible();
+    const focusLook = preview
+      .frameLocator('iframe[data-rehearsal-frame="linked-inset"]')
+      .locator(`[data-cg-element-id="layout-look-${focusId}"]`);
+    await expect(focusLook.getByText('Inset title', { exact: true })).toBeVisible();
+    await expect(focusLook.locator('[data-cg-element-id="frame-graphic-accent"]')).toBeVisible();
+    await expect(overlayPlate).toBeVisible();
+    const focusedBase = await rect(basePlate);
+    const focusedOverlay = await rect(overlayPlate);
+    expect((focusedOverlay.x - focusedBase.x) / focusedBase.width).toBeCloseTo(0.55, 4);
+    expect(focusedOverlay.width / focusedBase.width).toBeCloseTo(0.3, 4);
     await expect(
       previewFocus.getByRole('button', { name: /^Focus plate 2 in Preview/ }),
     ).toHaveCount(0);
@@ -656,8 +701,36 @@ test('a masked overlay keeps its relative placement in every preset containing i
     await expect(
       previewFocus.getByRole('button', { name: /^Focus plate 3 in Preview/ }),
     ).toHaveAttribute('aria-pressed', 'true');
+    await expect(overlayPlate).toHaveCount(0);
     await previewFocus.getByRole('button', { name: /^Return to / }).click();
     await expect(overlayPlate).toBeVisible();
+
+    await row.getByRole('button', { name: 'PLAY', exact: true }).click();
+    await expect(row.getByText('ON AIR', { exact: true })).toBeVisible();
+    const programmeFocus = row.getByRole('group', { name: 'Programme Focus', exact: true });
+    const visibleSeats = () =>
+      bridge?.runtime
+        .liveLayers()
+        .get('linked-inset')
+        ?.filter((seat) => !seat.held) ?? [];
+    const activeLook = () => bridge?.runtime.activeLookId('linked-inset');
+    await programmeFocus.getByRole('button', { name: /^Focus plate 1 in Programme/ }).click();
+    await expect.poll(activeLook).toBe(focusId);
+    const lower = visibleSeats().find(({ sourceId }) => sourceId === baseId);
+    const upper = visibleSeats().find(({ sourceId }) => sourceId === overlayId);
+    expect(lower).toBeDefined();
+    expect(upper).toBeDefined();
+    expect(upper!.slot.layer).toBeGreaterThan(lower!.slot.layer);
+    // The inset mask limits the seat to half the overlay's authored width.
+    expect(upper!.clip.width / lower!.clip.width).toBeCloseTo(0.15, 4);
+    await programmeFocus.getByRole('button', { name: /^Focus plate 3 in Programme/ }).click();
+    await expect.poll(activeLook).toBe(controlLiveLayoutFocusLookId(origin, otherId));
+    await expect.poll(() => visibleSeats().map(({ sourceId }) => sourceId)).toEqual([otherId]);
+    await programmeFocus.getByRole('button', { name: /^Return to / }).click();
+    await expect.poll(activeLook).toBe(origin);
+    await expect
+      .poll(() => visibleSeats().some(({ sourceId }) => sourceId === overlayId))
+      .toBe(true);
   } finally {
     await bridge?.close();
     await engine.stop();
@@ -1709,7 +1782,7 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
     await expect(borderLayer).toHaveCSS('opacity', '0');
     await borderInPreset.check();
     await borderInFocus.uncheck();
-    await thirdShot.getByRole('button', { name: /^Focus plate 3/ }).click();
+    await editor.getByRole('button', { name: /^Focus plate 3/ }).click();
     expect(await sampleDecorationFade(borderLayer)).toBeCloseTo(0.5, 2);
     await expect(borderLayer).toHaveCSS('opacity', '0');
     await editor.getByRole('button', { name: /^Return to / }).click();
@@ -1817,7 +1890,7 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
     await expect.poll(() => windowRatios(pictureWindows)).toEqual([50, 50]);
     await editor.getByRole('button', { name: 'Return to Three-up' }).click();
     await editor.getByRole('textbox', { name: 'Focus label', exact: true }).fill('خبرخوان');
-    await expect(thirdShot.getByRole('button', { name: /Focus plate 3.*خبرخوان/ })).toBeVisible();
+    await expect(editor.getByRole('button', { name: /Focus plate 3.*خبرخوان/ })).toBeVisible();
     const additionalText = editor.getByText('Additional text', { exact: true }).locator('..');
     await additionalText.getByText('Additional text', { exact: true }).click();
     await additionalText.getByRole('button', { name: 'Add text', exact: true }).click();

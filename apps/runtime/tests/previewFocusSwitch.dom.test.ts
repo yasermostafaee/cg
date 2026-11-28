@@ -162,4 +162,43 @@ describe('PVW direct Focus artwork', () => {
     expect(after.graphic.closest('section')).toBe(after.authoredParent);
     expect(document.querySelector('[data-cg-pvw-focus-switch]')).toBeNull();
   });
+
+  it('animates a masked overlay as part of its base plane and restores both branches', () => {
+    const before = frame('before', false);
+    const overlay = frame('overlay', false);
+    const after = frame('after', false);
+    const bounds = new DOMRect(480, 540, 480, 270);
+    vi.mocked(overlay.material.getBoundingClientRect).mockReturnValue(bounds);
+    overlay.pixels.style.clipPath = 'inset(2% 3% 4% 5%)';
+    const look = {
+      ...before.side.look,
+      transitionFrames: {
+        ...before.side.look.transitionFrames,
+        ...overlay.side.look.transitionFrames,
+      },
+    };
+    const cancel = previewFocusSwitch({
+      doc: document,
+      before: { ...before.side, look, attachedFrameIds: ['overlay'] },
+      after: after.side,
+      layout,
+      period: 40,
+      pictureReady: () => true,
+      commit: vi.fn(),
+      settled: vi.fn(),
+    });
+    vi.advanceTimersByTime(0);
+    const outgoing = document.querySelector('[data-cg-pvw-focus-plane="outgoing"]')!;
+    expect([...outgoing.children]).toEqual([before.material, overlay.material]);
+    expect(overlay.material.style.left).toBe('480px');
+    expect(overlay.material.style.top).toBe('540px');
+    expect(overlay.material.style.transform).toBe('scale(0.25, 0.25)');
+    expect(overlay.pixels.style.clipPath).toBe('inset(2% 3% 4% 5%)');
+    expect(outgoing.contains(overlay.graphic)).toBe(true);
+    expect(animate).toHaveBeenCalledTimes(2);
+    cancel();
+    expect(overlay.material.parentElement).toBe(overlay.authoredParent);
+    expect(overlay.material.style.transform).toBe('translate(9px, 3px)');
+    expect(overlay.material.style.left).toBe('');
+  });
 });

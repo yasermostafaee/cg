@@ -536,9 +536,11 @@ export function controlLiveLayoutDecorationOpacity(
   const to = layout.presets.find(({ id }) => id === (toFocus?.presetId ?? toLookId));
   if (!from || !to) return [];
   const fromFrames = fromFocus
-    ? [fromFocus.frameId]
+    ? controlLiveLayoutFocusVisibleFrameIds(layout, fromFocus.frameId)
     : controlLiveLayoutPresetVisibleFrameIds(layout, from);
-  const toFrames = toFocus ? [toFocus.frameId] : controlLiveLayoutPresetVisibleFrameIds(layout, to);
+  const toFrames = toFocus
+    ? controlLiveLayoutFocusVisibleFrameIds(layout, toFocus.frameId)
+    : controlLiveLayoutPresetVisibleFrameIds(layout, to);
   const segment = (wasHidden: boolean, isHidden: boolean) =>
     wasHidden === isHidden
       ? undefined
@@ -584,15 +586,22 @@ function overlaysOf(
   return frames.filter(({ overlay }) => overlay?.frameId === baseId);
 }
 
+/** A Focus shows the base plate followed by its attached plates in paint order. */
+export function controlLiveLayoutFocusVisibleFrameIds(
+  { frames }: Pick<ControlLiveLayout, 'frames'>,
+  frameId: string,
+): string[] {
+  return [frameId, ...overlaysOf(frames, frameId).map(({ id }) => id)];
+}
+
 /** The preset's base plate order with each attached plate listed next to its base. */
 export function controlLiveLayoutPresetVisibleFrameIds(
-  { frames }: Pick<ControlLiveLayout, 'frames'>,
+  layout: Pick<ControlLiveLayout, 'frames'>,
   preset: Pick<ControlLiveLayoutPreset, 'frameIds' | 'reverse'>,
 ): string[] {
-  return controlLiveLayoutPresetFrameIds(preset).flatMap((id) => [
-    id,
-    ...overlaysOf(frames, id).map((frame) => frame.id),
-  ]);
+  return controlLiveLayoutPresetFrameIds(preset).flatMap((id) =>
+    controlLiveLayoutFocusVisibleFrameIds(layout, id),
+  );
 }
 
 /** Swap the requested frame into a zero-based on-screen seat, keeping Reverse unchanged. */

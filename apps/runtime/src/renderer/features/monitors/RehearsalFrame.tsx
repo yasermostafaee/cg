@@ -12,6 +12,7 @@ import type { CSSProperties, Ref } from 'react';
 import type { CgPage, FieldValues, FitRect, Position, Raster } from '@cg/shared-schema';
 import {
   authoredLookEffect,
+  controlLiveLayoutFocusVisibleFrameIds,
   controlLiveLayoutSoloTarget,
   pageMediaPath,
   positionQuery,
@@ -622,6 +623,12 @@ export function RehearsalFrame({
       ) {
         inputEffect.current?.cancel();
         const anchors = framePlacementRects(liveSources, from.presetId, current.framePlacements);
+        const attachedFrameIds = (side: typeof look, baseId: string) =>
+          controlLiveLayout === undefined
+            ? []
+            : controlLiveLayoutFocusVisibleFrameIds(controlLiveLayout, baseId).filter(
+                (id) => id !== baseId && side.rects[id] !== undefined,
+              );
         const cue: RehearsalPresetCue = { doc, lookId, payload, commit: push };
         let appliedPayload: string | undefined;
         const commit = (): void => {
@@ -631,8 +638,18 @@ export function RehearsalFrame({
         onTransitionChange?.(itemId, true);
         const cancel = previewFocusSwitch({
           doc,
-          before: { look: previousLook, frameId: from.frameId, anchor: anchors[from.frameId] },
-          after: { look, frameId: to.frameId, anchor: anchors[to.frameId] },
+          before: {
+            look: previousLook,
+            frameId: from.frameId,
+            attachedFrameIds: attachedFrameIds(previousLook, from.frameId),
+            anchor: anchors[from.frameId],
+          },
+          after: {
+            look,
+            frameId: to.frameId,
+            attachedFrameIds: attachedFrameIds(look, to.frameId),
+            anchor: anchors[to.frameId],
+          },
           layout: {
             resolution: controlLiveLayout?.resolution ?? liveSources.resolution,
             effects: layoutEffects,

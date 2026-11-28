@@ -402,7 +402,9 @@ export function LiveLayoutEditor({
   });
   const frameShown =
     frame !== undefined &&
-    (focusId === undefined ? paintedGeometry[frame.id] !== undefined : focusId === frame.id);
+    (focusId === undefined
+      ? paintedGeometry[frame.id] !== undefined
+      : focusId === (frame.overlay?.frameId ?? frame.id));
   const frameAttachments =
     frame === undefined ? [] : controlLiveLayoutFrameAttachments(layout, preset, frame.id);
   function canCropPlate(candidate: ControlLiveLayoutFrame): boolean {

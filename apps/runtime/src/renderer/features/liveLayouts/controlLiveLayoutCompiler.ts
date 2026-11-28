@@ -711,7 +711,7 @@ export function buildControlLiveLayoutScene(
       name,
       instanceId,
       entered: CUT_LOOK_TRANSITION,
-      allowOperatorAutoLayout: focused || visibleFrameCount === preset.frameIds.length,
+      allowOperatorAutoLayout: visibleFrameCount === (focused ? 1 : preset.frameIds.length),
       ...(Object.keys(plateFits).length > 0 && { plateFits }),
       ...(Object.keys(plateCropFocuses).length > 0 && { plateCropFocuses }),
     });
@@ -734,7 +734,7 @@ export function buildControlLiveLayoutScene(
       addLook(
         controlLiveLayoutFocusLookId(preset.id, frame.id),
         'Focus · Plate ' + (index + 1),
-        { [frame.id]: focusRect },
+        controlLiveLayoutWithOverlays(layout, { [frame.id]: focusRect }),
         preset,
         true,
       );

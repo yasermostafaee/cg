@@ -14357,3 +14357,21 @@ shows the correct playback state while another mute icon remains in the same pla
 
 **Expected.** The media speaker control represents the clip's local preview sound.
 Programme audio indicators do not appear on the media plate as preview status.
+
+## [~] B-464 — Keep a masked overlay visible when focusing its base ⟨priority: high — owner, 2026-11-28⟩ — `openspec/changes/author-live-layouts/`
+
+**Repro.** In build `da278dce`, focus a plate with a linked masked overlay. The overlay and
+its mask disappear as the base expands. In New live layout, an overlapping plate can also
+intercept clicks on the Focus control at the base's corner.
+
+**Expected.** The editor, PVW and Programme expand the base with its linked overlays. Each
+overlay keeps its relative rectangle, source, mask and artwork through Focus, switching
+between bases, and Return. The editor's corner Focus button remains clickable above the
+shots. Linked overlays stay out of the independent Focus list.
+
+## [~] B-465 — Use the layout accent for the side-by-side Layers button ⟨priority: low — owner, 2026-11-28⟩ — `openspec/changes/configure-control-workspace/`
+
+**Repro.** Activate Layers side by side. The active purple matches controls that indicate PVW.
+
+**Expected.** The layout button uses the normal active layout accent and PVW controls keep
+their distinct purple status.

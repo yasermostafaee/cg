@@ -12,6 +12,7 @@ Panel programmes need quick layout authoring and focus changes in the same conso
 - Style one or more texts per frame with shared styles, overrides, packaged fonts and digit sets.
 - Author optional frame fit, placement permissions and masks in the advanced frame controls.
 - Add independent PVW Focus and explicit programme Focus and Return.
+- Keep linked overlays on their focused base and keep the editor's corner Focus controls clickable.
 
 ## Capabilities
 

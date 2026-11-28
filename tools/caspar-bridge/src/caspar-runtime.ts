@@ -37,10 +37,12 @@ import {
   CG_LIVE_FOCUS_ARTWORK_PAGE_MARKER,
   CG_LIVE_PRESET_TRANSITION_PAGE_MARKER,
   authoredLookEffect,
+  DEFAULT_INPUT_SLIDE_DIRECTION,
   DEFAULT_LIVE_CROP_FOCUS,
   LiveRevealRectSchema,
   MAX_PREVIEW_PLATE_CROPS,
   controlLiveLayoutFocusTarget,
+  controlLiveLayoutFocusVisibleFrameIds,
   controlLiveLayoutLegacyOverlayFocus,
   controlLiveLayoutPlateBorder,
   controlLiveLayoutShowFallback,
@@ -19586,6 +19588,18 @@ export class CasparRuntime {
         toFocus !== undefined &&
         fromFocus.presetId === toFocus.presetId &&
         fromFocus.frameId !== toFocus.frameId;
+      const hasAttachedFocusPlate = (baseId: string, candidate: TemplateLook | undefined) =>
+        layout !== undefined &&
+        controlLiveLayoutFocusVisibleFrameIds(layout, baseId).some(
+          (id) => id !== baseId && candidate?.rects[id] !== undefined,
+        );
+      const groupedFocus =
+        directFocus &&
+        (hasAttachedFocusPlate(
+          fromFocus.frameId,
+          carrier?.looks?.find(({ id }) => id === previousLookId),
+        ) ||
+          hasAttachedFocusPlate(toFocus.frameId, look));
       const designerEffects =
         layout === undefined
           ? designerFocusSettingsBetween(carrier, previousLookId, lookId)?.effects
@@ -19800,8 +19814,26 @@ export class CasparRuntime {
             focusSlide === undefined
               ? transition
               : { motion: 'linear', fade: false, durationMs: focusSlide.durationMs };
+          // The single-picture swap cannot preserve several native seats and their masks.
+          // Use the preset's verified departure and arrival groups for an attached plate.
+          const direction = focusSlide?.direction ?? DEFAULT_INPUT_SLIDE_DIRECTION;
+          const groupedTransition: FrameTransition | undefined =
+            focusSlide === undefined || !groupedFocus
+              ? transition
+              : {
+                  motion: 'linear',
+                  fade: true,
+                  durationMs: focusSlide.durationMs,
+                  enterDirection: direction,
+                  ...(focusSlide.mode === 'push' && {
+                    exitDirection: (
+                      { left: 'right', right: 'left', up: 'down', down: 'up' } as const
+                    )[direction],
+                  }),
+                };
           if (
             directFocus &&
+            !groupedFocus &&
             previousLookId !== undefined &&
             directTransition !== undefined &&
             (directTransition.motion !== 'cut' || directTransition.fade)
@@ -19816,14 +19848,14 @@ export class CasparRuntime {
               focusDissolve,
             );
           }
-          if (focusDissolve && effect === undefined) {
+          if (focusDissolve && !groupedFocus && effect === undefined) {
             return {
               ok: false,
               errorCode: 'focus-fade-unavailable',
               message: 'Fade needs two verified frame inputs. Choose Cut for this switch.',
             };
           }
-          if (focusSlide !== undefined && effect === undefined) {
+          if (focusSlide !== undefined && !groupedFocus && effect === undefined) {
             return {
               ok: false,
               errorCode: 'focus-slide-unavailable',
@@ -19837,7 +19869,7 @@ export class CasparRuntime {
               previousLookId,
               look,
               plan,
-              transition,
+              groupedTransition,
               preSeated,
             );
           }

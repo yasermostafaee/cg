@@ -220,8 +220,12 @@ for (const strings of locales) {
         await editor.getByRole('button', { name: strings.addPlate, exact: true }).click();
         await editor.getByRole('button', { name: strings.addPreset, exact: true }).click();
         await expect(
+          editor.getByRole('tab', { name: strings.preset, exact: true }),
+        ).toHaveAttribute('aria-selected', 'true');
+        await expect(
           editor.getByRole('textbox', { name: strings.presetName, exact: true }),
         ).toHaveValue(strings.defaultPreset);
+        await plateTab.click();
 
         const headings = editor.locator('.cg-live-layout-section-heading');
         await expect(headings).toHaveCount(5);

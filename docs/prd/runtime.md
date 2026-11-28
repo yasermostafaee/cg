@@ -5549,7 +5549,9 @@ relative to the base once, with the upper plate's existing independent source an
 - WHEN the base plate is moved or resized in another preset THEN the overlay follows its relative placement and keeps the same mask.
 - WHEN the base plate is omitted from a preset THEN its overlays are omitted automatically.
 - WHEN the layout is saved, reopened or rehearsed THEN the link, source, mask, placement and foreground order agree with Programme.
-- WHEN the operator invokes Focus THEN only independent plates are offered for a solo view. A linked overlay returns with its base on Return to the preset.
+- WHEN the operator invokes Focus THEN the selected base expands with its linked overlays and their masks. Only independent plates are offered as Focus destinations.
+- WHEN the operator presses the corner Focus control in New/Edit live layout THEN it opens Focus even where another shot overlaps that corner.
+- WHEN the operator returns from Focus THEN the originating preset and its overlays are restored.
 - WHEN an existing row is showing a legacy overlay-only Focus THEN the operator can return to its original preset or select a valid Focus.
 - WHEN the operator edits a plate THEN Overlay on is below Focus label.
 - WHEN a plate moves or resizes during a preset or Focus transition THEN its mask, border,

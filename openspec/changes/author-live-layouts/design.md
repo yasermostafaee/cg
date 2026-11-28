@@ -8,14 +8,16 @@ be authored and saved while a row holds its existing output.
 
 ## Focus and Return
 
-Compile registered single-frame destinations for each origin preset and frame. Keep the origin
+Compile registered Focus destinations for each origin preset and independent plate. Keep the origin
 preset in the destination identity and resolve its input bindings for Focus. Return selects the
 same origin with its already stored placement, crop and title state. Both frame motion and a
 directional change use the existing guarded preset paths. Preview retains its browser-only cue.
-For Focus Push and Slide over, derive the page's clipping aperture and motion progress from the
+For a single-plate Focus Push or Slide over, derive the page's clipping aperture and motion progress from the
 verified mixer geometry. Clip both solo views along the same moving edge and animate each complete
 frame subtree so attached graphics stay with the frame. The committed look restores ordinary
 visibility and clears the temporary clips.
+Programme switches involving linked overlays use the verified preset departure and arrival
+phases, which carry the native seats, masks and artwork for all plates in the Focus group.
 The row's applied look remains the authoritative programme state.
 
 ## Layout settings
@@ -78,8 +80,14 @@ author preview and preset thumbnails use the same derived rectangles and paint o
 Linking an existing plate keeps its current placement when it lies within the chosen base.
 The plate settings can adjust the relative rectangle. Removing the linkage makes the
 plate independent and preserves its displayed placement in the affected presets.
-Explicit Focus shows an independent plate on its own. Compile Focus destinations only for
-independent plates. Older packages can contain an overlay-only Focus. Its identifier still
+Explicit Focus expands the independent plate and places its linked overlays relative to that
+expanded rectangle. The editor and compiler derive the same Focus geometry. The editor keeps
+the corner Focus buttons above the shots while preserving their paint order.
+Compile Focus destinations only for independent plates. Older packages can contain an overlay-only Focus. Its identifier still
 resolves for the originating preset and current Programme geometry, and the operator can
 switch away from it. A new command to enter that destination is refused before output changes.
 The plate settings place Overlay on immediately below Focus label.
+
+Packages compiled before this fix contain their original base-only Focus artwork. Open the
+layout in Edit live layout and save it with the updated console while the layout is off air
+to regenerate its Focus looks through the regular save and import path.

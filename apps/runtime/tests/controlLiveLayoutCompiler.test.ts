@@ -11,6 +11,7 @@ import {
   ControlLiveLayoutSchema,
   calculateLiveSourceAutoLayout,
   controlLiveLayoutFocusLookId,
+  controlLiveLayoutFocusRect,
   controlLiveLayoutFocusTarget,
   controlLiveLayoutFontFamily,
   controlLiveLayoutRects,
@@ -132,7 +133,16 @@ describe('CG Control authored live layouts', () => {
     expect(carrier.sources.filter(({ sourceId }) => sourceId === overlayId)).toHaveLength(1);
     expect(pair?.rects[overlayId]).toBeUndefined();
     expect(pair?.allowOperatorAutoLayout).toBe(true);
-    expect(Object.keys(focus?.rects ?? {})).toEqual([baseId]);
+    const focusBase = controlLiveLayoutFocusRect(layout, layout.presets[0]!)!;
+    expect(focus?.rects[overlayId]).toEqual({
+      x: expect.closeTo(focusBase.x + focusBase.width * 0.125, 8),
+      y: expect.closeTo(focusBase.y + focusBase.height * 0.25, 8),
+      width: expect.closeTo(focusBase.width * 0.5, 8),
+      height: expect.closeTo(focusBase.height * 0.5, 8),
+    });
+    expect(focus?.platePaintOrder).toEqual([baseId, overlayId]);
+    expect(focus?.masks?.[overlayId]).toEqual(mask);
+    expect(focus?.allowOperatorAutoLayout).toBe(false);
     for (const preset of layout.presets) {
       expect(
         carrier.looks?.some(({ id }) => id === controlLiveLayoutFocusLookId(preset.id, overlayId)),

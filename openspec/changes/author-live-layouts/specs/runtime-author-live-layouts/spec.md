@@ -135,7 +135,8 @@ The console SHALL let an operator focus a frame and return to its originating pr
 
 - **WHEN** the operator chooses Focus and later Return
 - **THEN** the selected frame expands and the exact originating preset is restored with its applied arrangement and inputs
-- **AND** every frame in a multi-frame editor rehearsal shows its own Focus action
+- **AND** every independent frame in a multi-frame editor rehearsal has a clickable corner Focus
+  action, including when another shot covers that corner
 - **AND** the browser's Preview stays independent of all programme commands
 
 #### Scenario: Switch between solo guests
@@ -191,11 +192,12 @@ command.
 - **THEN** the selected preset returns to the standard arrangement for its plate count, with the standard gaps, margins, fit and aspect
 - **AND** the layout retains the selected preset's sources, artwork and plate-specific settings.
 
-### Requirement: A linked overlay follows a base plate in all authored presets
+### Requirement: A linked overlay follows a base plate in authored presets and Focus
 
 The layout SHALL store a linked plate's base and relative rectangle with that plate. Its source
 and mask SHALL remain independently editable. A linked plate SHALL be composited above the
-base whenever the base belongs to an authored preset, without using a separate grid slot.
+base whenever the base belongs to an authored preset or is focused, without using a separate
+grid slot.
 
 #### Scenario: Link an already placed and masked plate
 
@@ -207,14 +209,16 @@ base whenever the base belongs to an authored preset, without using a separate g
 
 - **WHEN** the operator saves the layout and switches between presets using the base plate
 - **THEN** Edit live layout, PVW and Programme use the same placement and foreground order with two independent sources
-- **AND** the separate Focus action keeps its established solo behaviour
 - **AND** when moving between looks, the mask, border, title and artwork move with their plate
   through the transition.
 
 #### Scenario: Focus a preset containing a linked overlay
 
-- **WHEN** a preset has a base plate with one or more linked overlays
-- **THEN** Edit live layout, PVW and Programme offer Focus only for independent plates
+- **WHEN** the operator focuses a base plate with one or more linked overlays
+- **THEN** New/Edit live layout, PVW and Programme expand the base with its overlays above it
+- **AND** each overlay preserves its relative rectangle, mask, artwork and independent source
+- **AND** switching to another base updates the whole focused group
+- **AND** Focus is offered only for independent plates
 - **AND** Return restores the preset with its linked overlays
 - **AND** Overlay on appears under Focus label when editing a plate.
 

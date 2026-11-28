@@ -25,6 +25,7 @@ import {
   controlLiveLayoutPresetFrameIds,
   controlLiveLayoutPresetVisibleFrameIds,
   controlLiveLayoutTitleHidden,
+  controlLiveLayoutWithOverlays,
   fitPictureToBox,
   frameTransitionPhases,
   inputSlideVector,
@@ -58,7 +59,6 @@ import type { PvwSourceFrame } from '../monitors/usePvwSourceFrames.js';
 import { FittedSafeAreaGuides } from '../monitors/SafeAreaGuides.js';
 import { InputAudioMeter } from '../sources/InputAudioMeter.js';
 import { currentSourceCatalog, subscribeSources } from '../sources/sourceStore.js';
-import { focusSlideOcclusion } from './focusSlideClip.js';
 import { SourceLabel, labelledSource } from '../sources/SourceLabel.js';
 import {
   controlLiveLayoutFrameTexts,
@@ -107,6 +107,26 @@ function cssRect(rect: LiveSourceRect, raster: Resolution) {
     width: `${String((rect.width / raster.width) * 100)}%`,
     height: `${String((rect.height / raster.height) * 100)}%`,
   };
+}
+
+function focusSlideClip(
+  rect: LiveSourceRect,
+  base: LiveSourceRect,
+  { x, y }: { x: number; y: number },
+  progress: number,
+): string {
+  const horizontal = x !== 0;
+  const start = horizontal ? rect.x : rect.y;
+  const size = horizontal ? rect.width : rect.height;
+  const baseStart = horizontal ? base.x : base.y;
+  const baseSize = horizontal ? base.width : base.height;
+  // Follow the base's moving edge for every plate, including offset overlays.
+  const covered =
+    x < 0 || y < 0
+      ? baseStart + baseSize * progress - start
+      : start + size - (baseStart + baseSize * (1 - progress));
+  const edge = `${String((covered / size) * 100)}%`;
+  return `inset(${y < 0 ? edge : '0'} ${x > 0 ? edge : '0'} ${y > 0 ? edge : '0'} ${x < 0 ? edge : '0'})`;
 }
 
 function selectionBounds({ left, top, width, height }: Keyframe) {
@@ -598,12 +618,14 @@ export function LiveLayoutEditorPreview({
     };
   });
   const focusOptions = editorFrames.filter(({ input }) => input.overlay === undefined);
-  const soloFrameId = visiblePresetFrames.length === 1 ? visiblePresetFrames[0] : undefined;
+  const soloFrameId = frameOrder.length === 1 ? frameOrder[0] : undefined;
   const activeSingle = focused ?? soloFrameId;
   const visible: Rects =
     focused === undefined
       ? geometry
-      : { [focused]: controlLiveLayoutFocusRect(layout, preset) ?? full };
+      : controlLiveLayoutWithOverlays(layout, {
+          [focused]: controlLiveLayoutFocusRect(layout, preset) ?? full,
+        });
   const selectedRect = visible[selectedFrameId];
   const inputPreviews = usePreviewAudioControls(
     channel,
@@ -716,15 +738,24 @@ export function LiveLayoutEditorPreview({
     if (switching && change.mode !== 'motion') {
       if (change.mode === 'cut') return;
       const direction = inputSlideVector(change.direction);
-      const translation = (sign: number): string =>
-        `translate(${String(sign * direction.x * 100)}%, ${String(sign * direction.y * 100)}%)`;
-      const opacity = { ...cssRect(full, raster), opacity: 1 };
       for (const shot of shots) {
         const id = shot.dataset.layoutPreviewShot;
-        if (id !== focused && id !== previousSingle) continue;
-        const incoming = id === focused;
+        if (id === undefined) continue;
+        const baseId = layout.frames.find((frame) => frame.id === id)?.overlay?.frameId ?? id;
+        if (baseId !== focused && baseId !== previousSingle) continue;
+        const incoming = baseId === focused;
+        const rects = incoming ? visible : before.rects;
+        const rect = rects[id];
+        const base = rects[baseId];
+        if (rect === undefined || base === undefined) continue;
+        const translation = (sign: number): string => {
+          const x = (sign * direction.x * base.width * 100) / rect.width;
+          const y = (sign * direction.y * base.height * 100) / rect.height;
+          return `translate(${String(x)}%, ${String(y)}%)`;
+        };
         const box = {
-          ...opacity,
+          ...cssRect(rect, raster),
+          opacity: 1,
           zIndex: incoming ? '3' : '2',
           ...fitProperties((incoming ? fits.get(id) : before.fits.get(id)) ?? DEFAULT_SHOT_FIT),
         };
@@ -742,8 +773,8 @@ export function LiveLayoutEditorPreview({
                     { ...box, transform: translation(-1) },
                   ]
                 : [
-                    { ...box, clipPath: 'inset(0 0 0 0)' },
-                    { ...box, clipPath: focusSlideOcclusion(change.direction) },
+                    { ...box, clipPath: focusSlideClip(rect, base, direction, 0) },
+                    { ...box, clipPath: focusSlideClip(rect, base, direction, 1) },
                   ];
         animateShot(shot, id, keys, change.durationMs);
       }
@@ -757,6 +788,10 @@ export function LiveLayoutEditorPreview({
       width: raster.width * 0.25,
       height: raster.height * 0.25,
     };
+    const collapsedRects = controlLiveLayoutWithOverlays(
+      layout,
+      Object.fromEntries(focusOptions.map(({ input }) => [input.id, collapsed])),
+    );
     const motionLayer = (id: string): number => {
       const shared = before.rects[id] !== undefined && visible[id] !== undefined;
       const activeFocus =
@@ -769,17 +804,17 @@ export function LiveLayoutEditorPreview({
         continue;
       const shownBefore = before.rects[id] !== undefined;
       const shownAfter = visible[id] !== undefined;
+      const origin = geometry[id] ?? collapsedRects[id] ?? collapsed;
       const from =
         !shownBefore && shownAfter && effect.enterDirection !== undefined
-          ? presetDepartureRect(visible[id] ?? collapsed, effect.enterDirection, raster)
-          : (before.rects[id] ?? geometry[id] ?? collapsed);
+          ? presetDepartureRect(visible[id] ?? origin, effect.enterDirection, raster)
+          : (before.rects[id] ?? origin);
       const to =
         !shownAfter && effect.exitDirection !== undefined
           ? presetDepartureRect(from, effect.exitDirection, raster)
-          : (visible[id] ?? geometry[id] ?? collapsed);
+          : (visible[id] ?? origin);
       const baseId = layout.frames.find((frame) => frame.id === id)?.overlay?.frameId;
-      // Returning from solo Focus can introduce the overlay while its base is retained.
-      // At the same motion layer the authored DOM order keeps the overlay above the base.
+      // At the same motion layer the authored DOM order keeps each overlay above its base.
       const zIndex = String(
         Math.max(motionLayer(id), baseId === undefined ? 0 : motionLayer(baseId)),
       );
@@ -829,7 +864,7 @@ export function LiveLayoutEditorPreview({
         {backgroundUrl !== undefined && layout.background.kind === 'video' && (
           <video src={backgroundUrl} muted loop playsInline autoPlay aria-hidden="true" />
         )}
-        {editorFrames.map(({ input, number, position, focusLabel, focusName }) => {
+        {editorFrames.map(({ input, number, position, focusLabel }) => {
           const { id, sourceId } = input;
           const activeShot = visible[id] !== undefined;
           const rect = visible[id] ?? geometry[id] ?? full;
@@ -925,7 +960,7 @@ export function LiveLayoutEditorPreview({
                   ...cssRect(rect, raster),
                   opacity: activeShot ? 1 : 0,
                   pointerEvents: activeShot ? 'auto' : 'none',
-                  zIndex: focused === id ? '3' : '1',
+                  zIndex: focused === (input.overlay?.frameId ?? id) ? '3' : '1',
                   ...fitProperties({
                     contain: fitWeight(previewInput),
                     crop: cropFocus ?? DEFAULT_LIVE_CROP_FOCUS,
@@ -1014,21 +1049,6 @@ export function LiveLayoutEditorPreview({
                     />
                   </div>
                 )}
-              {activeSingle === undefined &&
-                activeShot &&
-                input.overlay === undefined &&
-                stagePlacementEditor === undefined && (
-                  <Button
-                    className="cg-live-layout-focus-action"
-                    variant="neutral"
-                    aria-label={focusName}
-                    title={focusName}
-                    data-layout-focus={id}
-                    onClick={() => onFocus(id)}
-                  >
-                    <Icon icon={Maximize2} size={13} /> <IsolatedName>{focusLabel}</IsolatedName>
-                  </Button>
-                )}
               {activeShot && selectedFrameId === id && placementEditor}
             </div>
           );
@@ -1044,6 +1064,25 @@ export function LiveLayoutEditorPreview({
           />
         )}
         {stagePlacementEditor}
+        {activeSingle === undefined &&
+          focusOptions.map(({ input: { id }, focusLabel, focusName }) => {
+            const rect = visible[id];
+            if (rect === undefined) return null;
+            return (
+              <div key={id} className="cg-live-layout-focus-plate" style={cssRect(rect, raster)}>
+                <Button
+                  className="cg-live-layout-focus-action"
+                  variant="neutral"
+                  aria-label={focusName}
+                  title={focusName}
+                  data-layout-focus={id}
+                  onClick={() => onFocus(id)}
+                >
+                  <Icon icon={Maximize2} size={13} /> <IsolatedName>{focusLabel}</IsolatedName>
+                </Button>
+              </div>
+            );
+          })}
         {guideProfile !== undefined && (
           <FittedSafeAreaGuides
             width={raster.width}
