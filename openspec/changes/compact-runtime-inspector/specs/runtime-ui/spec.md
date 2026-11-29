@@ -66,6 +66,7 @@ SHALL group the available Preset effect and Input effect controls together.
 
 - **WHEN** the operator collapses Timing
 - **THEN** its facts and controls are hidden and the disclosure remains available by keyboard
+- **AND** one horizontal rule separates Timing and Position in either interface direction
 - **AND** staged Timing values are available to Update and Discard while the section is collapsed
 
 #### Scenario: Edit Fields with a compact Inspector

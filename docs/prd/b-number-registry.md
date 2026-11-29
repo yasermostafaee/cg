@@ -4413,3 +4413,7 @@ The next unassigned bug number is B-452.
 - `P-079` — choose English, Persian or Arabic on the first CG Control setup page and persist the initial application language — [platform.md](platform.md).
 
 The next unassigned platform number is `P-080`.
+
+### 2026-11-29 — The Inspector Timing divider takes B-468
+
+- B-468 — Keep one divider under collapsed Timing, `docs/prd/bugs-runtime.md`.

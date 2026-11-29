@@ -202,6 +202,8 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   const collapse = inspector.getByRole('button', { name: 'Collapse all sections', exact: true });
   const expand = inspector.getByRole('button', { name: 'Expand all sections', exact: true });
   const timing = inspector.getByRole('button', { name: 'Timing', exact: true });
+  const timingHeading = inspector.getByRole('heading', { name: 'Timing', exact: true });
+  const positionSection = inspector.locator('.cg-inspector-position');
   const offset = inspector.getByLabel('Position offset X');
   const firstItem = inspector.getByRole('textbox', { name: '_tickerTexts item 1' });
   const draft = 'عنوان تازه\nNew line';
@@ -226,6 +228,9 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await collapse.press('Space');
   await expect(expand).toBeFocused();
   await expectOpen(false);
+  await expect(timingHeading).toHaveCSS('border-block-end-width', '1px');
+  await expect(positionSection).toHaveCSS('border-block-start-width', '0px');
+  await expect(positionSection).toHaveCSS('border-block-end-width', '1px');
   await expect(offset).toBeHidden();
   await expect(firstItem).toBeHidden();
   await expect(inspector.locator('[data-inspector-heading]')).toBeVisible();
@@ -237,6 +242,7 @@ test('R-008 — the Inspector header toggles every section without losing a laye
 
   await timing.press('Enter');
   await expect(timing).toHaveAttribute('aria-expanded', 'true');
+  await expect(positionSection).toHaveCSS('border-block-start-width', '1px');
   await expect(firstItem).toBeHidden();
   await collapse.press('Enter');
   await expect(expand).toBeFocused();
@@ -270,6 +276,10 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await expect(
     persian.getByRole('button', { name: 'باز کردن همهٔ بخش‌ها', exact: true }),
   ).toBeFocused();
+  await expect(persian.locator('.cg-inspector-position')).toHaveCSS(
+    'border-block-start-width',
+    '0px',
+  );
 
   await page.getByRole('button', { name: 'باز کردن تنظیمات ایستگاه', exact: true }).click();
   await settings.getByRole('tab', { name: 'عمومی', exact: true }).click();
@@ -278,6 +288,10 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   const arabic = page.getByRole('complementary', { name: 'لوحة الخصائص', exact: true });
   await arabic.getByRole('button', { name: 'توسيع جميع الأقسام', exact: true }).press('Enter');
   await expect(arabic.getByRole('button', { name: 'طيّ جميع الأقسام', exact: true })).toBeFocused();
+  await expect(arabic.locator('.cg-inspector-position')).toHaveCSS(
+    'border-block-start-width',
+    '1px',
+  );
 });
 
 test('Inspector scroll ends before its pinned footer in the split, narrow and fullscreen layouts', async ({

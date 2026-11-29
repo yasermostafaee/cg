@@ -21,6 +21,9 @@
       Persian and Arabic labels.
 - [x] Windows Chromium verified independent effects, keyboard focus, staged edits, row switching,
       translated actions, and disclosure state through maximization, floating and redocking.
+- [x] B-468 removes the duplicate rule between collapsed Timing and Position.
+- [x] Windows Edge passed all seven Inspector geometry cases, including Timing and Position
+      borders with the English, Persian and Arabic disclosures.
 
 The [Linux run for c019352a](https://github.com/yasermostafaee/cg/actions/runs/43015973303/job/130509988163)
 found five layout failures that prompted the companion-width and Sequence-width follow-up.

@@ -14393,3 +14393,14 @@ can move out of step with native pictures and masks during a grouped switch.
 **Expected.** Normal verified page rebuild restores the grouped Focus without changing the
 saved package or a page already on air. The picture, mask and title follow the same mixer
 timing, including each look's title visibility.
+
+## [~] B-468 — Keep one divider under collapsed Timing ⟨priority: low — owner, 2026-11-29⟩ — `openspec/changes/compact-runtime-inspector/`
+
+**Repro.** In the Inspector, collapse Timing or use Collapse all sections.
+The Timing heading and the Position section each draw a rule across the same boundary.
+
+**Expected.** One horizontal divider separates collapsed Timing from Position in
+English, Persian and Arabic. Expanding Timing restores the normal section boundaries.
+
+**Regression.** The Inspector browser test measures the divider when collapsing and
+reopening Timing, including after changing the interface direction.

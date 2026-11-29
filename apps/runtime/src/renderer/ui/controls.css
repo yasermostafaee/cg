@@ -2836,6 +2836,12 @@ textarea.cg-field--autogrow {
   margin-block: var(--r-space-1) var(--r-space-3);
 }
 
+/* A collapsed Timing heading already separates it from Position. */
+.cg-inspector-section:has(> h2 > .cg-inspector-disclosure[aria-expanded='false'])
+  + .cg-inspector-position {
+  border-block-start-width: 0;
+}
+
 .cg-inspector-position > h2 {
   display: flex;
   align-items: center;
