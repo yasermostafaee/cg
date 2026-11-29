@@ -3,8 +3,8 @@
 ### Requirement: Release history SHALL be a versioned website-ready artifact
 
 The repository SHALL keep one structured release-history source and generate a standalone HTML page with a
-clickable section for each recorded version. The page SHALL initially show Persian in RTL and offer manual
-English LTR and Arabic RTL views. It SHALL embed Vazirmatn and separate features and fixes in each language.
+clickable section for each recorded version. The standalone page SHALL default to Persian in RTL and offer
+manual English LTR and Arabic RTL views. It SHALL embed Vazirmatn and separate features and fixes in each language.
 Each page SHALL contain at most fifteen numbered releases.
 The public page SHALL omit the `next` draft and the per-version download sections.
 
@@ -29,7 +29,9 @@ The public page SHALL omit the `next` draft and the per-version download section
 #### Scenario: Version history opens inside both apps
 
 - **WHEN** the user opens Version history from Designer Home, Designer Help or CG Control Station setup
-  **THEN** the app shows the same packaged three-language page
+  **THEN** the app shows the same packaged three-language page in its interface language
+- **AND** choosing a different history language applies to the open view, and reopening starts
+  in the app's current interface language
 - **AND** Designer history fills the viewport and CG Control history uses its near-full-window layout
 - **AND** each dialog has a Close footer action that returns to the surface that opened it
 
@@ -42,6 +44,15 @@ The public page SHALL omit the `next` draft and the per-version download section
 #### Scenario: Older history source files
 
 - **WHEN** the generator reads a schema version 1 or 2 source **THEN** the page retains its Persian and English views
+- **AND** the old flat notes are available in their respective expandable sections
+
+#### Scenario: Reveal the details of a release topic
+
+- **WHEN** a numbered release is opened **THEN** its feature and fix topics show a localized
+  title and number of changes, with their individual details collapsed
+- **WHEN** a topic is activated by click or keyboard **THEN** its individual changes are shown
+  and the other topics retain their disclosure state
+- **AND** the topic outline, count and details follow the selected language and direction.
 
 #### Scenario: Installer build requires recorded changes
 
@@ -50,18 +61,35 @@ The public page SHALL omit the `next` draft and the per-version download section
 
 #### Scenario: Customer delivery determines the next product version
 
-- **WHEN** the installer build is requested **THEN** confirm with the owner whether the preceding
-  version was delivered to a customer
-- **IF** it was delivered **THEN** increase the product version before starting the build
-- **WHEN** preparing the numbered customer version **THEN** move its shipped changes from `next`
-  into that version's entry and regenerate the HTML, retaining pending items under `next`
+- **WHEN** an installer build is requested **THEN** use the recorded customer delivery and any
+  newer confirmation from the owner. Ask the owner if delivery is still unknown.
+- **WHEN** a delivery is confirmed **THEN** preserve its version number and installers and use
+  the delivered source snapshot as the baseline for subsequent release decisions.
+- **WHEN** the owner says a release is ready for delivery **THEN** assess the actual changes
+  since that baseline and explain the recommended SemVer number before building the customer
+  installers. The changes included with the highest compatibility impact determine the number.
+- **IF** an included change breaks compatibility **THEN** increment major and reset minor and
+  patch to zero.
+- **IF** the highest impact is a backward-compatible feature or a new capability in an existing
+  feature **THEN** increment minor and reset patch to zero.
+- **IF** the release consists of backward-compatible fixes **THEN** increment patch alone.
+- **WHEN** work is still internal **THEN** track it by build ID. Use a temporary, unreleased
+  internal number above the last delivered version only if the installer format requires one.
+- **WHEN** the final number is chosen **THEN** set the shared product version before building
+  the customer installers. The last confirmed delivery supplies the baseline.
+- **WHEN** preparing the numbered customer version **THEN** reconcile all shipped features,
+  improvements and fixes across the internal builds since the last delivered source
+- **AND** record each included change once in that version's topics and regenerate the HTML,
+  retaining pending items under `next`
 
 #### Scenario: Existing release assets stay exact
 
 - **WHEN** the Desktop workflow generates the release-history page **THEN** it uploads that page as a
   separate workflow artifact and does not add it to the exact five-file GitHub release contract
 
-#### Scenario: Confirmed customer delivery is reflected in history
+#### Scenario: Public history displays release information
 
-- **WHEN** the owner confirms that a version has been delivered **THEN** its recorded status and
-  visible descriptions reflect publication in Persian, English and Arabic
+- **WHEN** the owner confirms that a version has been delivered **THEN** public history marks it
+  as published and describes its changes in Persian, English and Arabic
+- **WHEN** the release has a public release date **THEN** the release card can show that date
+- **AND** customer-specific delivery dates stay in the internal release task record

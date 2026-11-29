@@ -27,6 +27,11 @@ test('P-077 — open the three-language release history from Home and the editor
   await page.getByRole('button', { name: 'Version history' }).click();
   const dialog = page.getByRole('dialog', { name: 'Version history' });
   const history = dialog.frameLocator('iframe[aria-label="Version history"]');
+  const english = history.getByRole('heading', { name: 'Versions and release notes', exact: true });
+  await expect(english).toBeVisible();
+  await expect(history.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(history.locator('html')).toHaveAttribute('dir', 'ltr');
+  await history.getByRole('button', { name: 'فارسی', exact: true }).click();
   const persian = history.getByRole('heading', { name: 'نسخه‌ها و تغییرات', exact: true });
   await expect(persian).toBeVisible();
   const persianPages = history.getByRole('navigation', { name: 'صفحه‌بندی نسخه‌ها' });
@@ -108,14 +113,15 @@ test('P-077 — open the three-language release history from Home and the editor
   }, pageCount);
   await expect(arabicPages.locator('[data-page-status]')).toHaveText(arabicPageLabel);
   const historicalRelease = visibleArabicVersions.first();
-  await historicalRelease.locator('summary').click();
+  await historicalRelease.locator(':scope > summary').click();
   await expect(historicalRelease).toHaveAttribute('open', '');
   await close.last().click();
 
   await app.newProject('History');
   await page.getByRole('button', { name: 'Help', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Version history', exact: true }).click();
-  await expect(persian).toBeVisible();
+  await expect(english).toBeVisible();
+  await expect(history.locator('html')).toHaveAttribute('lang', 'en');
 });
 
 test('B1 — the start screen reads "Version <release>" under its brand, above New project', async ({

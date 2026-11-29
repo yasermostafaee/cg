@@ -10,7 +10,7 @@ export function VersionHistoryModal({ onClose }: { onClose: () => void }): JSX.E
       footer={<ModalButton onClick={onClose}>Close</ModalButton>}
     >
       <iframe
-        src={historyUrl}
+        src={historyUrl + '#lang=en'}
         title="Version history"
         aria-label="Version history"
         sandbox="allow-scripts allow-downloads"

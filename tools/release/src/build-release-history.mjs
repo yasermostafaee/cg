@@ -11,6 +11,7 @@ const COPY = {
     intro: 'قابلیت‌ها و رفع باگ‌های هر نسخه',
     features: 'قابلیت‌ها و بهبودها',
     fixes: 'رفع باگ‌ها',
+    other: 'سایر تغییرات',
     planned: 'در دست پیگیری',
     pagination: 'صفحه‌بندی نسخه‌ها',
     previous: 'صفحهٔ قبل',
@@ -26,6 +27,7 @@ const COPY = {
     intro: 'الميزات والإصلاحات في كل إصدار',
     features: 'الميزات والتحسينات',
     fixes: 'إصلاحات الأخطاء',
+    other: 'تغييرات أخرى',
     planned: 'قيد المتابعة',
     pagination: 'صفحات سجل الإصدارات',
     previous: 'الصفحة السابقة',
@@ -41,6 +43,7 @@ const COPY = {
     intro: 'Features and fixes for each version',
     features: 'Features and improvements',
     fixes: 'Bug fixes',
+    other: 'Other changes',
     planned: 'In progress',
     pagination: 'Release history pages',
     previous: 'Previous page',
@@ -89,6 +92,24 @@ function translationList(value, at, arabic) {
   return value.map((item, index) => translation(item, at + '[' + String(index) + ']', arabic));
 }
 
+function changeList(value, at, arabic) {
+  if (!arabic) return translationList(value, at, false);
+  if (!Array.isArray(value)) throw new Error(at + ' must be an array of changes');
+  return value.map((item, index) => {
+    const entry = at + '[' + String(index) + ']';
+    if (item === null || typeof item !== 'object' || !('title' in item || 'items' in item)) {
+      return translation(item, entry, true);
+    }
+    if ('fa' in item || 'en' in item || 'ar' in item) {
+      throw new Error(entry + ' must be a translation or a change group');
+    }
+    const title = translation(item.title, entry + '.title', true);
+    const items = translationList(item.items, entry + '.items', true);
+    if (items.length === 0) throw new Error(entry + '.items must contain at least one change');
+    return { title, items };
+  });
+}
+
 function legacyTranslation(text) {
   return { fa: text, en: text };
 }
@@ -135,15 +156,15 @@ export function parseReleaseHistory(source) {
       title: legacy
         ? legacyTranslation(requiredText(raw.title, at + '.title'))
         : translation(raw.title, at + '.title', arabic),
-      date: requiredText(raw.date, at + '.date'),
+      date: raw.date === undefined ? null : requiredText(raw.date, at + '.date'),
       status,
       summary: legacy
         ? legacyTranslation(requiredText(raw.summary, at + '.summary'))
         : translation(raw.summary, at + '.summary', arabic),
       features: legacy
         ? stringList(raw.changes, at + '.changes').map(legacyTranslation)
-        : translationList(raw.features, at + '.features', arabic),
-      fixes: legacy ? [] : translationList(raw.fixes, at + '.fixes', arabic),
+        : changeList(raw.features, at + '.features', arabic),
+      fixes: legacy ? [] : changeList(raw.fixes, at + '.fixes', arabic),
       planned: raw.planned === undefined
         ? []
         : legacy
@@ -158,20 +179,49 @@ export function parseReleaseHistory(source) {
   return { product, releases, languages: arabic ? ['fa', 'en', 'ar'] : ['fa', 'en'] };
 }
 
-function list(title, items, className) {
-  if (items.length === 0) return '';
+function itemList(items, language) {
   return (
-    '<section class="' +
-    className +
-    '"><h3>' +
-    escapeHtml(title) +
-    '</h3><ul>' +
-    items.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') +
-    '</ul></section>'
+    '<ul>' + items.map((item) => '<li>' + escapeHtml(item[language]) + '</li>').join('') + '</ul>'
   );
 }
 
-function releaseCard(release, language, index) {
+function changeTopic(title, items, language, number) {
+  return (
+    '<details class="change-topic"><summary><span class="topic-title">' +
+    escapeHtml(title) +
+    '</span> <span class="topic-count">' +
+    number.format(items.length) +
+    '</span></summary>' +
+    itemList(items, language) +
+    '</details>'
+  );
+}
+
+function changeSection(entries, kind, language, number) {
+  if (entries.length === 0) return '';
+  const copy = COPY[language];
+  const title = copy[kind];
+  const topics = [];
+  const flat = [];
+  for (const entry of entries) {
+    if ('items' in entry) {
+      topics.push(changeTopic(entry.title[language], entry.items, language, number));
+    } else {
+      flat.push(entry);
+    }
+  }
+  if (topics.length === 0) {
+    topics.push(changeTopic(title, flat, language, number));
+  } else {
+    topics.unshift('<h3>' + escapeHtml(title) + '</h3>');
+    if (flat.length > 0) topics.push(changeTopic(copy.other, flat, language, number));
+  }
+  return (
+    '<section class="' + kind + '" data-change-kind="' + kind + '">' + topics.join('') + '</section>'
+  );
+}
+
+function releaseCard(release, language, number, index) {
   const copy = COPY[language];
   const prefix = language === 'fa' ? 'version-' : language + '-version-';
   const version = 'v' + release.version;
@@ -185,11 +235,11 @@ function releaseCard(release, language, index) {
     escapeHtml(version) +
     '</bdi><strong>' +
     escapeHtml(release.title[language]) +
-    '</strong></span><span class="meta"><time datetime="' +
-    escapeHtml(release.date) +
-    '">' +
-    escapeHtml(release.date) +
-    '</time><em data-status="' +
+    '</strong></span><span class="meta">' +
+    (release.date === null
+      ? ''
+      : '<time datetime="' + escapeHtml(release.date) + '">' + escapeHtml(release.date) + '</time>') +
+    '<em data-status="' +
     escapeHtml(release.status) +
     '">' +
     escapeHtml(copy.status[release.status]) +
@@ -197,10 +247,16 @@ function releaseCard(release, language, index) {
     escapeHtml(release.summary[language]) +
     '</p>' +
     '<div class="change-groups">' +
-    list(copy.features, release.features.map((item) => item[language]), 'features') +
-    list(copy.fixes, release.fixes.map((item) => item[language]), 'fixes') +
+    changeSection(release.features, 'features', language, number) +
+    changeSection(release.fixes, 'fixes', language, number) +
     '</div>' +
-    list(copy.planned, release.planned.map((item) => item[language]), 'planned') +
+    (release.planned.length === 0
+      ? ''
+      : '<section class="planned"><h3>' +
+        escapeHtml(copy.planned) +
+        '</h3>' +
+        itemList(release.planned, language) +
+        '</section>') +
     '</div></details>'
   );
 }
@@ -213,15 +269,18 @@ const STYLE = [
   'header{margin-bottom:22px}h1{font-size:clamp(1.35rem,2.2vw,1.8rem);line-height:1.3;margin:0 0 8px}header p{color:var(--muted);max-width:760px;margin:0}',
   '.languages{display:flex;justify-content:flex-end;gap:8px;margin-bottom:18px}.languages button{font-size:.9rem;font-weight:700;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}.languages button[aria-pressed=true]{color:var(--text);border-color:var(--accent)}.languages button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}',
   '.release{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:18px;margin:14px 0;overflow:hidden;box-shadow:0 18px 50px #0005}',
-  'summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 24px}summary::-webkit-details-marker{display:none}',
-  'summary>span:first-child{display:flex;align-items:center;gap:14px}summary bdi{font:700 1rem ui-monospace,monospace;color:#061519;background:var(--accent);border-radius:999px;padding:5px 12px}',
-  'summary strong{font-size:1.15rem}.meta{display:flex;align-items:center;gap:10px;color:var(--muted)}.meta em{font-style:normal;border:1px solid var(--line);border-radius:999px;padding:2px 10px}',
+  'summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}.release>summary{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 24px}',
+  '.release>summary>span:first-child{display:flex;align-items:center;gap:14px}.release>summary bdi{font:700 1rem ui-monospace,monospace;color:#061519;background:var(--accent);border-radius:999px;padding:5px 12px}',
+  '.release>summary strong{font-size:1.15rem}.meta{display:flex;align-items:center;gap:10px;color:var(--muted)}.meta em{font-style:normal;border:1px solid var(--line);border-radius:999px;padding:2px 10px}',
   '.meta em[data-status=development]{color:var(--warm)}.meta em[data-status=published]{color:var(--accent)}',
   '.release-body{border-top:1px solid var(--line);padding:22px 24px 28px}.summary{font-size:1.06rem;margin:0 0 18px}',
   'h3{font-size:1rem;margin:22px 0 8px;color:#d9f8f4}ul{margin:0;padding-inline-start:24px}li{margin:5px 0}.planned{color:var(--muted)}',
-  '.change-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}.change-groups section{background:#10212c;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.change-groups h3{margin:0 0 8px}.features h3{color:#83e1d8}.fixes h3{color:var(--warm)}',
+  '.change-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;gap:14px}.change-groups section{background:#10212c;border:1px solid var(--line);border-radius:12px;padding:12px 16px}.change-groups h3{margin:0 0 8px}.features h3,.features .change-topic:only-child .topic-title{color:#83e1d8}.fixes h3,.fixes .change-topic:only-child .topic-title{color:var(--warm)}',
+  '.change-topic+.change-topic{border-block-start:1px solid var(--line)}.change-topic>summary{display:flex;align-items:center;gap:10px;padding:9px 4px}.change-topic>summary:hover{color:var(--accent)}',
+  '.change-topic>summary::before{content:"";flex:none;width:.48em;height:.48em;border-block-start:2px solid currentColor;border-inline-end:2px solid currentColor;transform:rotate(45deg);margin-inline-end:3px}.change-topic:dir(rtl)>summary::before{transform:rotate(-45deg)}.change-topic[open]>summary::before{transform:rotate(135deg)}.change-topic[open]:dir(rtl)>summary::before{transform:rotate(-135deg)}',
+  '.topic-title{font-weight:700;overflow-wrap:anywhere}.topic-count{flex:none;margin-inline-start:auto;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}.change-topic ul{padding-inline-start:36px;padding-block-end:8px}',
   '.pagination{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:24px;color:var(--muted)}.pagination button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}.pagination button:hover:enabled{border-color:var(--accent)}.pagination button:disabled{opacity:.45;cursor:default}.pagination button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
-  '[hidden]{display:none!important}@media(max-width:680px){main{width:min(100% - 20px,1080px);padding-top:30px}summary{align-items:flex-start;flex-direction:column}.meta{width:100%;justify-content:space-between}.release-body{padding:18px}}',
+  '[hidden]{display:none!important}@media(max-width:680px){main{width:min(100% - 20px,1080px);padding-top:30px}.release>summary{align-items:flex-start;flex-direction:column}.meta{width:100%;justify-content:space-between}.release-body{padding:18px}}',
 ].join('');
 
 const LANGUAGE_NAMES = { fa: 'فارسی', en: 'English', ar: 'العربية' };
@@ -280,16 +339,19 @@ const SWITCH_LANGUAGE = `
       for (const option of languageButtons) option.setAttribute('aria-pressed', String(option === button));
     });
   }
+  const requestedLanguage = new URLSearchParams(location.hash.slice(1)).get('lang');
+  const requestedButton = [...languageButtons].find((button) => button.dataset.language === requestedLanguage);
+  requestedButton?.click();
 </script>`;
 
 function languagePanel(data, language) {
   const copy = COPY[language];
   const title = copy.heading + ' · ' + data.product;
   const releases = data.releases.filter((release) => release.version !== 'next');
-  const cards = releases
-    .map((release, index) => releaseCard(release, language, index))
-    .join('\n');
   const number = new Intl.NumberFormat(language);
+  const cards = releases
+    .map((release, index) => releaseCard(release, language, number, index))
+    .join('\n');
   const pageCount = Math.max(1, Math.ceil(releases.length / PAGE_SIZE));
   return [
     '<section id="history-' + language + '" data-history-language lang="' + language +

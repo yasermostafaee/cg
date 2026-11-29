@@ -4,14 +4,18 @@ interface ReleaseHistoryTranslation {
   ar?: string;
 }
 
+type ReleaseHistoryChange =
+  | ReleaseHistoryTranslation
+  | { title: ReleaseHistoryTranslation; items: ReleaseHistoryTranslation[] };
+
 interface ReleaseHistoryEntry {
   version: string;
   title: ReleaseHistoryTranslation;
-  date: string;
+  date: string | null;
   status: 'development' | 'prepared' | 'published';
   summary: ReleaseHistoryTranslation;
-  features: ReleaseHistoryTranslation[];
-  fixes: ReleaseHistoryTranslation[];
+  features: ReleaseHistoryChange[];
+  fixes: ReleaseHistoryChange[];
   planned: ReleaseHistoryTranslation[];
   downloadBaseUrl: string | null;
 }

@@ -15,6 +15,16 @@
 
 - [x] 1.7 Add valid Arabic versions of every release and draft entry in schema version 3. Preserve the
       translations and the exact release and build identifiers in the existing languages.
+- [x] 1.8 Record the owner's confirmation that `1.2.13` reached the customer on 2026-11-29.
+      Reconcile shipped notes against the latest verified `1.2.13` installer set (`72cecfa2`),
+      keep outstanding checks in `next`, and regenerate the three-language history.
+- [x] 1.9 Record how to choose the next number when the owner announces a customer delivery.
+      Classify the cumulative changes since the last published release, recommend the version
+      with its reason, and then prepare the final installer set at that version.
+- [x] 1.10 Reconcile the complete `1.2.13` release notes and group them by topic with individual
+      details preserved. Keep subsequent work and pending checks under `next`.
+- [x] 1.11 Keep customer-specific delivery dates internal. Public history describes version
+      changes and shows a release date only when one is recorded for the public release.
 
 ## 2. Generator and delivery
 
@@ -28,6 +38,10 @@
 
 - [x] 2.6 Offer manual Arabic RTL alongside the initial Persian and selectable English views. Preserve
       the two-language output when rebuilding a schema version 1 or 2 source.
+- [x] 2.7 Render independent collapsed topics with localized counts and keep legacy flat notes
+      accessible in each of the two sections.
+- [x] 2.8 Open packaged history in the app's interface language and preserve the manual
+      language switch for each open view.
 
 ## 3. Verification
 
@@ -67,3 +81,9 @@
 - [x] 3.14 Windows Edge passed both app-version suites. Designer and Control switched to Arabic RTL,
       displayed the published release and delivered build, and navigated to page two.
 - [ ] 3.15 Record the carrying Linux Playwright result.
+- [x] 3.16 The release unit suites and both Windows Edge app-version suites passed. The grouped
+      topics open independently, respond to the keyboard, and display localized counts in RTL.
+      Public history omits customer handover dates and retains recorded release dates.
+- [x] 3.17 Windows Edge verified Control's English, Persian and Arabic interface settings, its
+      default on reopening, and Designer's English default from Home and Help. The standalone page
+      verified all supported language fragments, the Persian default and an unknown-language fallback.

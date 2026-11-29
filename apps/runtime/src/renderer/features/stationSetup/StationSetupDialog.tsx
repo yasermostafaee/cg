@@ -66,7 +66,7 @@ import { CalendarSection } from '../calendar/CalendarSection.js';
 import { AuditCalendarSettings } from '../audit/AuditCalendarSettings.js';
 import { LanguageSettings } from './LanguageSettings.js';
 import { WorkspaceSettings } from '../workspace/WorkspaceSettings.js';
-import { feedback, feedbackProblem, useUiText } from '../../i18n/locale.js';
+import { feedback, feedbackProblem, useLanguages, useUiText } from '../../i18n/locale.js';
 import { SharedFilesSection } from './SharedFilesSection.js';
 import { SourcesSection } from '../sources/SourcesSection.js';
 import { BackupServerDialog } from './BackupServerDialog.js';
@@ -549,6 +549,7 @@ export function StationSetupDialog({
   onClose,
 }: Props): JSX.Element | null {
   const localizeUi = useUiText();
+  const uiLocale = useLanguages().interface;
   const items = useStack();
   // B-223 — the output check's technical surface reads the same health the banner does.
   const health = useConnections();
@@ -2395,7 +2396,7 @@ export function StationSetupDialog({
           }
         >
           <iframe
-            src={historyUrl}
+            src={`${historyUrl}#lang=${uiLocale}`}
             title={localizeUi('Version history')}
             sandbox="allow-scripts allow-downloads"
             tabIndex={0}

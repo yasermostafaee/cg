@@ -5,13 +5,36 @@ web host without a framework or server-side renderer. Hosted file locations are 
 
 ## Decisions
 
-- `docs/release/release-history.json` is the source of truth; generated HTML is never edited by hand.
-  Confirmed customer-delivered versions use published status and publication wording in all three languages.
-- `docs/release/index.html` is self-contained and responsive. Persian is the initial RTL view and uses
-  embedded Vazirmatn. The manual language switch offers English in LTR and Arabic in RTL. Schema version 3
+- `docs/release/release-history.json` is the source of truth for public notes. The generator writes the HTML.
+  Confirmed customer-delivered versions use published status and describe their changes in all three languages.
+  A release date is optional and represents a public release date. Customer handover dates stay in
+  the internal OpenSpec release task record.
+- A confirmed delivery fixes that version and its installer artifacts. When the owner says a
+  release is ready for delivery, compare it with the source snapshot of the last confirmed
+  delivery and explain the recommended number before building customer installers. Use the
+  highest impact across all included changes. Increase major and reset minor and patch for a
+  compatibility break. Increase minor and reset patch for backward-compatible features or new
+  capabilities in existing features. Increase only patch for a release of backward-compatible
+  fixes. Review actual compatibility effects across supported upgrades, saved projects, and
+  integrations. Commit labels are supporting evidence.
+- Internal work uses build IDs and the `next` draft. Keep each accepted feature, improvement
+  and fix as it lands and review the whole interval at delivery. When the installer format needs a numeric
+  version before a customer release is decided, use an unreleased internal candidate higher
+  than the last delivered version.
+  The baseline for the customer version is always the last confirmed delivery.
+- Set the selected version using `node tools/release/src/release-version.mjs --set <version>`
+  before building the customer installers. Move the included changes into their numbered entry
+  and regenerate the HTML. Pending items stay under `next`.
+- `docs/release/index.html` is self-contained and responsive. The standalone page starts in Persian
+  and uses embedded Vazirmatn. Embedded views pass the app's interface language through a URL fragment.
+  The page selects the matching available panel on load and offers a manual language switch. Schema version 3
   requires all three translations. Sources using schema version 1 or 2 retain Persian and English.
   Native `details` elements make each
   numbered version independently clickable, with separate feature, fix and pending lists.
+  Feature and fix topics are collapsed by default, with their localized title and item count
+  in the summary. Each topic lists the individual changes when opened. Each schema v3 feature
+  or fix may provide either a translated note or a translated topic with notes. Older flat
+  notes remain readable in a default topic for their section.
   Each page contains at most fifteen numbered releases. Previous/next controls show a localized
   page count and enforce the first/last page boundaries. `next` entries remain authoring data.
 - Designer Home and Help and CG Control Station setup embed the generated artifact in a dialog.

@@ -29,6 +29,9 @@ test('P-077 — version history opens inside Station setup and returns to the st
   await settings.getByRole('button', { name: 'Version history', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Version history' });
   const history = dialog.frameLocator('iframe[title="Version history"]');
+  await expect(history.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(history.getByRole('heading', { name: 'Versions and release notes' })).toBeVisible();
+  await history.getByRole('button', { name: 'فارسی', exact: true }).click();
   const heading = history.getByRole('heading', { name: 'نسخه‌ها و تغییرات', exact: true });
   await expect(heading).toBeVisible();
   const persianPages = history.getByRole('navigation', { name: 'صفحه‌بندی نسخه‌ها' });
@@ -48,6 +51,22 @@ test('P-077 — version history opens inside Station setup and returns to the st
     'published',
   );
   await expect(history.locator('[id="version-1.1.0"] [data-status]')).toHaveText('منتشرشده');
+  const delivered = history.locator('[id="version-1.2.13"]');
+  await expect(delivered.locator('[data-status]')).toHaveText('منتشرشده');
+  await expect(delivered.locator('time')).toHaveCount(0);
+  const styleTopic = delivered.locator('.change-topic').filter({ hasText: 'ظاهر و چیدمان رابط' });
+  const styleSummary = styleTopic.locator(':scope > summary');
+  const styleNotes = styleTopic.locator('li');
+  const styleCount = await styleNotes.count();
+  expect(styleCount).toBeGreaterThan(1);
+  await expect(styleSummary).toContainText(new Intl.NumberFormat('fa').format(styleCount));
+  await expect(styleNotes.first()).toBeHidden();
+  await styleSummary.press('Enter');
+  await expect(styleTopic).toHaveAttribute('open', '');
+  await expect(styleNotes.first()).toBeVisible();
+  await expect(delivered.locator('.change-topic[open]')).toHaveCount(1);
+  await styleSummary.press('Space');
+  await expect(styleNotes.first()).toBeHidden();
   const viewport = page.viewportSize();
   const frame = await dialog.boundingBox();
   if (viewport === null || frame === null) throw new Error('Version history frame is missing');
@@ -81,6 +100,14 @@ test('P-077 — version history opens inside Station setup and returns to the st
   await expect(history.locator('#history-fa')).toBeHidden();
   await expect(history.locator('#history-en')).toBeHidden();
   const arabicPanel = history.locator('#history-ar');
+  const arabicStyle = arabicPanel
+    .locator('[id="ar-version-1.2.13"] .change-topic')
+    .filter({ hasText: 'مظهر الواجهة وتخطيطها' });
+  const arabicStyleSummary = arabicStyle.locator(':scope > summary');
+  await expect(arabicStyleSummary).toContainText(new Intl.NumberFormat('ar').format(styleCount));
+  await expect(arabicStyle.locator('li').first()).toBeHidden();
+  await arabicStyleSummary.click();
+  await expect(arabicStyle.locator('li').first()).toBeVisible();
   const arabicPages = arabicPanel.getByRole('navigation', { name: 'صفحات سجل الإصدارات' });
   const arabicPrevious = arabicPages.getByRole('button', { name: 'الصفحة السابقة' });
   const arabicNext = arabicPages.getByRole('button', { name: 'الصفحة التالية' });
@@ -106,7 +133,43 @@ test('P-077 — version history opens inside Station setup and returns to the st
   await expect(close).toHaveCount(2);
   await close.last().click();
   await expect(settings.getByTestId('app-version')).toHaveText(`Version ${VERSION}`);
+  await settings.getByRole('button', { name: 'Version history', exact: true }).click();
+  await expect(history.locator('html')).toHaveAttribute('lang', 'en');
 });
+
+for (const { language, stationName, historyName, heading } of [
+  {
+    language: 'fa',
+    stationName: 'تنظیمات ایستگاه',
+    historyName: 'تاریخچهٔ نسخه‌ها',
+    heading: 'نسخه‌ها و تغییرات',
+  },
+  {
+    language: 'ar',
+    stationName: 'إعداد المحطة',
+    historyName: 'محفوظات الإصدارات',
+    heading: 'سجل الإصدارات والتغييرات',
+  },
+]) {
+  test(`P-077 — version history starts in the configured ${language} interface language`, async ({
+    app,
+  }) => {
+    const { page } = app;
+    await page.getByRole('button', { name: 'Open Station setup', exact: true }).click();
+    const settings = page.getByRole('dialog', { name: 'Station setup' });
+    await settings.getByRole('tab', { name: 'General', exact: true }).click();
+    await settings.getByLabel('Interface language').selectOption(language);
+    const localizedSettings = page.getByRole('dialog', { name: stationName, exact: true });
+    await expect(localizedSettings.locator('#cg-feedback-language')).toHaveValue('en');
+    await localizedSettings.getByRole('button', { name: historyName, exact: true }).click();
+
+    const dialog = page.getByRole('dialog', { name: historyName, exact: true });
+    const history = dialog.frameLocator('iframe');
+    await expect(history.locator('html')).toHaveAttribute('lang', language);
+    await expect(history.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(history.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  });
+}
 
 test('B1 — Station setup reads "Version <release>" at the foot of its rail, inside the dialog', async ({
   app,

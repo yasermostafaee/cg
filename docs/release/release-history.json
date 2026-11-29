@@ -9,280 +9,608 @@
         "en": "Release 1.2.13",
         "ar": "الإصدار 1.2.13"
       },
-      "date": "2026-11-22",
-      "status": "development",
+      "status": "published",
       "summary": {
-        "fa": "تغییرات پس از تحویل ۱.۲.۱۲، بیلد c770cab9، شامل زبان مستقل رابط و پیام‌های CG Control، پروفایل چیدمان، انتخاب مقصد گزارش و افکت Focus دیزاینر است.",
-        "en": "Changes after delivery of 1.2.12 build c770cab9 include independent CG Control languages, workspace profiles, audit archive Save As and Designer Focus effects.",
-        "ar": "تشمل التغييرات منذ تسليم الإصدار 1.2.12 بالبناء c770cab9 اختيار لغة الواجهة ورسائل العمليات بشكل مستقل في CG Control، وملفات تعريف مساحة العمل، واختيار مكان حفظ أرشيف السجل، وتأثيرات التركيز في Designer."
+        "fa": "این نسخه پنل‌های شناور، حالت تمام‌صفحه، ویرایش چیدمان زنده با ماسک و پشتیبانی DualReady را اضافه می‌کند.",
+        "en": "This release adds floating panels, fullscreen, masked live layout editing and DualReady support.",
+        "ar": "يضيف هذا الإصدار اللوحات العائمة ووضع ملء الشاشة وتحرير التخطيطات الحية بالأقنعة ودعم DualReady."
       },
       "features": [
         {
-          "fa": "CG Bridge می‌تواند یک کانال با گروه DualReady در Playout ‎.37 را در سرویس نصب‌شده فعال کند. گرافیک‌های HTML ثابت و توالی‌های دستیِ پشتیبانی‌شده با داده و صفحهٔ تأییدشده بازیابی می‌شوند.",
-          "en": "The installed CG Bridge can opt a single channel into a Playout .37 DualReady group. Supported static HTML and manual sequences recover their confirmed data and page.",
-          "ar": "يمكن تفعيل مجموعة DualReady في Playout .37 لقناة واحدة عبر خدمة CG Bridge المثبّتة. تُستعاد بيانات وصفحات رسومات HTML الثابتة والتسلسلات اليدوية المدعومة وفق آخر حالة مؤكدة."
+          "title": {
+            "fa": "پنل‌ها و چیدمان محیط کار",
+            "en": "Workspace panels and monitors",
+            "ar": "لوحات مساحة العمل وشاشات المراقبة"
+          },
+          "items": [
+            {
+              "fa": "در CG Control ویندوز، پنل‌های برنامه، پیش‌نمایش، لایه‌ها و ویژگی‌ها پنجرهٔ شناور مستقل دارند. بازگشت به پنجرهٔ اصلی انتخاب لایه، تغییرات اعمال‌نشده و پخش را حفظ می‌کند. پروفایل رابط جای پنجره‌های شناور را ذخیره می‌کند.",
+              "en": "Windows CG Control can float Programme, Preview, Layers and Inspector in separate windows. Docking keeps the selected layer, drafts and running preview. UI profiles save floating window placement.",
+              "ar": "يمكن لـCG Control على Windows فصل لوحات البرنامج والمعاينة والطبقات والخصائص في نوافذ مستقلة. تحافظ إعادتها إلى النافذة الرئيسية على الطبقة المحددة والمسودات والمعاينة الجارية. تحفظ ملفات تعريف الواجهة مواضع النوافذ العائمة."
+            },
+            {
+              "fa": "در نوار بالای CG Control می‌توان مانیتورهای PGM و PVW را جداگانه یا با هم نمایش داد و پنهان کرد. این دکمه‌ها مانیتورهای داخل پنجرهٔ اصلی را کنترل می‌کنند.",
+              "en": "Show or hide docked PGM and PVW separately or together from the CG Control toolbar.",
+              "ar": "يمكن إظهار شاشتي البرنامج (PGM) والمعاينة (PVW) المثبتتين أو إخفاؤهما، كلٌّ على حدة أو معًا، من شريط أدوات CG Control."
+            },
+            {
+              "fa": "در General ترتیب PVW/PGM، جای لایه‌ها و سمت بازرس را تنظیم کنید و چیدمان را در پروفایل رابط ذخیره کنید.",
+              "en": "General lets you choose monitor order, move the layer table above or below, place the Inspector on either side, and save the arrangement in a UI profile.",
+              "ar": "من «عام»، يمكن تغيير ترتيب شاشتي PVW وPGM، ونقل جدول الطبقات إلى الأعلى أو الأسفل، وتغيير جانب لوحة الخصائص، وحفظ الترتيب في ملف تعريف للواجهة."
+            },
+            {
+              "fa": "در CG Designer از منوی View یا کلید F11 وارد حالت تمام‌صفحه شوید و به حالت قبلی برگردید. در CG Control از آیکون تمام‌صفحه کنار Lock استفاده کنید. F11 در CG Control همچنان برای میانبرهای لایه در دسترس است.",
+              "en": "In CG Designer, use the View menu or F11 to enter or exit app fullscreen. In CG Control, use the fullscreen icon beside Lock. F11 in CG Control remains available for layer shortcuts.",
+              "ar": "في CG Designer، استخدم قائمة View أو المفتاح F11 للدخول إلى وضع ملء الشاشة أو الخروج منه. في CG Control، استخدم أيقونة ملء الشاشة بجوار زر القفل. يظل F11 متاحًا لاختصارات الطبقات في CG Control."
+            },
+            {
+              "fa": "لایه‌های معمولی و زنده را می‌توان کنار هم نمایش داد. پروفایل رابط این چیدمان را ذخیره می‌کند.",
+              "en": "Regular layers and live layers can be shown side by side. UI profiles save that layout.",
+              "ar": "يمكن عرض الطبقات العادية والحية جنبًا إلى جنب. تحفظ ملفات تعريف الواجهة هذا التخطيط."
+            }
+          ]
         },
         {
-          "fa": "هنگام قطعی Engine اصلی، CG Control تصویر و صدای مسیر تأییدشدهٔ پشتیبان را تا وقتی در دسترس است حفظ می‌کند.",
-          "en": "When the configured Playout Engine goes offline, its verified reserve return remains available for picture and manual audio monitoring.",
-          "ar": "عند انقطاع محرّك Playout الأساسي تبقى إشارة المحرّك الاحتياطي الذي تم التحقق منه متاحة لمراقبة الصورة واختيار الصوت يدويًا."
+          "title": {
+            "fa": "زبان، تاریخ و تاریخچهٔ نسخه‌ها",
+            "en": "Languages, dates, and release history",
+            "ar": "اللغات والتواريخ وسجلّ الإصدارات"
+          },
+          "items": [
+            {
+              "fa": "نصاب CG Control با انتخاب فارسی، انگلیسی یا عربی آغاز می‌شود. انتخاب صریح زبان در نصب یا ارتقا، هر دو زبان رابط و پیام‌ها را در اجرای بعدی تعیین می‌کند. تغییرهای بعدی در تنظیمات عمومی حفظ می‌شوند.",
+              "en": "CG Control setup starts with English, Persian and Arabic. An explicit selection sets both the interface and feedback languages on the next launch, including upgrades. Later changes in General are remembered.",
+              "ar": "يبدأ تثبيت CG Control باختيار الإنجليزية أو الفارسية أو العربية. يحدّد الاختيار الصريح لغة الواجهة ورسائل العمليات عند التشغيل التالي، بما في ذلك بعد الترقية. وتُحفظ التعديلات اللاحقة في الإعدادات العامة."
+            },
+            {
+              "fa": "در CG Control زبان رابط و پیام‌های عملیات جداگانه از بین انگلیسی، فارسی و عربی انتخاب می‌شوند. فارسی و عربی چیدمان راست‌به‌چپ دارند. مسیر فایل‌های ترجمه برای ویرایش پیش از ساخت در README آمده است.",
+              "en": "CG Control offers independent English, Persian and Arabic choices for interface text and action feedback. Persian and Arabic use right-to-left layouts. The README links to the source catalogs for editing before packaging.",
+              "ar": "يتيح CG Control اختيار الإنجليزية أو الفارسية أو العربية لكلٍّ من الواجهة ورسائل العمليات على حدة. تستخدم واجهتا الفارسية والعربية تخطيطًا من اليمين إلى اليسار. يتضمن README روابط ملفات الترجمة لتعديلها قبل إعداد حزم التثبيت."
+            },
+            {
+              "fa": "در تنظیمات عمومی، تقویم گزارش عملیات را بین میلادی، جلالی و هجری قمری انتخاب کنید. تاریخ‌های گزارش و فیلترها از همین انتخاب پیروی می‌کنند.",
+              "en": "Choose Gregorian, Jalali or Lunar Hijri under General. The selected calendar applies to displayed Audit dates and date filters.",
+              "ar": "يمكن اختيار التقويم الميلادي أو الجلالي أو الهجري القمري ضمن «عام». يظهر التقويم المختار في تواريخ سجل العمليات ومرشحاتها."
+            },
+            {
+              "fa": "تاریخچهٔ نسخه‌ها به فارسی، انگلیسی و عربی در دسترس است.",
+              "en": "Release history is available in Persian, English and Arabic.",
+              "ar": "يتوفر سجل الإصدارات بالفارسية والإنجليزية والعربية."
+            }
+          ]
         },
         {
-          "fa": "در CG Control ویندوز، پنل‌های برنامه، پیش‌نمایش، لایه‌ها و ویژگی‌ها پنجرهٔ شناور مستقل دارند. بازگشت به پنجرهٔ اصلی انتخاب لایه، تغییرات اعمال‌نشده و پخش را حفظ می‌کند. پروفایل رابط جای پنجره‌های شناور را ذخیره می‌کند.",
-          "en": "Windows CG Control can float Programme, Preview, Layers and Inspector in separate windows. Docking keeps the selected layer, drafts and running preview. UI profiles save floating window placement.",
-          "ar": "يمكن لـCG Control على Windows فصل لوحات البرنامج والمعاينة والطبقات والخصائص في نوافذ مستقلة. تحافظ إعادتها إلى النافذة الرئيسية على الطبقة المحددة والمسودات والمعاينة الجارية. تحفظ ملفات تعريف الواجهة مواضع النوافذ العائمة."
+          "title": {
+            "fa": "طراحی چیدمان زنده و پریست‌ها",
+            "en": "Live layout authoring and presets",
+            "ar": "تصميم التخطيطات المباشرة والإعدادات المسبقة"
+          },
+          "items": [
+            {
+              "fa": "در Arrange دیزاینر، اینسپکتور و New live layout، حاشیهٔ هر ضلع جدا از فاصلهٔ بین قاب‌ها تنظیم می‌شود. چهار قاب ۱۶:۹ می‌توانند تمام تصویر ۱۶:۹ را بپوشانند. برای جای‌گذاری و اندازهٔ دلخواه از Custom استفاده کنید. New live layout برای Focus حاشیهٔ جدا دارد.",
+              "en": "In Designer, Inspector and New live layout, Arrange separates the four output margins from the gaps between plates. Four 16:9 plates can tile a 16:9 output. Custom allows independent positioning and sizing. New live layout has separate Focus margins.",
+              "ar": "في قسم الترتيب في Designer ولوحة الخصائص و«ترتيب حي جديد»، تضبط الهوامش الأربعة والفجوات بين الإطارات على حدة. يمكن لأربعة إطارات بنسبة 16:9 ملء خرج بنسبة 16:9. يتيح الخيار المخصص ضبط موضع كل إطار وحجمه. كما يتيح «ترتيب حي جديد» ضبط هوامش التركيز بشكل مستقل."
+            },
+            {
+              "fa": "در Designer، هر پریست می‌تواند افکت ورود، مدت، Fade و جهت آمدن و رفتن قاب‌ها را جداگانه ذخیره کند. CG Control هنگام انتخاب پریست، تنظیم ذخیره‌شده را در PVW و PGM اعمال می‌کند.",
+              "en": "Designer presets can save their own entrance motion, duration, fade and plate arrival/departure directions. CG Control uses those settings when switching to the preset in PVW and PGM.",
+              "ar": "يمكن لكل إعداد مسبق في Designer حفظ حركة الدخول ومدتها والتلاشي واتجاه دخول الإطارات وخروجها. يستخدم CG Control إعدادات الانتقال المحفوظة عند التبديل إلى الإعداد المسبق في PVW وPGM."
+            },
+            {
+              "fa": "در Composition Inspector دیزاینر، از Focus effects برای وصل‌کردن هر قاب به پریست تک‌قابِ همان منبع استفاده کنید. Fade، Push، Slide over، Cut و حرکت، مدت و جهت تعویض Focus در VCG ذخیره می‌شوند. تنظیم Focus و Return هم مستقل از افکت ورود عادی پریست ذخیره می‌شود.",
+              "en": "In the Designer composition Inspector, Focus effects links each plate to a matching single-plate preset. The exported VCG carries Cut, Fade, Push, Slide over or Motion with switch duration and direction, and separate Focus and Return settings.",
+              "ar": "في لوحة خصائص التكوين في Designer، تربط تأثيرات التركيز كل إطار بإعداد مسبق مطابق بإطار واحد. يحفظ ملف VCG تأثير التبديل Cut أو Fade أو Push أو Slide over أو Motion، ومدته واتجاهه، وإعدادات Focus وReturn المستقلة."
+            },
+            {
+              "fa": "در Focus effects دیزاینر، نام ورودی کنار شمارهٔ Focus دیده می‌شود. وقتی مقصد تک‌قاب برای آن ورودی ندارید، Create solo preset… یک پریست قابل‌ویرایش می‌سازد و همان‌جا وصل می‌کند. Off میان‌بر آن ورودی را پنهان می‌کند.",
+              "en": "Designer Focus effects identifies the source beside each Focus number. Create solo preset… builds and links an editable single-source preset when no match is available. Off hides that shortcut.",
+              "ar": "يعرض قسم تأثيرات التركيز في Designer اسم المصدر بجوار رقم التركيز. ينشئ خيار Create solo preset… إعدادًا مسبقًا قابلًا للتعديل بإطار واحد للمصدر ويربطه به عند عدم وجود إعداد مطابق. يخفي خيار Off اختصار ذلك المصدر."
+            },
+            {
+              "fa": "در ویرایش چیدمان زنده، «نمایش روی قاب» یک قاب و ماسکش را به قاب زیرین پیوند می‌دهد. هر پریستِ دارای قاب زیرین، همان موقعیت و اندازهٔ نسبی را به کار می‌برد.",
+              "en": "In the live layout editor, Overlay on links a plate and its mask to a base plate. Every preset containing the base uses the same relative position and size.",
+              "ar": "في محرر الترتيب الحي، يربط خيار «وضع فوق إطار» الإطار وقناعه بإطار أساسي. يستخدم كل إعداد مسبق يتضمن الإطار الأساسي الموضع والحجم النسبيَّين نفسهما."
+            }
+          ]
         },
         {
-          "fa": "در نوار بالای CG Control می‌توان مانیتورهای PGM و PVW را جداگانه یا با هم نمایش داد و پنهان کرد. این دکمه‌ها مانیتورهای داخل پنجرهٔ اصلی را کنترل می‌کنند.",
-          "en": "Show or hide docked PGM and PVW separately or together from the CG Control toolbar.",
-          "ar": "يمكن إظهار شاشتي البرنامج (PGM) والمعاينة (PVW) المثبتتين أو إخفاؤهما، كلٌّ على حدة أو معًا، من شريط أدوات CG Control."
+          "title": {
+            "fa": "پیش‌نمایش تصویر و صدا",
+            "en": "Picture and audio preview",
+            "ar": "معاينة الصورة والصوت"
+          },
+          "items": [
+            {
+              "fa": "در New live layout دکمهٔ Play/Pause برای ویدئوی هر قاب اضافه شد. پس از شروع پخش در PVW و New live layout، Reset پیش‌نمایش همان ویدئو را متوقف می‌کند و به ابتدا برمی‌گرداند.",
+              "en": "New live layout offers per-plate Play/Pause. Once a video starts in PVW or New live layout, Reset pauses it and returns to the first frame.",
+              "ar": "يتيح «ترتيب حي جديد» تشغيل فيديو كل إطار وإيقافه مؤقتًا. بعد بدء الفيديو في PVW أو «ترتيب حي جديد»، يوقفه زر إعادة الضبط مؤقتًا ويعيده إلى الإطار الأول."
+            },
+            {
+              "fa": "در PVW، صدای هر ورودی قابل شنیدن از روی قاب کنترل می‌شود و آیکون قاب با کنترل صدای نوار PVW هماهنگ است. کلیپ‌ها در ابتدا متوقف و بی‌صدا هستند و هر قاب Play/Pause جداگانه دارد.",
+              "en": "In PVW, playable input audio can be controlled from its frame and the toolbar reflects the same listening state. Clips start paused and muted, with independent Play/Pause controls on their own frames.",
+              "ar": "يمكن التحكم في سماع صوت كل مصدر يدعم التشغيل من إطاره في PVW، ويعكس شريط PVW حالة الاستماع. تبدأ المقاطع متوقفة مؤقتًا ومكتومة الصوت، ولكل إطار زر تشغيل وإيقاف مؤقت مستقل."
+            }
+          ]
         },
         {
-          "fa": "CG Bridge در پایلوت ایزولهٔ Playout ‎.37 می‌تواند فرمان‌های گرافیک را هنگام قطع پشتیبان به Engine منتخب بفرستد. آخرین وضعیت کامل و شناسهٔ فرمان برای بازیابی ذخیره می‌شوند.",
-          "en": "The isolated Playout .37 pilot can continue graphics commands through the selected Engine during a standby outage. CG Bridge retains the complete layout and command identity for recovery.",
-          "ar": "يمكن لبيئة Playout .37 التجريبية المعزولة متابعة أوامر الرسومات عبر المحرّك المحدّد عند انقطاع المحرّك الاحتياطي. يحتفظ CG Bridge بالتخطيط الكامل ومعرّف الأمر للاستعادة."
+          "title": {
+            "fa": "ابزارهای اپراتور",
+            "en": "Operator tools",
+            "ar": "أدوات المشغّل"
+          },
+          "items": [
+            {
+              "fa": "بخش‌های پنل ویژگی‌ها جداگانه باز و بسته می‌شوند و یک دکمه همهٔ بخش‌ها را یک‌جا باز یا جمع می‌کند. افکت پریست و ورودی در یک بخش قرار دارند.",
+              "en": "Inspector sections can be collapsed individually or together. Preset and input effects share one section.",
+              "ar": "يمكن طي أقسام لوحة الخصائص كلٌّ على حدة أو دفعة واحدة. تظهر تأثيرات الإعداد المسبق والإدخال في قسم واحد."
+            },
+            {
+              "fa": "در Inspector نرم‌افزار CG Control، دکمهٔ اطلاعات کنار نام فیلد متن Description قالب را نشان می‌دهد. کنار Description در Designer راهنمای کاربرد آن اضافه شده است.",
+              "en": "CG Control shows the template’s authored Description through the info button beside a field in Inspector. Designer explains where Description appears.",
+              "ar": "يعرض CG Control وصف الحقل الذي أُعدّ في القالب عبر زر المعلومات بجوار اسمه في لوحة الخصائص. ويوضح Designer مكان ظهور هذا الوصف."
+            }
+          ]
         },
         {
-          "fa": "نصاب CG Control با انتخاب فارسی، انگلیسی یا عربی آغاز می‌شود. انتخاب صریح زبان در نصب یا ارتقا، هر دو زبان رابط و پیام‌ها را در اجرای بعدی تعیین می‌کند. تغییرهای بعدی در تنظیمات عمومی حفظ می‌شوند.",
-          "en": "CG Control setup starts with English, Persian and Arabic. An explicit selection sets both the interface and feedback languages on the next launch, including upgrades. Later changes in General are remembered.",
-          "ar": "يبدأ تثبيت CG Control باختيار الإنجليزية أو الفارسية أو العربية. يحدّد الاختيار الصريح لغة الواجهة ورسائل العمليات عند التشغيل التالي، بما في ذلك بعد الترقية. وتُحفظ التعديلات اللاحقة في الإعدادات العامة."
+          "title": {
+            "fa": "گرافیک برنامه‌های آینده",
+            "en": "Upcoming Programs graphics",
+            "ar": "رسومات البرامج القادمة"
+          },
+          "items": [
+            {
+              "fa": "در CG Designer می‌توان قالب برنامه‌های آینده را طراحی و پیش‌نمایش کرد. در CG Control اپراتور می‌تواند محتوای ردیف‌ها را در پنل ویژگی‌ها آماده و اعمال کند.",
+              "en": "CG Designer can author and rehearse Upcoming Programmes templates. In CG Control, the operator can prepare and apply row content in the Inspector.",
+              "ar": "يمكن تصميم قوالب البرامج القادمة ومعاينتها في CG Designer. وفي CG Control يستطيع المشغّل تجهيز محتوى الصفوف وتطبيقه من لوحة الخصائص."
+            },
+            {
+              "fa": "در گرافیک برنامه‌های آینده، دیزاینر چهار چیدمان و تنظیمات مستقل کادر تصویر، عنوان و زمان پخش دارد. این تنظیمات در پروژه و فایل VCG ذخیره می‌شوند.",
+              "en": "Designer offers four Upcoming Programs layouts with separate controls for the media frame, title and airtime. The settings are saved in the project and exported VCG.",
+              "ar": "يوفّر Designer أربعة تخطيطات لرسومات البرامج القادمة مع إعدادات مستقلة لإطار الوسائط والعنوان وموعد البث. تُحفظ الإعدادات في المشروع وملف VCG المصدّر."
+            },
+            {
+              "fa": "برای کارت‌های برنامه‌های آینده، ورود و خروج می‌توانند هم‌زمان یا نوبتی و با زمان‌بندی و ترتیب جداگانه اجرا شوند. در تعویض صفحه هم می‌توان ورود صفحهٔ بعد را به پایان خروج کارت‌های صفحهٔ فعلی موکول کرد.",
+              "en": "Upcoming Programs cards have independent entrance and exit timing and order. Cards can animate together or in sequence, and an incoming page can wait until the outgoing cards finish.",
+              "ar": "تدعم بطاقات البرامج القادمة توقيتًا وترتيبًا مستقلين للدخول والخروج. يمكن أن تتحرك البطاقات معًا أو بالتتابع، ويمكن تأخير ظهور الصفحة التالية حتى ينتهي خروج بطاقات الصفحة الحالية."
+            },
+            {
+              "fa": "داده‌های تمرینی برنامه‌های آینده در دیزاینر محلی می‌مانند. طراح می‌تواند فهرست آماده را برای فایل خروجی انتخاب کند و اپراتور در CG Control عنوان، زمان پخش و مدیای هر ردیف را پیش از اجرا تنظیم کند.",
+              "en": "Designer keeps rehearsal entries local and lets authors explicitly publish a Prepared list. In CG Control, operators can set each row’s title, airtime and media before taking the graphic.",
+              "ar": "تبقى بيانات البروفة محلية في Designer، ويمكن للمصمّم نشر قائمة معدّة بشكل صريح. وفي CG Control يستطيع المشغّل ضبط عنوان كل صف وموعد بثه ووسائطه قبل بث الرسم."
+            }
+          ]
         },
         {
-          "fa": "تاریخچهٔ نسخه‌ها به فارسی، انگلیسی و عربی در دسترس است.",
-          "en": "Release history is available in Persian, English and Arabic.",
-          "ar": "يتوفر سجل الإصدارات بالفارسية والإنجليزية والعربية."
-        },
-        {
-          "fa": "در CG Control زبان رابط و پیام‌های عملیات جداگانه از بین انگلیسی، فارسی و عربی انتخاب می‌شوند. فارسی و عربی چیدمان راست‌به‌چپ دارند. مسیر فایل‌های ترجمه برای ویرایش پیش از ساخت در README آمده است.",
-          "en": "CG Control offers independent English, Persian and Arabic choices for interface text and action feedback. Persian and Arabic use right-to-left layouts. The README links to the source catalogs for editing before packaging.",
-          "ar": "يتيح CG Control اختيار الإنجليزية أو الفارسية أو العربية لكلٍّ من الواجهة ورسائل العمليات على حدة. تستخدم واجهتا الفارسية والعربية تخطيطًا من اليمين إلى اليسار. يتضمن README روابط ملفات الترجمة لتعديلها قبل إعداد حزم التثبيت."
-        },
-        {
-          "fa": "در تنظیمات عمومی، تقویم گزارش عملیات را بین میلادی، جلالی و هجری قمری انتخاب کنید. تاریخ‌های گزارش و فیلترها از همین انتخاب پیروی می‌کنند.",
-          "en": "Choose Gregorian, Jalali or Lunar Hijri under General. The selected calendar applies to displayed Audit dates and date filters.",
-          "ar": "يمكن اختيار التقويم الميلادي أو الجلالي أو الهجري القمري ضمن «عام». يظهر التقويم المختار في تواريخ سجل العمليات ومرشحاتها."
-        },
-        {
-          "fa": "در General ترتیب PVW/PGM، جای لایه‌ها و سمت بازرس را تنظیم کنید و چیدمان را در پروفایل رابط ذخیره کنید.",
-          "en": "General lets you choose monitor order, move the layer table above or below, place the Inspector on either side, and save the arrangement in a UI profile.",
-          "ar": "من «عام»، يمكن تغيير ترتيب شاشتي PVW وPGM، ونقل جدول الطبقات إلى الأعلى أو الأسفل، وتغيير جانب لوحة الخصائص، وحفظ الترتيب في ملف تعريف للواجهة."
-        },
-        {
-          "fa": "در New live layout دکمهٔ Play/Pause برای ویدئوی هر قاب اضافه شد. پس از شروع پخش در PVW و New live layout، Reset پیش‌نمایش همان ویدئو را متوقف می‌کند و به ابتدا برمی‌گرداند.",
-          "en": "New live layout offers per-plate Play/Pause. Once a video starts in PVW or New live layout, Reset pauses it and returns to the first frame.",
-          "ar": "يتيح «ترتيب حي جديد» تشغيل فيديو كل إطار وإيقافه مؤقتًا. بعد بدء الفيديو في PVW أو «ترتيب حي جديد»، يوقفه زر إعادة الضبط مؤقتًا ويعيده إلى الإطار الأول."
-        },
-        {
-          "fa": "در Focus effects دیزاینر، نام ورودی کنار شمارهٔ Focus دیده می‌شود. وقتی مقصد تک‌قاب برای آن ورودی ندارید، Create solo preset… یک پریست قابل‌ویرایش می‌سازد و همان‌جا وصل می‌کند. Off میان‌بر آن ورودی را پنهان می‌کند.",
-          "en": "Designer Focus effects identifies the source beside each Focus number. Create solo preset… builds and links an editable single-source preset when no match is available. Off hides that shortcut.",
-          "ar": "يعرض قسم تأثيرات التركيز في Designer اسم المصدر بجوار رقم التركيز. ينشئ خيار Create solo preset… إعدادًا مسبقًا قابلًا للتعديل بإطار واحد للمصدر ويربطه به عند عدم وجود إعداد مطابق. يخفي خيار Off اختصار ذلك المصدر."
-        },
-        {
-          "fa": "در Arrange دیزاینر، اینسپکتور و New live layout، حاشیهٔ هر ضلع جدا از فاصلهٔ بین قاب‌ها تنظیم می‌شود. چهار قاب ۱۶:۹ می‌توانند تمام تصویر ۱۶:۹ را بپوشانند. برای جای‌گذاری و اندازهٔ دلخواه از Custom استفاده کنید. New live layout برای Focus حاشیهٔ جدا دارد.",
-          "en": "In Designer, Inspector and New live layout, Arrange separates the four output margins from the gaps between plates. Four 16:9 plates can tile a 16:9 output. Custom allows independent positioning and sizing. New live layout has separate Focus margins.",
-          "ar": "في قسم الترتيب في Designer ولوحة الخصائص و«ترتيب حي جديد»، تضبط الهوامش الأربعة والفجوات بين الإطارات على حدة. يمكن لأربعة إطارات بنسبة 16:9 ملء خرج بنسبة 16:9. يتيح الخيار المخصص ضبط موضع كل إطار وحجمه. كما يتيح «ترتيب حي جديد» ضبط هوامش التركيز بشكل مستقل."
-        },
-        {
-          "fa": "در Designer، هر پریست می‌تواند افکت ورود، مدت، Fade و جهت آمدن و رفتن قاب‌ها را جداگانه ذخیره کند. CG Control هنگام انتخاب پریست، تنظیم ذخیره‌شده را در PVW و PGM اعمال می‌کند.",
-          "en": "Designer presets can save their own entrance motion, duration, fade and plate arrival/departure directions. CG Control uses those settings when switching to the preset in PVW and PGM.",
-          "ar": "يمكن لكل إعداد مسبق في Designer حفظ حركة الدخول ومدتها والتلاشي واتجاه دخول الإطارات وخروجها. يستخدم CG Control إعدادات الانتقال المحفوظة عند التبديل إلى الإعداد المسبق في PVW وPGM."
-        },
-        {
-          "fa": "در Composition Inspector دیزاینر، از Focus effects برای وصل‌کردن هر قاب به پریست تک‌قابِ همان منبع استفاده کنید. Fade، Push، Slide over، Cut و حرکت، مدت و جهت تعویض Focus در VCG ذخیره می‌شوند. تنظیم Focus و Return هم مستقل از افکت ورود عادی پریست ذخیره می‌شود.",
-          "en": "In the Designer composition Inspector, Focus effects links each plate to a matching single-plate preset. The exported VCG carries Cut, Fade, Push, Slide over or Motion with switch duration and direction, and separate Focus and Return settings.",
-          "ar": "في لوحة خصائص التكوين في Designer، تربط تأثيرات التركيز كل إطار بإعداد مسبق مطابق بإطار واحد. يحفظ ملف VCG تأثير التبديل Cut أو Fade أو Push أو Slide over أو Motion، ومدته واتجاهه، وإعدادات Focus وReturn المستقلة."
-        },
-        {
-          "fa": "در Inspector نرم‌افزار CG Control، دکمهٔ اطلاعات کنار نام فیلد متن Description قالب را نشان می‌دهد. کنار Description در Designer راهنمای کاربرد آن اضافه شده است.",
-          "en": "CG Control shows the template’s authored Description through the info button beside a field in Inspector. Designer explains where Description appears.",
-          "ar": "يعرض CG Control وصف الحقل الذي أُعدّ في القالب عبر زر المعلومات بجوار اسمه في لوحة الخصائص. ويوضح Designer مكان ظهور هذا الوصف."
+          "title": {
+            "fa": "پخش و بازیابی گرافیک در A/B",
+            "en": "A/B graphics playout and recovery",
+            "ar": "بث الرسومات واستعادتها في نظام A/B"
+          },
+          "items": [
+            {
+              "fa": "CG Bridge می‌تواند یک کانال با گروه DualReady در Playout ‎.37 را در سرویس نصب‌شده فعال کند. گرافیک‌های HTML ثابت و توالی‌های دستیِ پشتیبانی‌شده با داده و صفحهٔ تأییدشده بازیابی می‌شوند.",
+              "en": "The installed CG Bridge can opt a single channel into a Playout .37 DualReady group. Supported static HTML and manual sequences recover their confirmed data and page.",
+              "ar": "يمكن تفعيل مجموعة DualReady في Playout .37 لقناة واحدة عبر خدمة CG Bridge المثبّتة. تُستعاد بيانات وصفحات رسومات HTML الثابتة والتسلسلات اليدوية المدعومة وفق آخر حالة مؤكدة."
+            },
+            {
+              "fa": "هنگام قطعی Engine اصلی، CG Control تصویر و صدای مسیر تأییدشدهٔ پشتیبان را تا وقتی در دسترس است حفظ می‌کند.",
+              "en": "When the configured Playout Engine goes offline, its verified reserve return remains available for picture and manual audio monitoring.",
+              "ar": "عند انقطاع محرّك Playout الأساسي تبقى إشارة المحرّك الاحتياطي الذي تم التحقق منه متاحة لمراقبة الصورة واختيار الصوت يدويًا."
+            },
+            {
+              "fa": "CG Bridge در پایلوت ایزولهٔ Playout ‎.37 می‌تواند فرمان‌های گرافیک را هنگام قطع پشتیبان به Engine منتخب بفرستد. آخرین وضعیت کامل و شناسهٔ فرمان برای بازیابی ذخیره می‌شوند.",
+              "en": "The isolated Playout .37 pilot can continue graphics commands through the selected Engine during a standby outage. CG Bridge retains the complete layout and command identity for recovery.",
+              "ar": "يمكن لبيئة Playout .37 التجريبية المعزولة متابعة أوامر الرسومات عبر المحرّك المحدّد عند انقطاع المحرّك الاحتياطي. يحتفظ CG Bridge بالتخطيط الكامل ومعرّف الأمر للاستعادة."
+            },
+            {
+              "fa": "در پایلوت External CG v2 برای قالب‌های ثابت HTML، فرمان‌های Play، Update، Stop و Clear به مالک فعلی Playout می‌رسند. آزمون روی جفت واقعی .26 نشان داد که Play به A می‌رسد و خود Playout گرافیک را روی B رندر می‌کند. گرافیک پس از انتقال مالکیت روی B باقی ماند و CG Control متن به‌روزشده را پس از راه‌اندازی دوبارهٔ Bridge بازیابی کرد.",
+              "en": "In the External CG v2 pilot for static HTML templates, Play, Update, Stop and Clear go to the current Playout owner. On a real .26 pair, Play reached A and Playout rendered the graphic on B. The graphic survived ownership transfer, and CG Control restored the updated caption after a Bridge restart.",
+              "ar": "في تجربة External CG v2 لقوالب HTML الثابتة، تصل أوامر Play وUpdate وStop وClear إلى خادم Playout المالك حاليًا. في اختبار على زوج .26 الفعلي، وصل أمر Play إلى A وعرض Playout الرسم على B. ظل الرسم معروضًا بعد نقل الملكية، واستعاد CG Control النص المحدث بعد إعادة تشغيل Bridge."
+            },
+            {
+              "fa": "در پایلوت External CG v2، دکمهٔ Next یک توالی محدودِ دستی با Cut را صفحه‌به‌صفحه پیش می‌برد. Bridge پس از راه‌اندازی دوباره ادامه را از شمارهٔ صفحهٔ تأییدشده در Playout انجام می‌دهد. آخرین صفحه ثابت می‌ماند و Stop توالی را از صفحهٔ اول آماده می‌کند. در آزمون .26، خود Playout صفحهٔ دوم را پس از ری‌استارت Core سرور B در PGM بازیابی کرد.",
+              "en": "In the External CG v2 pilot, Next advances a finite manual Cut sequence. After restart, Bridge continues from the page confirmed by Playout. The final page holds and Stop resets the sequence for a fresh Play. On the .26 pair, Playout restored page two to B’s programme after its Core restarted.",
+              "ar": "في تجربة External CG v2، ينقل Next تسلسل Cut يدويًا إلى الصفحة التالية حتى الصفحة الأخيرة. بعد إعادة التشغيل، يكمل Bridge من الصفحة التي أكدها Playout. تظل الصفحة الأخيرة معروضة ويعيد Stop التسلسل إلى البداية للتشغيل التالي. في اختبار زوج .26، استعاد Playout الصفحة الثانية على خرج PGM للخادم B بعد إعادة تشغيل Core."
+            },
+            {
+              "fa": "در پایلوت External CG v2، Previous و Go to page برای Sequence Folder با تصاویر همراه قالب، حالت Static و گذار Cut در دسترس‌اند. CG Control شمارهٔ صفحه را از چیدمان اعمال‌شدهٔ Playout می‌گیرد.",
+              "en": "In the External CG v2 pilot, Previous and Go to page support bundled Sequence Folder pictures in static templates with Cut transitions. CG Control reads the page from Playout's applied layout.",
+              "ar": "في تجربة External CG v2، يدعم Previous وGo to page صور Sequence Folder المرفقة بالقوالب الثابتة ذات انتقال Cut. يقرأ CG Control رقم الصفحة من الترتيب الذي طبّقه Playout."
+            }
+          ]
         }
       ],
       "fixes": [
         {
-          "fa": "در تنظیمات پخش کلیپ، تیک پخش تکراری در هر سه زبان کنار برچسبش قرار می‌گیرد.",
-          "en": "The Loop checkbox sits beside its label in the clip Playback popover in all three languages.",
-          "ar": "تظهر خانة التكرار بجوار تسميتها في نافذة إعدادات تشغيل المقطع باللغات الثلاث."
+          "title": {
+            "fa": "ظاهر و چیدمان رابط",
+            "en": "Interface styling and layout",
+            "ar": "مظهر الواجهة وتخطيطها"
+          },
+          "items": [
+            {
+              "fa": "در تنظیمات پخش کلیپ، تیک پخش تکراری در هر سه زبان کنار برچسبش قرار می‌گیرد.",
+              "en": "The Loop checkbox sits beside its label in the clip Playback popover in all three languages.",
+              "ar": "تظهر خانة التكرار بجوار تسميتها في نافذة إعدادات تشغيل المقطع باللغات الثلاث."
+            },
+            {
+              "fa": "اگر یک مانیتور شناور باشد، دکمهٔ نوار بالا فقط مانیتور باقی‌مانده در پنجرهٔ اصلی را با نام خودش نشان می‌دهد یا پنهان می‌کند. با شناور شدن هر دو، دکمه پنهان می‌شود و با بازگشت یکی دوباره ظاهر می‌شود.",
+              "en": "With one monitor floating, the toolbar toggle names and controls the remaining docked monitor. With both monitors floating, the toggle is hidden until one docks again.",
+              "ar": "عند فصل شاشة واحدة، يذكر زر الشريط العلوي اسم الشاشة المتبقية في النافذة الرئيسية ويتحكم في إظهارها وإخفائها. وعند فصل الشاشتين، يختفي الزر حتى تعود إحداهما."
+            },
+            {
+              "fa": "تولتیپ دکمه‌های نوار بالای CG Control روی پنل‌های متصل کامل دیده می‌شود.",
+              "en": "CG Control's top toolbar tooltips remain fully visible over docked panels.",
+              "ar": "تظهر تلميحات أزرار الشريط العلوي في CG Control كاملةً فوق اللوحات المثبتة."
+            },
+            {
+              "fa": "پس از بارگیری فونت، راهنمای دکمه‌های پنل متصل دوباره نسبت به دکمهٔ خودش تراز می‌شود.",
+              "en": "Docked-panel tooltips realign to their controls after fonts load.",
+              "ar": "تعيد التلميحات في اللوحات المثبّتة محاذاة نفسها مع عناصر التحكم بعد تحميل الخطوط."
+            },
+            {
+              "fa": "پیام‌های کوتاه عملیات در CG Control بالای پنل‌های متصل دیده می‌شوند و دکمه‌های پیام قابل کلیک می‌مانند.",
+              "en": "CG Control command toasts stay visible over docked panels and their controls remain clickable.",
+              "ar": "تظل إشعارات الأوامر في CG Control ظاهرة فوق اللوحات المثبّتة، وتبقى عناصر التحكم فيها قابلة للنقر."
+            },
+            {
+              "fa": "توضیح محدوده‌های امن با انتخاب نسبت عوض می‌شود. مرجع ۱۶:۹ و ۴:۳ جداست و درصدها بر اساس ابعاد محدودهٔ سفارشی محاسبه می‌شوند. ردیف‌های درصد زیر «نمایش محدوده» در فارسی و عربی از سمت راست تورفتگی دارند.",
+              "en": "Safe Areas help follows the selected guide ratio, with separate references for 16:9 and 4:3 and proportional guidance for custom frames. Percentage rows are indented under Show frame in both interface directions.",
+              "ar": "يتغيّر شرح المناطق الآمنة بحسب نسبة الإطار المختار، مع مرجع مستقل لكلّ من ١٦:٩ و٤:٣ وشرح للأدلة النسبية في الإطارات المخصصة. تظهر صفوف النسب تحت «إظهار الإطار» بإزاحة من اليمين في الواجهة العربية والفارسية."
+            },
+            {
+              "fa": "در تنظیمات Safe Area در Designer، PVW و New Layout، فهرست قاب‌های سفارشی اسکرول می‌شود و قاب در حال ویرایش با تیک مشخص است. افزودن و حذف قاب ظاهر جداگانه دارند. با Restore defaults و تأیید آن می‌توانید تنظیمات راهنما را به پیش‌فرض برگردانید.",
+              "en": "In Designer, PVW and New Layout, the Safe Area frame list scrolls and a checkmark identifies the frame being edited. Add and Remove have distinct controls. Restore defaults asks for confirmation before resetting the guides.",
+              "ar": "تدعم قائمة إطارات المناطق الآمنة التمرير في Designer وPVW و«ترتيب حي جديد». تميّز علامة صح الإطار الجاري تحريره. لكل من الإضافة والإزالة زر منفصل، وتتطلب استعادة الإعدادات الافتراضية تأكيدًا."
+            },
+            {
+              "fa": "زمان‌بندی در پنل ویژگی‌ها بالای موقعیت است. کنترل‌های موقعیت و افکت تراز شده‌اند و کادرهایشان رنگ آبی‌خاکستری دارند. اسکرول پیش از فوتر تمام می‌شود و دکمه‌های پریست برای عنوان و وضعیت جا دارند. ابزارهای PVW آیکونی و کادردارند و Safe Area کنار تنظیماتش قرار دارد.",
+              "en": "Inspector puts Timing above Position. Position and effect fields align inside blue-gray groups. The footer stays below the scrollbar, and preset buttons have room for a second status line. PVW uses bordered icon tools and joins Safe Areas to its settings button.",
+              "ar": "يظهر التوقيت فوق الموضع في لوحة الخصائص، وتُحاذى حقول الموضع والتأثير داخل مجموعات بلون أزرق مائل إلى الرمادي. ينتهي شريط التمرير قبل التذييل، وتتسع أزرار الإعدادات المسبقة للاسم والحالة. تظهر أدوات المعاينة بأيقونات ذات إطار، ويجاور زر المناطق الآمنة زر إعداداتها."
+            },
+            {
+              "fa": "عنوان انتخاب منبع وسط‌چین است و نشان‌های A/B در فهرست ورودی‌ها و رسانه‌ها کنار تصویر ثابت‌اند. تراز کنترل‌های صدای قاب‌های زنده در RTL اصلاح شد.",
+              "en": "Center the source picker title and anchor A/B to thumbnails in both input and media lists. Align the Live plate audio controls in RTL.",
+              "ar": "توسّط عنوان نافذة اختيار المصدر، وثبت موضع مؤشري A/B بجانب الصورة المصغّرة في قائمتي المدخلات والوسائط. وصُححت محاذاة عناصر التحكم بصوت اللوحات المباشرة في العرض من اليمين إلى اليسار."
+            },
+            {
+              "fa": "پریست انتخاب‌شده در پنل «ویژگی‌ها» با رنگ و تیک مشخص می‌شود. نشان‌های A/B در انتخاب منبع کنار فلش ثابت‌اند و در فهرست قاب‌های چیدمان زنده هم به‌شکل کوچک و رنگی دیده می‌شوند. نشانی فهرست ورودی‌ها و منشأ پیش‌نمایش جداگانه مشخص‌اند. تولتیپ‌های سیگنال و اتصال به فارسی و عربی ترجمه شدند.",
+              "en": "Inspector identifies the selected preset with an accent fill and checkmark. A/B badges stay beside the source control chevron and remain compact in the live layout plate list. The input catalog address and preview origin are identified separately. Input signal and connection tooltips are available in Persian and Arabic.",
+              "ar": "تميّز لوحة الخصائص الإعداد المسبق المحدد بلون وعلامة صح. يبقى مؤشرا A وB بجانب سهم اختيار المصدر، ويظهران بحجم صغير وبألوان الحالة في قائمة إطارات الترتيب الحي. يُعرض عنوان خادم قائمة المدخلات ومصدر المعاينة كلٌّ على حدة. وتظهر تلميحات الإشارة والاتصال بالفارسية والعربية."
+            },
+            {
+              "fa": "در PGM، چیدمان افقی و عمودی در پنل عادی هم اعمال می‌شود. وقتی پنل باریک شود کنترل‌های تصویر و صدا به خط بعد می‌روند. تولتیپ‌های چیدمان به فارسی و عربی در دسترس‌اند.",
+              "en": "The PGM horizontal and vertical arrangements work in the regular panel. Picture and sound controls wrap in narrow panels, with Persian and Arabic layout tooltips.",
+              "ar": "يعمل الترتيب الأفقي والعمودي في لوحة PGM بالحجم العادي. تنتقل عناصر التحكم بالصورة والصوت إلى السطر التالي في اللوحات الضيقة، وتتوفر تلميحات الترتيب بالفارسية والعربية."
+            },
+            {
+              "fa": "کلیدهای نمایش لایه در حالت راست‌به‌چپ اصلاح شدند. در تنظیمات لایه‌ها نام قالب هم‌تراز با جدول است و تولتیپ نام قالب را نشان می‌دهد. بازنشانی چیدمان پنل‌ها به تنظیمات عمومی منتقل شد.",
+              "en": "Fixed RTL layer visibility switches and aligned graphic names and readable tooltips in Layers settings. Moved panel layout reset to General.",
+              "ar": "صُحح اتجاه مفاتيح إظهار الطبقات في واجهات RTL. وفي إعدادات الطبقات، تُحاذى أسماء القوالب مع الجدول وتظهر في التلميحات. نُقل زر إعادة ضبط ترتيب اللوحات إلى «عام»."
+            },
+            {
+              "fa": "دکمهٔ نمایش لایه‌ها کنار هم در حالت فعال از رنگ آبیِ دکمه‌های چیدمان استفاده می‌کند.",
+              "en": "Layers side by side uses the blue layout accent when selected.",
+              "ar": "يستخدم زر عرض الطبقات جنبًا إلى جنب اللون الأزرق المخصّص لعناصر التخطيط عند تفعيله."
+            },
+            {
+              "fa": "متن راهنمای فیلدهای خالی در فارسی و عربی از سمت راست شروع می‌شود. در پنجره‌های باریک، دکمه‌های جست‌وجوی قالب به سطر بعد می‌روند تا فیلد جست‌وجو جا داشته باشد.",
+              "en": "Empty fields show translated placeholders in the interface direction. The template toolbar wraps in narrow windows to keep the search field usable.",
+              "ar": "تظهر النصوص الإرشادية في الحقول الفارغة باتجاه لغة الواجهة. تنتقل أزرار شريط القوالب إلى سطر جديد في النوافذ الضيقة لإتاحة مساحة للبحث."
+            },
+            {
+              "fa": "در مدیریت صفحات، افزودن، جایگزینی و مرتب‌سازی در گروه‌های جدا هستند. رنگ و آیکون به تشخیص سریع جایگزینی و حذف کمک می‌کنند.",
+              "en": "Manage pages groups adding, replacing and organizing. Button colors and icons distinguish replacement and removal.",
+              "ar": "تُجمع أدوات الإضافة والاستبدال والتنظيم في مجموعات منفصلة في إدارة الصفحات. تميّز ألوان الأزرار وأيقوناتها الاستبدال والحذف."
+            }
+          ]
         },
         {
-          "fa": "در رابط انگلیسی، راهنمای پریست در نوار لایه‌ها ابتدا نام فارسی یا عربی پریست را نشان می‌دهد. جداکننده و تعداد قاب‌ها پس از نام می‌آیند.",
-          "en": "In the English interface, Layers preset tooltips show the authored Persian or Arabic name first, followed by the separator and the complete plate count.",
-          "ar": "تعرض تلميحات الإعدادات المسبقة في طبقات الواجهة الإنجليزية الاسم الفارسي أو العربي أولاً، ثم الفاصل وعبارة عدد الإطارات كاملة."
+          "title": {
+            "fa": "ترجمه و جهت متن",
+            "en": "Localization and text direction",
+            "ar": "الترجمة واتجاه النص"
+          },
+          "items": [
+            {
+              "fa": "در رابط انگلیسی، راهنمای پریست در نوار لایه‌ها ابتدا نام فارسی یا عربی پریست را نشان می‌دهد. جداکننده و تعداد قاب‌ها پس از نام می‌آیند.",
+              "en": "In the English interface, Layers preset tooltips show the authored Persian or Arabic name first, followed by the separator and the complete plate count.",
+              "ar": "تعرض تلميحات الإعدادات المسبقة في طبقات الواجهة الإنجليزية الاسم الفارسي أو العربي أولاً، ثم الفاصل وعبارة عدد الإطارات كاملة."
+            },
+            {
+              "fa": "نام محصول در رابط و پیام‌ها در هر سه زبان به‌صورت CG Control نوشته می‌شود. راهنمای دکمه و نام دسترس‌پذیر نمایش یا پنهان‌کردن رمز عبور به زبان رابط هستند.",
+              "en": "The interface and feedback use the product name CG Control in all three languages. The password visibility button localizes its tooltip and accessible name for both actions.",
+              "ar": "يظهر اسم المنتج CG Control في الواجهة والرسائل باللغات الثلاث. يتبع تلميح زر إظهار كلمة المرور أو إخفائها واسمه المخصص لإمكانية الوصول لغة الواجهة."
+            },
+            {
+              "fa": "وضعیت‌ها و تولتیپ‌های لایه‌ها در فارسی و عربی کامل‌تر شدند. متن‌ها و پیام‌های ترکیبی از سمت راست خوانده می‌شوند، نشان‌های A/B در نمای شبکهٔ مدیا سمت چپ‌اند و کنترل‌های صدای PGM در انتهای نوار می‌مانند. جداکننده‌های مشخصات کانال و متن راهنمای فرمت هم اصلاح شدند.",
+              "en": "Localize more layer states and tooltips in Persian and Arabic. Set the correct direction for mixed-script copy and feedback, align A/B at the end of media grid captions, anchor PGM audio controls, and fix Channel metric dividers and format help.",
+              "ar": "استُكملت ترجمة حالات الطبقات وتلميحاتها بالفارسية والعربية. رُتّبت النصوص والرسائل المختلطة من اليمين، وثُبّت مؤشرا A/B عند يسار بطاقات الوسائط، وتبقى أدوات صوت PGM عند طرف الشريط. وصُححت فواصل مواصفات القناة وشرح تنسيقها."
+            },
+            {
+              "fa": "نام پیش‌فرض لایه‌های عادی و زنده در جدول، تنظیمات و تأیید حذف یکسان است. ترجمه‌های جاافتادهٔ Inspector و قاب‌های زنده تکمیل شدند.",
+              "en": "Use consistent default layer names in the Layers table, Settings and remove confirmations. Localize missing Inspector and Live plates text.",
+              "ar": "توحّدت الأسماء الافتراضية للطبقات في الجدول والإعدادات ونوافذ تأكيد الإزالة. واستُكملت ترجمة النصوص الناقصة في المفتش واللوحات المباشرة."
+            },
+            {
+              "fa": "در تنظیمات کانال، رزولوشن و نرخ فریم در فارسی و عربی با ترتیب فنی درست می‌آیند. اصطلاح انگلیسی نوع اسکن کنار ترجمه می‌آید و راهنمای خروجی‌ها ترجمه شده است. فلش‌های بخش‌های جمع‌شدنی تنظیمات، پنل ویژگی‌ها و ویرایش چیدمان زنده در RTL به‌درستی جهت می‌گیرند و ورودی‌های ارث‌بردهٔ پریست در فارسی «پیشفرض» را نشان می‌دهند.",
+              "en": "Preserve video dimensions and frame-rate order in RTL, show the English scan term alongside its Persian or Arabic label, and localize the output help. Mirror the disclosure arrows in Settings, Inspector and Edit live layout in RTL and use the Persian label for inherited preset inputs.",
+              "ar": "حُفظ ترتيب أبعاد الفيديو ومعدل الإطارات في واجهات RTL، ويظهر المصطلح الإنجليزي لنوع المسح بجانب ترجمته. وتُرجم شرح تحديد المخارج. تشير أسهم الأقسام القابلة للطي في الإعدادات ولوحة الخصائص ومحرر الترتيب الحي إلى الاتجاه الصحيح، وتظهر تسمية المدخلات الموروثة في الإعدادات المسبقة باللغة الفارسية."
+            },
+            {
+              "fa": "عنوان ستون اول عملیات لایه‌ها، «بارگذاری / حذف»، هر دو کاربرد دکمه را در زبان رابط نشان می‌دهد.",
+              "en": "The first Layers action column shows Load / Remove in the selected interface language.",
+              "ar": "تعرض ترويسة أول عمود إجراءات في جدول الطبقات «تحميل / إزالة» بلغة الواجهة المختارة."
+            },
+            {
+              "fa": "متن‌ها و تولتیپ‌های جاافتاده در مودال‌ها، تب‌ها، اینسپکتور و نوار وضعیت CG Control به فارسی و عربی ترجمه شدند. پیام‌های عملیات از انتخاب جداگانهٔ زبان پیروی می‌کنند.",
+              "en": "Localized missing CG Control modal, tab, Inspector and status labels and tooltips in Persian and Arabic. Operation messages use their independent language setting.",
+              "ar": "استُكملت ترجمة تسميات النوافذ والتبويبات ولوحة الخصائص وشريط الحالة والتلميحات في CG Control إلى الفارسية والعربية. تتبع رسائل العمليات اختيار اللغة المخصص لها."
+            },
+            {
+              "fa": "پیام‌های عملیات CG Control، از جمله خطای رد تنظیمات سرور، با زبان انتخاب‌شده نمایش داده می‌شوند. متن اصلی خطاهای سرور در جزئیات فنی در دسترس است.",
+              "en": "CG Control command and operation messages use the selected feedback language, including server setting refusals. The original server reply remains available in technical details.",
+              "ar": "تتبع رسائل الأوامر والعمليات في CG Control لغة الرسائل المختارة، بما فيها رفض إعدادات الخادم. يبقى رد الخادم الأصلي متاحًا في التفاصيل التقنية."
+            },
+            {
+              "fa": "خلاصه و هشدارهای بارگذاری پروفایل با زبان پیام‌ها نمایش داده می‌شوند. متن انگلیسی چپ‌به‌راست و متن فارسی و عربی راست‌به‌چپ خوانده می‌شود.",
+              "en": "Profile load summaries and warnings use the configured feedback language and its reading direction.",
+              "ar": "تعرض ملخصات تحميل ملفات التعريف وتحذيراته بلغة الرسائل المحددة واتجاه القراءة المناسب لها."
+            },
+            {
+              "fa": "هشدار منبع قاب برای پخش یا تعویض پریست به زبان پیام‌ها نمایش داده می‌شود. وقتی CG Bridge شمارهٔ قاب‌ها را بفرستد، شماره‌ها در هشدار می‌آیند.",
+              "en": "Source warnings on Play or preset changes follow the feedback language and include plate numbers when provided by CG Bridge.",
+              "ar": "تظهر تحذيرات مصدر الإطار عند التشغيل أو تبديل الإعداد المسبق بلغة الرسائل، مع أرقام الإطارات عند توفرها من CG Bridge."
+            },
+            {
+              "fa": "در اینسپکتور راست‌به‌چپ، شبکهٔ نقاط اتصال و اعداد موقعیت و مدت افکت ترتیب چپ‌به‌راست خود را حفظ می‌کنند.",
+              "en": "In the RTL Inspector, the anchor grid, position values and effect durations retain their left-to-right ordering.",
+              "ar": "في لوحة الخصائص من اليمين إلى اليسار، تحتفظ شبكة نقاط الارتكاز وقيم الموضع ومدد التأثير بترتيبها من اليسار إلى اليمين."
+            }
+          ]
         },
         {
-          "fa": "دکمهٔ «از فایل…» در پنل ویژگی‌ها، چه متصل و چه شناور، پنجرهٔ انتخاب فایل را باز می‌کند. لغو انتخاب، فایل پیوست و مقدار فعلی فیلد را حفظ می‌کند.",
-          "en": "From file opens the file picker from either a docked or floating Inspector. Cancelling the picker keeps the current attachment and field value.",
-          "ar": "يفتح زر «من ملف…» نافذة اختيار الملفات من لوحة الخصائص المثبتة أو العائمة. يحافظ إلغاء الاختيار على الملف المرفق وقيمة الحقل الحالية."
+          "title": {
+            "fa": "تنظیمات ایستگاه، نصاب و میانبرها",
+            "en": "Station settings, setup, and shortcuts",
+            "ar": "إعدادات المحطة وبرنامج التثبيت والاختصارات"
+          },
+          "items": [
+            {
+              "fa": "در نمای شبکه و فهرست منابع زندهٔ تنظیمات ایستگاه، برچسب «خودکار» حذف شد. فرمت مشخص ورودی همچنان به‌صورت فقط‌خواندنی نمایش داده می‌شود.",
+              "en": "Station setup omits Auto format labels in the Live sources grid and list. A specific input format is shown as read-only information.",
+              "ar": "تُحذف تسمية التنسيق «تلقائي» في عرضَي الشبكة والقائمة للمصادر المباشرة في إعداد المحطة. يظهر تنسيق المدخل المحدد للقراءة فقط."
+            },
+            {
+              "fa": "میانبرهای لایه در آغاز هر نشست CG Control خاموش‌اند. فشردن یک میانبر در این حالت، محل روشن‌کردن آن را در نوار لایه‌ها نشان می‌دهد. Space پیش‌فرض تعریف نشده و می‌توان آن را دستی اختصاص داد. عنوان ستون‌ها ترجمه شده و شمارهٔ لایه پیش از نام آن می‌آید.",
+              "en": "Layer shortcuts start off in every CG Control session. Pressing an assigned key while off points to the switch in the Layers toolbar. Space starts unassigned and can be bound manually. The shortcut table uses translated headings and shows the layer number before its name.",
+              "ar": "تبدأ كل جلسة في CG Control واختصارات الطبقات معطّلة. عند ضغط مفتاح معيّن في هذه الحالة، تظهر رسالة توضح موضع مفتاح التشغيل في شريط الطبقات. مفتاح المسافة غير معيّن افتراضيًا ويمكن تعيينه يدويًا. تظهر عناوين الأعمدة بلغة الواجهة ويظهر رقم الطبقة قبل اسمها."
+            },
+            {
+              "fa": "اصلاح تقویم قمری به General منتقل شد. بازنشانی جداکننده‌ها پس از هشدار و تأیید انجام می‌شود. ساخت چیدمان زنده از پنجرهٔ Templates در دسترس است.",
+              "en": "General contains the Lunar Hijri correction. Delimiter reset asks for confirmation. New live layout is available from the Templates dialog.",
+              "ar": "أصبح ضبط التقويم الهجري القمري ضمن «عام». تتطلب إعادة ضبط الفواصل تأكيدًا، ويمكن فتح «ترتيب حي جديد» من نافذة القوالب."
+            },
+            {
+              "fa": "نسخه و شناسهٔ کوتاه بیلد در نصاب‌های ویندوز زیر لوگو و نام محصول دیده می‌شوند. شناسهٔ بیلد در برنامه و نصاب یکسان است و حداقل هشت نویسه دارد.",
+              "en": "Windows Setup shows the release version and short build ID beneath the product logo and name. Apps and installers share the same build ID of at least eight characters.",
+              "ar": "يعرض مثبت Windows رقم الإصدار ومعرّف البناء المختصر أسفل شعار المنتج واسمه. تستخدم التطبيقات وبرامج التثبيت معرّف البناء نفسه، بطول ثمانية أحرف على الأقل."
+            },
+            {
+              "fa": "در ویندوز، فشردن F5 در پنل لایه‌ها، چه متصل و چه شناور، پنل را سفید نمی‌کند. اگر میانبرها فعال باشند، F5 طبق تنظیم لایه عمل می‌کند.",
+              "en": "On Windows, pressing F5 in docked or floating Layers keeps the pane visible. F5 follows its layer assignment when shortcuts are enabled.",
+              "ar": "في Windows، يظل جزء الطبقات ظاهرًا عند الضغط على F5 سواء كان مثبتًا أم عائمًا. يعمل F5 وفق تعيينه للطبقة عند تفعيل الاختصارات."
+            },
+            {
+              "fa": "راهنمای نصب A/B توضیح می‌دهد که یک CG Bridge فعال هر دو موتور را مدیریت می‌کند و مسیر Share فایل‌های متنی و قالب‌های مشترک روی میزبان همان Bridge تنظیم می‌شود.",
+              "en": "The A/B installation guide identifies one active CG Bridge for both engines and locates the shared text and template folder on that Bridge’s configuration.",
+              "ar": "يوضح دليل تثبيت A/B أن CG Bridge نشطًا واحدًا يدير المحركين، وأن مسار المجلد المشترك للملفات النصية والقوالب يُحدد في إعدادات Bridge نفسه."
+            }
+          ]
         },
         {
-          "fa": "در نمای شبکه و فهرست منابع زندهٔ تنظیمات ایستگاه، برچسب «خودکار» حذف شد. فرمت مشخص ورودی همچنان به‌صورت فقط‌خواندنی نمایش داده می‌شود.",
-          "en": "Station setup omits Auto format labels in the Live sources grid and list. A specific input format is shown as read-only information.",
-          "ar": "تُحذف تسمية التنسيق «تلقائي» في عرضَي الشبكة والقائمة للمصادر المباشرة في إعداد المحطة. يظهر تنسيق المدخل المحدد للقراءة فقط."
+          "title": {
+            "fa": "پیش‌نمایش منابع و پخش مدیا",
+            "en": "Source preview and media playback",
+            "ar": "معاينة المصادر وتشغيل الوسائط"
+          },
+          "items": [
+            {
+              "fa": "پیش‌نمایش چیدمان زنده، تصویر NDI و مدیا را در قاب‌های مربوط به خودشان نگه می‌دارد. مدیا فقط با دکمهٔ پخش همان قاب شروع می‌شود و افکت‌های چیدمان از تب قاب در دسترس‌اند.",
+              "en": "Live layout preview keeps NDI and media on their assigned plates. Media starts from its own Play control, and Layout effects are available on the Plate tab.",
+              "ar": "تعرض معاينة الترتيب الحي إشارة NDI والوسائط في الإطارات المعيّنة لها. يبدأ تشغيل الوسائط بزر الإطار الخاص بها، وتتوفر تأثيرات الترتيب في تبويب الإطار."
+            },
+            {
+              "fa": "Live plate audio نام قاب و منبع را نشان می‌دهد. برای قاب یا منبع نامشخص، برچسب قابل‌خواندن نمایش داده می‌شود.",
+              "en": "Live plate audio shows the frame and source names, with readable fallbacks when either is unavailable.",
+              "ar": "يعرض قسم صوت الإطارات الحيّة اسمي الإطار والمصدر. وتظهر تسمية بديلة واضحة عندما يتعذّر تحديد أحدهما."
+            },
+            {
+              "fa": "در PVW، صدای هر قاب مستقل کنترل می‌شود و نوار مانیتور وضعیت صدای فعال را نشان می‌دهد. فایل ویدئویی هر قاب دکمهٔ Play/Pause دارد و با Play کلی مانیتور خودکار آغاز نمی‌شود.",
+              "en": "PVW allows independent audio monitoring per plate and reflects live audio in the monitor toolbar. Video clips have per-plate Play/Pause and do not start with monitor-wide Play.",
+              "ar": "يمكن مراقبة صوت كل إطار في PVW بشكل مستقل، ويعرض شريط الشاشة حالة الصوت الفعّال. يملك كل مقطع فيديو زر تشغيل وإيقاف مؤقت خاصًا به، ويبدأ تشغيله عبر ذلك الزر."
+            },
+            {
+              "fa": "تصویر NDI در مودال انتخاب ورودی با هاور باقی می‌ماند. قاب‌های پریست در New live layout تصویر ورودی‌های قابل پیش‌نمایش مانند NDI و DeckLink را نشان می‌دهند.",
+              "en": "NDI stays visible on hover in the source chooser. New live layout presets show previewable sources such as NDI and DeckLink in their own plates.",
+              "ar": "تظل صورة NDI ظاهرة عند تمرير المؤشر في نافذة اختيار المصدر. وتعرض إطارات الإعداد المسبق في «ترتيب حي جديد» صور المصادر التي تدعم المعاينة مثل NDI وDeckLink."
+            },
+            {
+              "fa": "CG Control هنگام تازه‌خوانی فهرست ورودی‌ها اتصال NDI را حفظ می‌کند. تصویر و صدای PVW و پنجرهٔ انتخاب منبع در طول تازه‌خوانی ادامه دارند.",
+              "en": "CG Control keeps its NDI receiver connected during input-list refresh, preserving preview picture and audio in PVW and the source chooser.",
+              "ar": "يحافظ CG Control على اتصال مستقبل NDI أثناء تحديث قائمة الإدخالات، فتستمر صورة المعاينة وصوتها في PVW ونافذة اختيار المصدر."
+            },
+            {
+              "fa": "در PVW و ویرایشگر چیدمان، دکمهٔ دوربین تصویر پیوستهٔ ورودی‌هایی مانند UDP را در همان قاب باز می‌کند. صدا با دکمهٔ بلندگو فعال می‌شود.",
+              "en": "In PVW and the live layout editor, the camera button opens a continuous picture for an eligible input such as UDP inside its plate. The speaker button plays its sound.",
+              "ar": "يفتح زر الكاميرا في المعاينة ومحرّر الترتيب الحي صورة مستمرة للمدخل المؤهّل مثل UDP داخل إطاره. يشغّل زر مكبّر الصوت صوته."
+            },
+            {
+              "fa": "در PVW، وضعیت صدای کلیپ فقط روی دکمهٔ بلندگوی پخش‌کنندهٔ همان کلیپ نمایش داده می‌شود.",
+              "en": "A PVW clip shows its local sound state on its own speaker control.",
+              "ar": "يعرض مقطع المعاينة حالة صوته المحلي على زر مكبّر الصوت الخاص به."
+            },
+            {
+              "fa": "در فهرست و شبکهٔ انتخاب ورودی، تصویر زندهٔ NDI هنگام هاور و کلیک روی ورودی قابل‌مشاهده می‌ماند.",
+              "en": "Live NDI pictures remain visible when hovering or pressing the input in the source picker's List and Grid views.",
+              "ar": "تظل صورة NDI الحيّة ظاهرة عند تمرير المؤشر على الإدخال أو الضغط عليه في عرضَي القائمة والشبكة في نافذة اختيار المصدر."
+            },
+            {
+              "fa": "ویدئوی تخصیص‌یافته به قابِ چیدمان زنده از کتابخانهٔ Playout شناسایی می‌شود. تصویر بندانگشتی در ویرایشگر و PVW نمایش داده می‌شود و پخش روی آنتن از همان فایل تأییدشده استفاده می‌کند.",
+              "en": "Live layouts resolve assigned clips against the Playout library. The editor and PVW show available posters, and Programme plays the verified file.",
+              "ar": "تتحقق الترتيبات الحية من المقاطع المعينة في مكتبة Playout. يعرض المحرر والمعاينة الصور المصغرة المتاحة، ويُشغَّل الملف المتحقق منه على الهواء."
+            },
+            {
+              "fa": "در پیش‌نمایش New live layout، قاب‌های پریست تصویر ورودی NDI مستقیم و تصویر ورودی‌های دارای پیش‌نمایش Playout را با اندازه و برش همان قاب نشان می‌دهند.",
+              "en": "New live layout preview frames display direct NDI and available Playout source pictures with the selected preset's fit and crop.",
+              "ar": "تعرض معاينة «ترتيب حي جديد» صور NDI المباشرة وصور مصادر Playout المتاحة وفق الملاءمة والاقتصاص في الإعداد المسبق المحدد."
+            }
+          ]
         },
         {
-          "fa": "نام محصول در رابط و پیام‌ها در هر سه زبان به‌صورت CG Control نوشته می‌شود. راهنمای دکمه و نام دسترس‌پذیر نمایش یا پنهان‌کردن رمز عبور به زبان رابط هستند.",
-          "en": "The interface and feedback use the product name CG Control in all three languages. The password visibility button localizes its tooltip and accessible name for both actions.",
-          "ar": "يظهر اسم المنتج CG Control في الواجهة والرسائل باللغات الثلاث. يتبع تلميح زر إظهار كلمة المرور أو إخفائها واسمه المخصص لإمكانية الوصول لغة الواجهة."
+          "title": {
+            "fa": "پریست‌های چیدمان زنده و فوکوس",
+            "en": "Live layout presets and Focus",
+            "ar": "الإعدادات المسبقة للتخطيطات المباشرة والتركيز"
+          },
+          "items": [
+            {
+              "fa": "در ویرایشگر، PVW و PGM، فوکوس قاب پایه، قاب رویی و ماسکش را همراه آن بزرگ می‌کند. دکمهٔ گوشهٔ قاب حتی با وجود هم‌پوشانی قابل کلیک است. فهرست فوکوس فقط قاب‌های مستقل را نشان می‌دهد. گزینهٔ «قرارگیری روی قاب» زیر «نام فوکوس» است.",
+              "en": "Focusing a base plate expands it with its linked overlay and mask in the editor, PVW and PGM. The corner Focus button stays clickable where plates overlap. The Focus list offers independent plates. Overlay on is below Focus label.",
+              "ar": "عند التركيز على الإطار الأساسي، يكبر معه الإطار المتراكب وقناعه في المحرّر وPVW وPGM. يظل زر التركيز في الزاوية قابلًا للنقر عند تداخل الإطارات. تعرض قائمة التركيز الإطارات المستقلة فقط. يظهر خيار التراكب أسفل تسمية التركيز."
+            },
+            {
+              "fa": "کنترل‌های پخش قاب‌های روی‌هم در ویرایشگر جداگانه قابل کلیک‌اند. بازسازی چیدمان‌های قبلی، قاب رویی و ماسکش را به فوکوس PGM برمی‌گرداند. در خروجی 1080i50 عنوان‌ها هماهنگ با حرکت تصویر و ماسک جابه‌جا می‌شوند.",
+              "en": "Overlapping plates have independently clickable playback controls in the editor. Rebuilding older layouts restores the linked overlay and its mask in PGM Focus. On 1080i50 output, titles move in sync with pictures and masks.",
+              "ar": "يمكن النقر على عناصر التشغيل لكل إطار متراكب على حدة في المحرّر. تعيد إعادة بناء التخطيطات الأقدم الإطار المتراكب وقناعه في وضع التركيز على PGM. في خرج 1080i50 تتحرك العناوين بالتزامن مع الصورة والقناع."
+            },
+            {
+              "fa": "کادر انتخاب قاب با فاصلهٔ صفر هم کامل دیده می‌شود. دکمهٔ «صفر کردن فاصله‌ها» فاصلهٔ افقی و عمودی را یکجا صفر می‌کند. نام پریست در تب «پریست» قرار دارد.",
+              "en": "The selected plate outline stays visible at zero gap. Zero gap clears both directions at once. Preset name is now in the Preset tab.",
+              "ar": "يبقى إطار تحديد اللوحة مرئيًا عند تصفير المسافات. يصفّر زر تصفير المسافات الفاصلين معًا. يظهر اسم الإعداد المسبق في تبويبه."
+            },
+            {
+              "fa": "در بخش چیدمان، «بازنشانی به پیشفرض» حاشیه‌ها، فاصله‌ها و جای‌گذاری پریست جاری را برمی‌گرداند و منابع قاب‌ها را حفظ می‌کند.",
+              "en": "Reset to defaults in Arrange restores the selected preset’s margins, gaps and placement while keeping its plate sources.",
+              "ar": "يعيد خيار الاستعادة إلى الإعدادات الافتراضية في قسم الترتيب هوامش الإعداد المسبق المحدد وفجواته ومواضعه، مع إبقاء مصادر الإطارات."
+            }
+          ]
         },
         {
-          "fa": "میانبرهای لایه در آغاز هر نشست CG Control خاموش‌اند. فشردن یک میانبر در این حالت، محل روشن‌کردن آن را در نوار لایه‌ها نشان می‌دهد. Space پیش‌فرض تعریف نشده و می‌توان آن را دستی اختصاص داد. عنوان ستون‌ها ترجمه شده و شمارهٔ لایه پیش از نام آن می‌آید.",
-          "en": "Layer shortcuts start off in every CG Control session. Pressing an assigned key while off points to the switch in the Layers toolbar. Space starts unassigned and can be bound manually. The shortcut table uses translated headings and shows the layer number before its name.",
-          "ar": "تبدأ كل جلسة في CG Control واختصارات الطبقات معطّلة. عند ضغط مفتاح معيّن في هذه الحالة، تظهر رسالة توضح موضع مفتاح التشغيل في شريط الطبقات. مفتاح المسافة غير معيّن افتراضيًا ويمكن تعيينه يدويًا. تظهر عناوين الأعمدة بلغة الواجهة ويظهر رقم الطبقة قبل اسمها."
+          "title": {
+            "fa": "گذارها و ترکیب تصویر در PGM",
+            "en": "Programme transitions and compositing",
+            "ar": "الانتقالات وتركيب الصورة على خرج البث"
+          },
+          "items": [
+            {
+              "fa": "در خروجی 1080i، هنگام تعویض بین پریست دوقاب و سه‌قاب یا برگشت از فوکوس، کادر، عنوان‌ها و گرافیک پلیت با تصویر حرکت می‌کنند. نسخهٔ ثابتی از آن‌ها پیش از رسیدن پلیت در مقصد دیده نمی‌شود.",
+              "en": "On 1080i programme output, switching between two- and three-plate presets or returning from Focus keeps the border, titles and imported artwork with the moving picture. This removes the stationary copy that used to appear at the destination.",
+              "ar": "في خرج PGM بدقة 1080i، يتحرك إطار الصورة والعناوين والرسوم المستوردة معها عند التبديل بين إعداد مسبق بإطارين وآخر بثلاثة إطارات، أو عند العودة من التركيز. تختفي النسخة الثابتة التي كانت تظهر في الموضع النهائي قبل اكتمال الانتقال."
+            },
+            {
+              "fa": "هنگام برگشت از فوکوس در پخش دوسروره، هر موتور تا رسیدن پس‌زمینهٔ جایگزین به موقعیت و شفافیت نهایی صبر می‌کند. این تغییر از ظاهر شدن زودهنگام پس‌زمینه در قاب مقصد روی سرور رزرو جلوگیری می‌کند.",
+              "en": "On a paired playout, each engine waits for the arriving fallback to reach its final position and opacity before restoring the preset background. This addresses an early flash behind the moving plate on the standby return.",
+              "ar": "عند العودة من التركيز على زوج خوادم، ينتظر كل محرك وصول الخلفية البديلة إلى موضعها وشفافيتها النهائيين قبل استعادة خلفية الإعداد المسبق. يعالج ذلك الوميض المبكر خلف الإطار المتحرك على الخادم الاحتياطي."
+            },
+            {
+              "fa": "در نخستین تعویض پریست پس از بارگذاری، هر سرور رسیدن تصویر، کادر و نوشته‌های پلیت به موقعیت نهایی را بررسی می‌کند. پس‌زمینهٔ جایگزینِ پریست قبلی در طول حرکت پشت قاب‌ها ظاهر نمی‌شود.",
+              "en": "On the first preset change after loading a layout, each engine checks that the picture, border and captions have reached their final positions. The previous preset’s fallback stays hidden behind moving plates.",
+              "ar": "في أول تبديل للإعداد المسبق بعد تحميل ترتيب، يتحقق كل خادم من وصول الصورة والإطار والعناوين إلى مواضعها النهائية. وتظل الخلفية البديلة السابقة مخفية أثناء الانتقال."
+            },
+            {
+              "fa": "در تعویض مستقیم Focus روی PGM، افکت حرکت یا Dissolve همراه کادر، عنوان‌ها و گرافیک متصل اجرا می‌شود و ورودی‌های آماده سر جای خود می‌مانند. گرافیک متحرک شفاف در صورت نیاز از مسیر تک‌تصویری رندر می‌شود.",
+              "en": "Direct PGM Focus switches move or dissolve borders, titles and attached artwork together while keeping seated picture producers. Translucent animated artwork can use the single rendered feed.",
+              "ar": "عند التبديل المباشر بين حالات التركيز في PGM، تتحرك حدود الإطار والعناوين والرسوم المرتبطة مع الصورة أو تتلاشى معها، مع بقاء مصادر الصورة جاهزة في مواضعها. يمكن عرض الرسم المتحرك شبه الشفاف ضمن صورة مركّبة واحدة."
+            },
+            {
+              "fa": "گرافیک قاب و fallback در لایه‌های رزروشده جا می‌گیرند. اگر لایهٔ لازم آزاد نباشد، رندر HTML قاب را می‌کشد. روی مدیای جایگزینِ کدر، نوار رنگی اضافی ظاهر نمی‌شود.",
+              "en": "Plate borders and fallbacks use available reserved layers, with an HTML border when native slots are unavailable. Opaque fallback media no longer shows extra color bars.",
+              "ar": "تستخدم حدود الإطار والخلفيات البديلة الطبقات المحجوزة المتاحة. وعند تعذّر استخدام طبقة أصلية، يرسم HTML الحدود. وأزيلت أشرطة الألوان الزائدة من الوسائط البديلة المعتمة."
+            }
+          ]
         },
         {
-          "fa": "اگر یک مانیتور شناور باشد، دکمهٔ نوار بالا فقط مانیتور باقی‌مانده در پنجرهٔ اصلی را با نام خودش نشان می‌دهد یا پنهان می‌کند. با شناور شدن هر دو، دکمه پنهان می‌شود و با بازگشت یکی دوباره ظاهر می‌شود.",
-          "en": "With one monitor floating, the toolbar toggle names and controls the remaining docked monitor. With both monitors floating, the toggle is hidden until one docks again.",
-          "ar": "عند فصل شاشة واحدة، يذكر زر الشريط العلوي اسم الشاشة المتبقية في النافذة الرئيسية ويتحكم في إظهارها وإخفائها. وعند فصل الشاشتين، يختفي الزر حتى تعود إحداهما."
+          "title": {
+            "fa": "مدیای گرافیک برنامه‌های آینده",
+            "en": "Upcoming Programs media",
+            "ar": "وسائط رسومات البرامج القادمة"
+          },
+          "items": [
+            {
+              "fa": "CG Control ویدئوی MP4 انتخاب‌شده برای برنامه‌های آینده را محلی به WebM سازگار تبدیل می‌کند و از همان ویدئو تصویر بندانگشتی می‌سازد. پیش‌نمایش و پخش از فایل آمادهٔ مشترک استفاده می‌کنند.",
+              "en": "CG Control converts an MP4 selected for Upcoming Programs to compatible WebM on the workstation and derives its poster. Preview and Programme use the same prepared clip.",
+              "ar": "يحوّل CG Control ملف MP4 المختار للبرامج القادمة إلى WebM متوافق على محطة العمل ويولّد منه صورة غلاف. تستخدم المعاينة وخرج البث المقطع المعدّ نفسه."
+            },
+            {
+              "fa": "انتخاب‌گر مدیای برنامه‌های آینده، عکس‌ها و تصویر بندانگشتی ویدئوهای موجود در قالب و فایل‌های بارگذاری‌شده را نشان می‌دهد.",
+              "en": "The Upcoming Programs media picker shows photos and video posters from both the template and uploaded files.",
+              "ar": "يعرض منتقي وسائط البرامج القادمة الصور وصور أغلفة الفيديو من القالب والملفات المرفوعة."
+            },
+            {
+              "fa": "حذف مدیای بارگذاری‌شده در برنامه‌های آینده تأیید می‌خواهد. مدیای مورد استفادهٔ یک ردیف تأییدشده یا گرافیک روی آنتن در دسترس می‌ماند.",
+              "en": "Deleting uploaded Upcoming Programs media requires confirmation. Media used by a confirmed row or on-air graphic stays available.",
+              "ar": "يتطلب حذف الوسائط المرفوعة للبرامج القادمة تأكيدًا. وتظل الوسائط التي يستخدمها صف مؤكّد أو رسم على الهواء متاحة."
+            }
+          ]
         },
         {
-          "fa": "تولتیپ دکمه‌های نوار بالای CG Control روی پنل‌های متصل کامل دیده می‌شود.",
-          "en": "CG Control's top toolbar tooltips remain fully visible over docked panels.",
-          "ar": "تظهر تلميحات أزرار الشريط العلوي في CG Control كاملةً فوق اللوحات المثبتة."
+          "title": {
+            "fa": "عملیات اپراتور و گزارش‌ها",
+            "en": "Operator actions and reporting",
+            "ar": "إجراءات المشغّل والتقارير"
+          },
+          "items": [
+            {
+              "fa": "دکمهٔ «از فایل…» در پنل ویژگی‌ها، چه متصل و چه شناور، پنجرهٔ انتخاب فایل را باز می‌کند. لغو انتخاب، فایل پیوست و مقدار فعلی فیلد را حفظ می‌کند.",
+              "en": "From file opens the file picker from either a docked or floating Inspector. Cancelling the picker keeps the current attachment and field value.",
+              "ar": "يفتح زر «من ملف…» نافذة اختيار الملفات من لوحة الخصائص المثبتة أو العائمة. يحافظ إلغاء الاختيار على الملف المرفق وقيمة الحقل الحالية."
+            },
+            {
+              "fa": "Download logs پنجرهٔ انتخاب مقصد ZIP را باز می‌کند. پس از ذخیره، مسیر در Audit دیده می‌شود. انصراف فایلی ایجاد نمی‌کند.",
+              "en": "Download logs opens a destination picker for the ZIP. Audit shows the selected path after saving. Cancelling creates no file.",
+              "ar": "يفتح زر تنزيل السجلات نافذة لاختيار مكان حفظ ملف ZIP. يظهر المسار المحدد في سجل العمليات بعد الحفظ. الإلغاء يترك المجلد كما هو."
+            },
+            {
+              "fa": "مقدار خالی فیلد اجباری، طول متن یا تعداد خطوط نامعتبر، الگوی نامعتبر و عدد خارج از محدوده قبل از Update مشخص می‌شوند. تا اصلاح مقدار، همهٔ ویرایش‌های همان Update در پیش‌نویس می‌مانند.",
+              "en": "Update rejects blank required values, invalid text lengths, line counts, patterns and out-of-range numbers. The entire edit stays pending until the invalid value is corrected.",
+              "ar": "يتحقق Update من الحقول الإلزامية، وطول النص وعدد الأسطر وصيغته، ونطاق الأرقام. تبقى التعديلات معلّقة حتى تصحيح القيمة المخالفة."
+            }
+          ]
         },
         {
-          "fa": "توضیح محدوده‌های امن با انتخاب نسبت عوض می‌شود. مرجع ۱۶:۹ و ۴:۳ جداست و درصدها بر اساس ابعاد محدودهٔ سفارشی محاسبه می‌شوند. ردیف‌های درصد زیر «نمایش محدوده» در فارسی و عربی از سمت راست تورفتگی دارند.",
-          "en": "Safe Areas help follows the selected guide ratio, with separate references for 16:9 and 4:3 and proportional guidance for custom frames. Percentage rows are indented under Show frame in both interface directions.",
-          "ar": "يتغيّر شرح المناطق الآمنة بحسب نسبة الإطار المختار، مع مرجع مستقل لكلّ من ١٦:٩ و٤:٣ وشرح للأدلة النسبية في الإطارات المخصصة. تظهر صفوف النسب تحت «إظهار الإطار» بإزاحة من اليمين في الواجهة العربية والفارسية."
-        },
-        {
-          "fa": "زمان‌بندی در پنل ویژگی‌ها بالای موقعیت است. کنترل‌های موقعیت و افکت تراز شده‌اند و کادرهایشان رنگ آبی‌خاکستری دارند. اسکرول پیش از فوتر تمام می‌شود و دکمه‌های پریست برای عنوان و وضعیت جا دارند. ابزارهای PVW آیکونی و کادردارند و Safe Area کنار تنظیماتش قرار دارد.",
-          "en": "Inspector puts Timing above Position. Position and effect fields align inside blue-gray groups. The footer stays below the scrollbar, and preset buttons have room for a second status line. PVW uses bordered icon tools and joins Safe Areas to its settings button.",
-          "ar": "يظهر التوقيت فوق الموضع في لوحة الخصائص، وتُحاذى حقول الموضع والتأثير داخل مجموعات بلون أزرق مائل إلى الرمادي. ينتهي شريط التمرير قبل التذييل، وتتسع أزرار الإعدادات المسبقة للاسم والحالة. تظهر أدوات المعاينة بأيقونات ذات إطار، ويجاور زر المناطق الآمنة زر إعداداتها."
-        },
-        {
-          "fa": "پیش‌نمایش چیدمان زنده، تصویر NDI و مدیا را در قاب‌های مربوط به خودشان نگه می‌دارد. مدیا فقط با دکمهٔ پخش همان قاب شروع می‌شود و افکت‌های چیدمان از تب قاب در دسترس‌اند.",
-          "en": "Live layout preview keeps NDI and media on their assigned plates. Media starts from its own Play control, and Layout effects are available on the Plate tab.",
-          "ar": "تعرض معاينة الترتيب الحي إشارة NDI والوسائط في الإطارات المعيّنة لها. يبدأ تشغيل الوسائط بزر الإطار الخاص بها، وتتوفر تأثيرات الترتيب في تبويب الإطار."
-        },
-        {
-          "fa": "وضعیت‌ها و تولتیپ‌های لایه‌ها در فارسی و عربی کامل‌تر شدند. متن‌ها و پیام‌های ترکیبی از سمت راست خوانده می‌شوند، نشان‌های A/B در نمای شبکهٔ مدیا سمت چپ‌اند و کنترل‌های صدای PGM در انتهای نوار می‌مانند. جداکننده‌های مشخصات کانال و متن راهنمای فرمت هم اصلاح شدند.",
-          "en": "Localize more layer states and tooltips in Persian and Arabic. Set the correct direction for mixed-script copy and feedback, align A/B at the end of media grid captions, anchor PGM audio controls, and fix Channel metric dividers and format help.",
-          "ar": "استُكملت ترجمة حالات الطبقات وتلميحاتها بالفارسية والعربية. رُتّبت النصوص والرسائل المختلطة من اليمين، وثُبّت مؤشرا A/B عند يسار بطاقات الوسائط، وتبقى أدوات صوت PGM عند طرف الشريط. وصُححت فواصل مواصفات القناة وشرح تنسيقها."
-        },
-        {
-          "fa": "نام پیش‌فرض لایه‌های عادی و زنده در جدول، تنظیمات و تأیید حذف یکسان است. ترجمه‌های جاافتادهٔ Inspector و قاب‌های زنده تکمیل شدند.",
-          "en": "Use consistent default layer names in the Layers table, Settings and remove confirmations. Localize missing Inspector and Live plates text.",
-          "ar": "توحّدت الأسماء الافتراضية للطبقات في الجدول والإعدادات ونوافذ تأكيد الإزالة. واستُكملت ترجمة النصوص الناقصة في المفتش واللوحات المباشرة."
-        },
-        {
-          "fa": "عنوان انتخاب منبع وسط‌چین است و نشان‌های A/B در فهرست ورودی‌ها و رسانه‌ها کنار تصویر ثابت‌اند. تراز کنترل‌های صدای قاب‌های زنده در RTL اصلاح شد.",
-          "en": "Center the source picker title and anchor A/B to thumbnails in both input and media lists. Align the Live plate audio controls in RTL.",
-          "ar": "توسّط عنوان نافذة اختيار المصدر، وثبت موضع مؤشري A/B بجانب الصورة المصغّرة في قائمتي المدخلات والوسائط. وصُححت محاذاة عناصر التحكم بصوت اللوحات المباشرة في العرض من اليمين إلى اليسار."
-        },
-        {
-          "fa": "در تنظیمات کانال، رزولوشن و نرخ فریم در فارسی و عربی با ترتیب فنی درست می‌آیند. اصطلاح انگلیسی نوع اسکن کنار ترجمه می‌آید و راهنمای خروجی‌ها ترجمه شده است. فلش‌های بخش‌های جمع‌شدنی تنظیمات، پنل ویژگی‌ها و ویرایش چیدمان زنده در RTL به‌درستی جهت می‌گیرند و ورودی‌های ارث‌بردهٔ پریست در فارسی «پیشفرض» را نشان می‌دهند.",
-          "en": "Preserve video dimensions and frame-rate order in RTL, show the English scan term alongside its Persian or Arabic label, and localize the output help. Mirror the disclosure arrows in Settings, Inspector and Edit live layout in RTL and use the Persian label for inherited preset inputs.",
-          "ar": "حُفظ ترتيب أبعاد الفيديو ومعدل الإطارات في واجهات RTL، ويظهر المصطلح الإنجليزي لنوع المسح بجانب ترجمته. وتُرجم شرح تحديد المخارج. تشير أسهم الأقسام القابلة للطي في الإعدادات ولوحة الخصائص ومحرر الترتيب الحي إلى الاتجاه الصحيح، وتظهر تسمية المدخلات الموروثة في الإعدادات المسبقة باللغة الفارسية."
-        },
-        {
-          "fa": "پریست انتخاب‌شده در پنل «ویژگی‌ها» با رنگ و تیک مشخص می‌شود. نشان‌های A/B در انتخاب منبع کنار فلش ثابت‌اند و در فهرست قاب‌های چیدمان زنده هم به‌شکل کوچک و رنگی دیده می‌شوند. نشانی فهرست ورودی‌ها و منشأ پیش‌نمایش جداگانه مشخص‌اند. تولتیپ‌های سیگنال و اتصال به فارسی و عربی ترجمه شدند.",
-          "en": "Inspector identifies the selected preset with an accent fill and checkmark. A/B badges stay beside the source control chevron and remain compact in the live layout plate list. The input catalog address and preview origin are identified separately. Input signal and connection tooltips are available in Persian and Arabic.",
-          "ar": "تميّز لوحة الخصائص الإعداد المسبق المحدد بلون وعلامة صح. يبقى مؤشرا A وB بجانب سهم اختيار المصدر، ويظهران بحجم صغير وبألوان الحالة في قائمة إطارات الترتيب الحي. يُعرض عنوان خادم قائمة المدخلات ومصدر المعاينة كلٌّ على حدة. وتظهر تلميحات الإشارة والاتصال بالفارسية والعربية."
-        },
-        {
-          "fa": "در PGM، چیدمان افقی و عمودی در پنل عادی هم اعمال می‌شود. وقتی پنل باریک شود کنترل‌های تصویر و صدا به خط بعد می‌روند. تولتیپ‌های چیدمان به فارسی و عربی در دسترس‌اند.",
-          "en": "The PGM horizontal and vertical arrangements work in the regular panel. Picture and sound controls wrap in narrow panels, with Persian and Arabic layout tooltips.",
-          "ar": "يعمل الترتيب الأفقي والعمودي في لوحة PGM بالحجم العادي. تنتقل عناصر التحكم بالصورة والصوت إلى السطر التالي في اللوحات الضيقة، وتتوفر تلميحات الترتيب بالفارسية والعربية."
-        },
-        {
-          "fa": "عنوان ستون اول عملیات لایه‌ها، «بارگذاری / حذف»، هر دو کاربرد دکمه را در زبان رابط نشان می‌دهد.",
-          "en": "The first Layers action column shows Load / Remove in the selected interface language.",
-          "ar": "تعرض ترويسة أول عمود إجراءات في جدول الطبقات «تحميل / إزالة» بلغة الواجهة المختارة."
-        },
-        {
-          "fa": "متن‌ها و تولتیپ‌های جاافتاده در مودال‌ها، تب‌ها، اینسپکتور و نوار وضعیت CG Control به فارسی و عربی ترجمه شدند. پیام‌های عملیات از انتخاب جداگانهٔ زبان پیروی می‌کنند.",
-          "en": "Localized missing CG Control modal, tab, Inspector and status labels and tooltips in Persian and Arabic. Operation messages use their independent language setting.",
-          "ar": "استُكملت ترجمة تسميات النوافذ والتبويبات ولوحة الخصائص وشريط الحالة والتلميحات في CG Control إلى الفارسية والعربية. تتبع رسائل العمليات اختيار اللغة المخصص لها."
-        },
-        {
-          "fa": "کلیدهای نمایش لایه در حالت راست‌به‌چپ اصلاح شدند. در تنظیمات لایه‌ها نام قالب هم‌تراز با جدول است و تولتیپ نام قالب را نشان می‌دهد. بازنشانی چیدمان پنل‌ها به تنظیمات عمومی منتقل شد.",
-          "en": "Fixed RTL layer visibility switches and aligned graphic names and readable tooltips in Layers settings. Moved panel layout reset to General.",
-          "ar": "صُحح اتجاه مفاتيح إظهار الطبقات في واجهات RTL. وفي إعدادات الطبقات، تُحاذى أسماء القوالب مع الجدول وتظهر في التلميحات. نُقل زر إعادة ضبط ترتيب اللوحات إلى «عام»."
-        },
-        {
-          "fa": "اصلاح تقویم قمری به General منتقل شد. بازنشانی جداکننده‌ها پس از هشدار و تأیید انجام می‌شود. ساخت چیدمان زنده از پنجرهٔ Templates در دسترس است.",
-          "en": "General contains the Lunar Hijri correction. Delimiter reset asks for confirmation. New live layout is available from the Templates dialog.",
-          "ar": "أصبح ضبط التقويم الهجري القمري ضمن «عام». تتطلب إعادة ضبط الفواصل تأكيدًا، ويمكن فتح «ترتيب حي جديد» من نافذة القوالب."
-        },
-        {
-          "fa": "Live plate audio نام قاب و منبع را نشان می‌دهد. برای قاب یا منبع نامشخص، برچسب قابل‌خواندن نمایش داده می‌شود.",
-          "en": "Live plate audio shows the frame and source names, with readable fallbacks when either is unavailable.",
-          "ar": "يعرض قسم صوت الإطارات الحيّة اسمي الإطار والمصدر. وتظهر تسمية بديلة واضحة عندما يتعذّر تحديد أحدهما."
-        },
-        {
-          "fa": "در PVW، صدای هر قاب مستقل کنترل می‌شود و نوار مانیتور وضعیت صدای فعال را نشان می‌دهد. فایل ویدئویی هر قاب دکمهٔ Play/Pause دارد و با Play کلی مانیتور خودکار آغاز نمی‌شود.",
-          "en": "PVW allows independent audio monitoring per plate and reflects live audio in the monitor toolbar. Video clips have per-plate Play/Pause and do not start with monitor-wide Play.",
-          "ar": "يمكن مراقبة صوت كل إطار في PVW بشكل مستقل، ويعرض شريط الشاشة حالة الصوت الفعّال. يملك كل مقطع فيديو زر تشغيل وإيقاف مؤقت خاصًا به، ويبدأ تشغيله عبر ذلك الزر."
-        },
-        {
-          "fa": "تصویر NDI در مودال انتخاب ورودی با هاور باقی می‌ماند. قاب‌های پریست در New live layout تصویر ورودی‌های قابل پیش‌نمایش مانند NDI و DeckLink را نشان می‌دهند.",
-          "en": "NDI stays visible on hover in the source chooser. New live layout presets show previewable sources such as NDI and DeckLink in their own plates.",
-          "ar": "تظل صورة NDI ظاهرة عند تمرير المؤشر في نافذة اختيار المصدر. وتعرض إطارات الإعداد المسبق في «ترتيب حي جديد» صور المصادر التي تدعم المعاينة مثل NDI وDeckLink."
-        },
-        {
-          "fa": "اگر Playout اجرای فرمان گرافیک عادی را به‌دلیل فعال بودن External CG v2 روی کانال رد کند، پیام Play دلیل واقعی را نشان می‌دهد. محافظ بارگذاری بی‌صدا فعال باقی می‌ماند.",
-          "en": "When Playout rejects a standard graphics command on a channel managed by External CG v2, the Play error identifies the channel mode. The pre-load mute guard remains enforced.",
-          "ar": "حين يرفض Playout أمر تشغيل رسم قياسي بسبب تفعيل External CG v2 على القناة، توضح رسالة Play وضع القناة. يظل كتم الصوت أثناء التحميل المسبق مفعّلًا."
-        },
-        {
-          "fa": "Download logs پنجرهٔ انتخاب مقصد ZIP را باز می‌کند. پس از ذخیره، مسیر در Audit دیده می‌شود. انصراف فایلی ایجاد نمی‌کند.",
-          "en": "Download logs opens a destination picker for the ZIP. Audit shows the selected path after saving. Cancelling creates no file.",
-          "ar": "يفتح زر تنزيل السجلات نافذة لاختيار مكان حفظ ملف ZIP. يظهر المسار المحدد في سجل العمليات بعد الحفظ. الإلغاء يترك المجلد كما هو."
-        },
-        {
-          "fa": "تعویض پریست B پس از وقفهٔ موقت تأیید سرور دوباره همگام می‌شود. در Inspector کادر A/B منشأ تصویر یا ویومتر را مشخص می‌کند و تصویر معتبر NDI در PGM در وضعیت حضور منبع B لحاظ می‌شود.",
-          "en": "Server B resumes preset updates after a temporary confirmation gap. In Inspector, the outline identifies the server providing the picture or audio meter. Verified NDI video in PGM is reflected in B source availability.",
-          "ar": "يستأنف الخادم B تحديثات الإعدادات المسبقة بعد انقطاع مؤقت في التأكيد. تبيّن حدود مؤشري A وB خادم الصورة أو مقياس الصوت في لوحة الخصائص. وتنعكس صورة NDI المؤكدة في PGM على حالة توفر المصدر في B."
-        },
-        {
-          "fa": "در تنظیمات Safe Area در Designer، PVW و New Layout، فهرست قاب‌های سفارشی اسکرول می‌شود و قاب در حال ویرایش با تیک مشخص است. افزودن و حذف قاب ظاهر جداگانه دارند. با Restore defaults و تأیید آن می‌توانید تنظیمات راهنما را به پیش‌فرض برگردانید.",
-          "en": "In Designer, PVW and New Layout, the Safe Area frame list scrolls and a checkmark identifies the frame being edited. Add and Remove have distinct controls. Restore defaults asks for confirmation before resetting the guides.",
-          "ar": "تدعم قائمة إطارات المناطق الآمنة التمرير في Designer وPVW و«ترتيب حي جديد». تميّز علامة صح الإطار الجاري تحريره. لكل من الإضافة والإزالة زر منفصل، وتتطلب استعادة الإعدادات الافتراضية تأكيدًا."
-        },
-        {
-          "fa": "در خروجی 1080i، هنگام تعویض بین پریست دوقاب و سه‌قاب یا برگشت از فوکوس، کادر، عنوان‌ها و گرافیک پلیت با تصویر حرکت می‌کنند. نسخهٔ ثابتی از آن‌ها پیش از رسیدن پلیت در مقصد دیده نمی‌شود.",
-          "en": "On 1080i programme output, switching between two- and three-plate presets or returning from Focus keeps the border, titles and imported artwork with the moving picture. This removes the stationary copy that used to appear at the destination.",
-          "ar": "في خرج PGM بدقة 1080i، يتحرك إطار الصورة والعناوين والرسوم المستوردة معها عند التبديل بين إعداد مسبق بإطارين وآخر بثلاثة إطارات، أو عند العودة من التركيز. تختفي النسخة الثابتة التي كانت تظهر في الموضع النهائي قبل اكتمال الانتقال."
-        },
-        {
-          "fa": "هنگام برگشت از فوکوس در پخش دوسروره، هر موتور تا رسیدن پس‌زمینهٔ جایگزین به موقعیت و شفافیت نهایی صبر می‌کند. این تغییر از ظاهر شدن زودهنگام پس‌زمینه در قاب مقصد روی سرور رزرو جلوگیری می‌کند.",
-          "en": "On a paired playout, each engine waits for the arriving fallback to reach its final position and opacity before restoring the preset background. This addresses an early flash behind the moving plate on the standby return.",
-          "ar": "عند العودة من التركيز على زوج خوادم، ينتظر كل محرك وصول الخلفية البديلة إلى موضعها وشفافيتها النهائيين قبل استعادة خلفية الإعداد المسبق. يعالج ذلك الوميض المبكر خلف الإطار المتحرك على الخادم الاحتياطي."
-        },
-        {
-          "fa": "در نخستین تعویض پریست پس از بارگذاری، هر سرور رسیدن تصویر، کادر و نوشته‌های پلیت به موقعیت نهایی را بررسی می‌کند. پس‌زمینهٔ جایگزینِ پریست قبلی در طول حرکت پشت قاب‌ها ظاهر نمی‌شود.",
-          "en": "On the first preset change after loading a layout, each engine checks that the picture, border and captions have reached their final positions. The previous preset’s fallback stays hidden behind moving plates.",
-          "ar": "في أول تبديل للإعداد المسبق بعد تحميل ترتيب، يتحقق كل خادم من وصول الصورة والإطار والعناوين إلى مواضعها النهائية. وتظل الخلفية البديلة السابقة مخفية أثناء الانتقال."
-        },
-        {
-          "fa": "CG Control هنگام تازه‌خوانی فهرست ورودی‌ها اتصال NDI را حفظ می‌کند. تصویر و صدای PVW و پنجرهٔ انتخاب منبع در طول تازه‌خوانی ادامه دارند.",
-          "en": "CG Control keeps its NDI receiver connected during input-list refresh, preserving preview picture and audio in PVW and the source chooser.",
-          "ar": "يحافظ CG Control على اتصال مستقبل NDI أثناء تحديث قائمة الإدخالات، فتستمر صورة المعاينة وصوتها في PVW ونافذة اختيار المصدر."
-        },
-        {
-          "fa": "در تعویض مستقیم Focus روی PGM، افکت حرکت یا Dissolve همراه کادر، عنوان‌ها و گرافیک متصل اجرا می‌شود و ورودی‌های آماده سر جای خود می‌مانند. گرافیک متحرک شفاف در صورت نیاز از مسیر تک‌تصویری رندر می‌شود.",
-          "en": "Direct PGM Focus switches move or dissolve borders, titles and attached artwork together while keeping seated picture producers. Translucent animated artwork can use the single rendered feed.",
-          "ar": "عند التبديل المباشر بين حالات التركيز في PGM، تتحرك حدود الإطار والعناوين والرسوم المرتبطة مع الصورة أو تتلاشى معها، مع بقاء مصادر الصورة جاهزة في مواضعها. يمكن عرض الرسم المتحرك شبه الشفاف ضمن صورة مركّبة واحدة."
-        },
-        {
-          "fa": "نسخه و شناسهٔ کوتاه بیلد در نصاب‌های ویندوز زیر لوگو و نام محصول دیده می‌شوند. شناسهٔ بیلد در برنامه و نصاب یکسان است و حداقل هشت نویسه دارد.",
-          "en": "Windows Setup shows the release version and short build ID beneath the product logo and name. Apps and installers share the same build ID of at least eight characters.",
-          "ar": "يعرض مثبت Windows رقم الإصدار ومعرّف البناء المختصر أسفل شعار المنتج واسمه. تستخدم التطبيقات وبرامج التثبيت معرّف البناء نفسه، بطول ثمانية أحرف على الأقل."
-        },
-        {
-          "fa": "گرافیک قاب و fallback در لایه‌های رزروشده جا می‌گیرند. اگر لایهٔ لازم آزاد نباشد، رندر HTML قاب را می‌کشد. روی مدیای جایگزینِ کدر، نوار رنگی اضافی ظاهر نمی‌شود.",
-          "en": "Plate borders and fallbacks use available reserved layers, with an HTML border when native slots are unavailable. Opaque fallback media no longer shows extra color bars.",
-          "ar": "تستخدم حدود الإطار والخلفيات البديلة الطبقات المحجوزة المتاحة. وعند تعذّر استخدام طبقة أصلية، يرسم HTML الحدود. وأزيلت أشرطة الألوان الزائدة من الوسائط البديلة المعتمة."
-        },
-        {
-          "fa": "پیام اشغال لایه در CG Control شمارهٔ کانال و لایه و نوع تصویر را نشان می‌دهد. نوع Route به‌تنهایی به سیستم دیگری نسبت داده نمی‌شود.",
-          "en": "CG Control reports the occupied channel-layer and video producer kind without claiming an unassigned route was placed by another system.",
-          "ar": "يعرض CG Control رقم القناة والطبقة المشغولة ونوع مصدر الفيديو. وتظل ملكية المسار غير معيّنة عند غياب دليل على مصدره."
-        },
-        {
-          "fa": "مقدار خالی فیلد اجباری، طول متن یا تعداد خطوط نامعتبر، الگوی نامعتبر و عدد خارج از محدوده قبل از Update مشخص می‌شوند. تا اصلاح مقدار، همهٔ ویرایش‌های همان Update در پیش‌نویس می‌مانند.",
-          "en": "Update rejects blank required values, invalid text lengths, line counts, patterns and out-of-range numbers. The entire edit stays pending until the invalid value is corrected.",
-          "ar": "يتحقق Update من الحقول الإلزامية، وطول النص وعدد الأسطر وصيغته، ونطاق الأرقام. تبقى التعديلات معلّقة حتى تصحيح القيمة المخالفة."
+          "title": {
+            "fa": "هماهنگی و گزارش وضعیت پخش",
+            "en": "Playout routing and diagnostics",
+            "ar": "توجيه البث وتشخيص حالته"
+          },
+          "items": [
+            {
+              "fa": "اگر Playout اجرای فرمان گرافیک عادی را به‌دلیل فعال بودن External CG v2 روی کانال رد کند، پیام Play دلیل واقعی را نشان می‌دهد. محافظ بارگذاری بی‌صدا فعال باقی می‌ماند.",
+              "en": "When Playout rejects a standard graphics command on a channel managed by External CG v2, the Play error identifies the channel mode. The pre-load mute guard remains enforced.",
+              "ar": "حين يرفض Playout أمر تشغيل رسم قياسي بسبب تفعيل External CG v2 على القناة، توضح رسالة Play وضع القناة. يظل كتم الصوت أثناء التحميل المسبق مفعّلًا."
+            },
+            {
+              "fa": "تعویض پریست B پس از وقفهٔ موقت تأیید سرور دوباره همگام می‌شود. در Inspector کادر A/B منشأ تصویر یا ویومتر را مشخص می‌کند و تصویر معتبر NDI در PGM در وضعیت حضور منبع B لحاظ می‌شود.",
+              "en": "Server B resumes preset updates after a temporary confirmation gap. In Inspector, the outline identifies the server providing the picture or audio meter. Verified NDI video in PGM is reflected in B source availability.",
+              "ar": "يستأنف الخادم B تحديثات الإعدادات المسبقة بعد انقطاع مؤقت في التأكيد. تبيّن حدود مؤشري A وB خادم الصورة أو مقياس الصوت في لوحة الخصائص. وتنعكس صورة NDI المؤكدة في PGM على حالة توفر المصدر في B."
+            },
+            {
+              "fa": "پیام اشغال لایه در CG Control شمارهٔ کانال و لایه و نوع تصویر را نشان می‌دهد. نوع Route به‌تنهایی به سیستم دیگری نسبت داده نمی‌شود.",
+              "en": "CG Control reports the occupied channel-layer and video producer kind without claiming an unassigned route was placed by another system.",
+              "ar": "يعرض CG Control رقم القناة والطبقة المشغولة ونوع مصدر الفيديو. وتظل ملكية المسار غير معيّنة عند غياب دليل على مصدره."
+            },
+            {
+              "fa": "پس از تعویض پریست، CG Bridge هشدار گزارش دیررس Route را برای لایهٔ موقت گرافیک قاب حذف می‌کند، وقتی CasparCG خالی بودن همان لایه را تأیید کند. Route واقعی روی همان لایه همچنان گزارش می‌شود.",
+              "en": "After a preset change, CG Bridge omits a late route report for a retired artwork layer when CasparCG confirms the seat is empty. A live route on that layer still surfaces.",
+              "ar": "بعد تبديل الإعداد المسبق، يستبعد CG Bridge بلاغ Route المتأخر عن طبقة رسم انتهى استخدامها عندما يؤكد CasparCG أنها فارغة. ويعرض أي مسار حيّ على الطبقة نفسها."
+            },
+            {
+              "fa": "اگر ارتباط AMCP با Core اصلی قطع شود، عملیات پشتیبانی‌شدهٔ ردیف متصل به Playout از مسیر مدیریت‌شده ادامه دارد. CG Bridge پیش از اعلام موفقیت، نتیجه را از Playout تأیید می‌کند.",
+              "en": "If AMCP cannot reach the primary Core, supported actions on Playout-bound rows continue through the managed route. CG Bridge confirms the result with Playout before reporting success.",
+              "ar": "إذا تعذّر الوصول إلى Core الأساسي عبر AMCP، تستمر الإجراءات المدعومة على الصفوف المرتبطة بـ Playout عبر المسار المُدار. يتحقّق CG Bridge من النتيجة لدى Playout قبل الإبلاغ عن النجاح."
+            }
+          ]
         }
       ],
       "planned": [],
@@ -295,137 +623,40 @@
         "en": "Next release",
         "ar": "الإصدار القادم"
       },
-      "date": "2026-11-23",
+      "date": "2026-11-29",
       "status": "development",
       "summary": {
-        "fa": "تغییرات پس از بیلد آزمایشی a96bd1dd و آزمون‌های باز ایستگاه.",
-        "en": "Changes after test build a96bd1dd and outstanding station checks.",
-        "ar": "التغييرات بعد البناء التجريبي a96bd1dd وفحوص المحطة المتبقية."
+        "fa": "تغییرات بعد از تحویل ۱.۲.۱۳ و بررسی‌های باز ایستگاه. شمارهٔ نسخه هنگام آماده‌سازی تحویل تعیین می‌شود.",
+        "en": "Changes after delivery of 1.2.13 and outstanding station checks. The version number is chosen when preparing the next customer delivery.",
+        "ar": "التغييرات بعد تسليم 1.2.13 وفحوص المحطة المتبقية. يُحدَّد رقم الإصدار عند التحضير للتسليم القادم للعميل."
       },
       "features": [
         {
-          "fa": "در CG Designer از منوی View یا کلید F11 وارد حالت تمام‌صفحه شوید و به حالت قبلی برگردید. در CG Control از آیکون تمام‌صفحه کنار Lock استفاده کنید. F11 در CG Control همچنان برای میانبرهای لایه در دسترس است.",
-          "en": "In CG Designer, use the View menu or F11 to enter or exit app fullscreen. In CG Control, use the fullscreen icon beside Lock. F11 in CG Control remains available for layer shortcuts.",
-          "ar": "في CG Designer، استخدم قائمة View أو المفتاح F11 للدخول إلى وضع ملء الشاشة أو الخروج منه. في CG Control، استخدم أيقونة ملء الشاشة بجوار زر القفل. يظل F11 متاحًا لاختصارات الطبقات في CG Control."
-        },
-        {
-          "fa": "در پایلوت External CG v2 برای قالب‌های ثابت HTML، فرمان‌های Play، Update، Stop و Clear به مالک فعلی Playout می‌رسند. آزمون روی جفت واقعی .26 نشان داد که Play به A می‌رسد و خود Playout گرافیک را روی B رندر می‌کند. گرافیک پس از انتقال مالکیت روی B باقی ماند و CG Control متن به‌روزشده را پس از راه‌اندازی دوبارهٔ Bridge بازیابی کرد.",
-          "en": "In the External CG v2 pilot for static HTML templates, Play, Update, Stop and Clear go to the current Playout owner. On a real .26 pair, Play reached A and Playout rendered the graphic on B. The graphic survived ownership transfer, and CG Control restored the updated caption after a Bridge restart.",
-          "ar": "في تجربة External CG v2 لقوالب HTML الثابتة، تصل أوامر Play وUpdate وStop وClear إلى خادم Playout المالك حاليًا. في اختبار على زوج .26 الفعلي، وصل أمر Play إلى A وعرض Playout الرسم على B. ظل الرسم معروضًا بعد نقل الملكية، واستعاد CG Control النص المحدث بعد إعادة تشغيل Bridge."
-        },
-        {
-          "fa": "در پایلوت External CG v2، دکمهٔ Next یک توالی محدودِ دستی با Cut را صفحه‌به‌صفحه پیش می‌برد. Bridge پس از راه‌اندازی دوباره ادامه را از شمارهٔ صفحهٔ تأییدشده در Playout انجام می‌دهد. آخرین صفحه ثابت می‌ماند و Stop توالی را از صفحهٔ اول آماده می‌کند. در آزمون .26، خود Playout صفحهٔ دوم را پس از ری‌استارت Core سرور B در PGM بازیابی کرد.",
-          "en": "In the External CG v2 pilot, Next advances a finite manual Cut sequence. After restart, Bridge continues from the page confirmed by Playout. The final page holds and Stop resets the sequence for a fresh Play. On the .26 pair, Playout restored page two to B’s programme after its Core restarted.",
-          "ar": "في تجربة External CG v2، ينقل Next تسلسل Cut يدويًا إلى الصفحة التالية حتى الصفحة الأخيرة. بعد إعادة التشغيل، يكمل Bridge من الصفحة التي أكدها Playout. تظل الصفحة الأخيرة معروضة ويعيد Stop التسلسل إلى البداية للتشغيل التالي. في اختبار زوج .26، استعاد Playout الصفحة الثانية على خرج PGM للخادم B بعد إعادة تشغيل Core."
-        },
-        {
-          "fa": "در پایلوت External CG v2، Previous و Go to page برای Sequence Folder با تصاویر همراه قالب، حالت Static و گذار Cut در دسترس‌اند. CG Control شمارهٔ صفحه را از چیدمان اعمال‌شدهٔ Playout می‌گیرد.",
-          "en": "In the External CG v2 pilot, Previous and Go to page support bundled Sequence Folder pictures in static templates with Cut transitions. CG Control reads the page from Playout's applied layout.",
-          "ar": "في تجربة External CG v2، يدعم Previous وGo to page صور Sequence Folder المرفقة بالقوالب الثابتة ذات انتقال Cut. يقرأ CG Control رقم الصفحة من الترتيب الذي طبّقه Playout."
-        },
-        {
-          "fa": "در PVW، صدای هر ورودی قابل شنیدن از روی قاب کنترل می‌شود و آیکون قاب با کنترل صدای نوار PVW هماهنگ است. کلیپ‌ها در ابتدا متوقف و بی‌صدا هستند و هر قاب Play/Pause جداگانه دارد.",
-          "en": "In PVW, playable input audio can be controlled from its frame and the toolbar reflects the same listening state. Clips start paused and muted, with independent Play/Pause controls on their own frames.",
-          "ar": "يمكن التحكم في سماع صوت كل مصدر يدعم التشغيل من إطاره في PVW، ويعكس شريط PVW حالة الاستماع. تبدأ المقاطع متوقفة مؤقتًا ومكتومة الصوت، ولكل إطار زر تشغيل وإيقاف مؤقت مستقل."
-        },
-        {
-          "fa": "در ویرایش چیدمان زنده، «نمایش روی قاب» یک قاب و ماسکش را به قاب زیرین پیوند می‌دهد. هر پریستِ دارای قاب زیرین، همان موقعیت و اندازهٔ نسبی را به کار می‌برد.",
-          "en": "In the live layout editor, Overlay on links a plate and its mask to a base plate. Every preset containing the base uses the same relative position and size.",
-          "ar": "في محرر الترتيب الحي، يربط خيار «وضع فوق إطار» الإطار وقناعه بإطار أساسي. يستخدم كل إعداد مسبق يتضمن الإطار الأساسي الموضع والحجم النسبيَّين نفسهما."
+          "title": {
+            "fa": "تاریخچهٔ نسخه‌ها",
+            "en": "Version history",
+            "ar": "سجل الإصدارات"
+          },
+          "items": [
+            {
+              "fa": "تاریخچهٔ نسخه‌ها قابلیت‌ها و رفع باگ‌ها را بر اساس موضوع گروه‌بندی می‌کند. عنوان و تعداد تغییرات دیده می‌شود و با باز کردن هر موضوع، جزئیات در دسترس است.",
+              "en": "Version history groups features and fixes by topic. Each topic shows its title and change count and expands to reveal the individual notes.",
+              "ar": "يجمع سجل الإصدارات الميزات وإصلاحات الأخطاء حسب الموضوع. يعرض كل موضوع عنوانه وعدد التغييرات، ويمكن فتحه لعرض التفاصيل."
+            },
+            {
+              "fa": "مودال تاریخچه با زبان رابط برنامه باز می‌شود. خواننده می‌تواند همان‌جا زبان تاریخچه را تغییر دهد.",
+              "en": "The version history dialog opens in the app's interface language and has its own language switch.",
+              "ar": "يفتح مربع سجل الإصدارات بلغة واجهة التطبيق، ويمكن للقارئ تغيير لغته من داخله."
+            },
+            {
+              "fa": "در تاریخچهٔ عمومی فقط تاریخ انتشار عمومیِ ثبت‌شده نمایش داده می‌شود. تاریخ‌های تحویل مشتری در سوابق داخلی باقی می‌مانند.",
+              "en": "Public history shows a release date when one is recorded. Customer handover dates are kept in the internal release record.",
+              "ar": "يعرض سجل الإصدارات العام تاريخ النشر عند تسجيله. وتبقى تواريخ التسليم للعملاء في سجل الإصدار الداخلي."
+            }
+          ]
         }
       ],
-      "fixes": [
-        {
-          "fa": "پیام‌های عملیات CG Control، از جمله خطای رد تنظیمات سرور، با زبان انتخاب‌شده نمایش داده می‌شوند. متن اصلی خطاهای سرور در جزئیات فنی در دسترس است.",
-          "en": "CG Control command and operation messages use the selected feedback language, including server setting refusals. The original server reply remains available in technical details.",
-          "ar": "تتبع رسائل الأوامر والعمليات في CG Control لغة الرسائل المختارة، بما فيها رفض إعدادات الخادم. يبقى رد الخادم الأصلي متاحًا في التفاصيل التقنية."
-        },
-        {
-          "fa": "در ویرایشگر، PVW و PGM، فوکوس قاب پایه، قاب رویی و ماسکش را همراه آن بزرگ می‌کند. دکمهٔ گوشهٔ قاب حتی با وجود هم‌پوشانی قابل کلیک است. فهرست فوکوس فقط قاب‌های مستقل را نشان می‌دهد. گزینهٔ «قرارگیری روی قاب» زیر «نام فوکوس» است.",
-          "en": "Focusing a base plate expands it with its linked overlay and mask in the editor, PVW and PGM. The corner Focus button stays clickable where plates overlap. The Focus list offers independent plates. Overlay on is below Focus label.",
-          "ar": "عند التركيز على الإطار الأساسي، يكبر معه الإطار المتراكب وقناعه في المحرّر وPVW وPGM. يظل زر التركيز في الزاوية قابلًا للنقر عند تداخل الإطارات. تعرض قائمة التركيز الإطارات المستقلة فقط. يظهر خيار التراكب أسفل تسمية التركيز."
-        },
-        {
-          "fa": "کنترل‌های پخش قاب‌های روی‌هم در ویرایشگر جداگانه قابل کلیک‌اند. بازسازی چیدمان‌های قبلی، قاب رویی و ماسکش را به فوکوس PGM برمی‌گرداند. در خروجی 1080i50 عنوان‌ها هماهنگ با حرکت تصویر و ماسک جابه‌جا می‌شوند.",
-          "en": "Overlapping plates have independently clickable playback controls in the editor. Rebuilding older layouts restores the linked overlay and its mask in PGM Focus. On 1080i50 output, titles move in sync with pictures and masks.",
-          "ar": "يمكن النقر على عناصر التشغيل لكل إطار متراكب على حدة في المحرّر. تعيد إعادة بناء التخطيطات الأقدم الإطار المتراكب وقناعه في وضع التركيز على PGM. في خرج 1080i50 تتحرك العناوين بالتزامن مع الصورة والقناع."
-        },
-        {
-          "fa": "دکمهٔ نمایش لایه‌ها کنار هم در حالت فعال از رنگ آبیِ دکمه‌های چیدمان استفاده می‌کند.",
-          "en": "Layers side by side uses the blue layout accent when selected.",
-          "ar": "يستخدم زر عرض الطبقات جنبًا إلى جنب اللون الأزرق المخصّص لعناصر التخطيط عند تفعيله."
-        },
-        {
-          "fa": "در PVW و ویرایشگر چیدمان، دکمهٔ دوربین تصویر پیوستهٔ ورودی‌هایی مانند UDP را در همان قاب باز می‌کند. صدا با دکمهٔ بلندگو فعال می‌شود.",
-          "en": "In PVW and the live layout editor, the camera button opens a continuous picture for an eligible input such as UDP inside its plate. The speaker button plays its sound.",
-          "ar": "يفتح زر الكاميرا في المعاينة ومحرّر الترتيب الحي صورة مستمرة للمدخل المؤهّل مثل UDP داخل إطاره. يشغّل زر مكبّر الصوت صوته."
-        },
-        {
-          "fa": "کادر انتخاب قاب با فاصلهٔ صفر هم کامل دیده می‌شود. دکمهٔ «صفر کردن فاصله‌ها» فاصلهٔ افقی و عمودی را یکجا صفر می‌کند. نام پریست در تب «پریست» قرار دارد.",
-          "en": "The selected plate outline stays visible at zero gap. Zero gap clears both directions at once. Preset name is now in the Preset tab.",
-          "ar": "يبقى إطار تحديد اللوحة مرئيًا عند تصفير المسافات. يصفّر زر تصفير المسافات الفاصلين معًا. يظهر اسم الإعداد المسبق في تبويبه."
-        },
-        {
-          "fa": "در PVW، وضعیت صدای کلیپ فقط روی دکمهٔ بلندگوی پخش‌کنندهٔ همان کلیپ نمایش داده می‌شود.",
-          "en": "A PVW clip shows its local sound state on its own speaker control.",
-          "ar": "يعرض مقطع المعاينة حالة صوته المحلي على زر مكبّر الصوت الخاص به."
-        },
-        {
-          "fa": "در فهرست و شبکهٔ انتخاب ورودی، تصویر زندهٔ NDI هنگام هاور و کلیک روی ورودی قابل‌مشاهده می‌ماند.",
-          "en": "Live NDI pictures remain visible when hovering or pressing the input in the source picker's List and Grid views.",
-          "ar": "تظل صورة NDI الحيّة ظاهرة عند تمرير المؤشر على الإدخال أو الضغط عليه في عرضَي القائمة والشبكة في نافذة اختيار المصدر."
-        },
-        {
-          "fa": "در ویندوز، فشردن F5 در پنل لایه‌ها، چه متصل و چه شناور، پنل را سفید نمی‌کند. اگر میانبرها فعال باشند، F5 طبق تنظیم لایه عمل می‌کند.",
-          "en": "On Windows, pressing F5 in docked or floating Layers keeps the pane visible. F5 follows its layer assignment when shortcuts are enabled.",
-          "ar": "في Windows، يظل جزء الطبقات ظاهرًا عند الضغط على F5 سواء كان مثبتًا أم عائمًا. يعمل F5 وفق تعيينه للطبقة عند تفعيل الاختصارات."
-        },
-        {
-          "fa": "خلاصه و هشدارهای بارگذاری پروفایل با زبان پیام‌ها نمایش داده می‌شوند. متن انگلیسی چپ‌به‌راست و متن فارسی و عربی راست‌به‌چپ خوانده می‌شود.",
-          "en": "Profile load summaries and warnings use the configured feedback language and its reading direction.",
-          "ar": "تعرض ملخصات تحميل ملفات التعريف وتحذيراته بلغة الرسائل المحددة واتجاه القراءة المناسب لها."
-        },
-        {
-          "fa": "متن راهنمای فیلدهای خالی در فارسی و عربی از سمت راست شروع می‌شود. در پنجره‌های باریک، دکمه‌های جست‌وجوی قالب به سطر بعد می‌روند تا فیلد جست‌وجو جا داشته باشد.",
-          "en": "Empty fields show translated placeholders in the interface direction. The template toolbar wraps in narrow windows to keep the search field usable.",
-          "ar": "تظهر النصوص الإرشادية في الحقول الفارغة باتجاه لغة الواجهة. تنتقل أزرار شريط القوالب إلى سطر جديد في النوافذ الضيقة لإتاحة مساحة للبحث."
-        },
-        {
-          "fa": "ویدئوی تخصیص‌یافته به قابِ چیدمان زنده از کتابخانهٔ Playout شناسایی می‌شود. تصویر بندانگشتی در ویرایشگر و PVW نمایش داده می‌شود و پخش روی آنتن از همان فایل تأییدشده استفاده می‌کند.",
-          "en": "Live layouts resolve assigned clips against the Playout library. The editor and PVW show available posters, and Programme plays the verified file.",
-          "ar": "تتحقق الترتيبات الحية من المقاطع المعينة في مكتبة Playout. يعرض المحرر والمعاينة الصور المصغرة المتاحة، ويُشغَّل الملف المتحقق منه على الهواء."
-        },
-        {
-          "fa": "هشدار منبع قاب برای پخش یا تعویض پریست به زبان پیام‌ها نمایش داده می‌شود. وقتی CG Bridge شمارهٔ قاب‌ها را بفرستد، شماره‌ها در هشدار می‌آیند.",
-          "en": "Source warnings on Play or preset changes follow the feedback language and include plate numbers when provided by CG Bridge.",
-          "ar": "تظهر تحذيرات مصدر الإطار عند التشغيل أو تبديل الإعداد المسبق بلغة الرسائل، مع أرقام الإطارات عند توفرها من CG Bridge."
-        },
-        {
-          "fa": "در بخش چیدمان، «بازنشانی به پیشفرض» حاشیه‌ها، فاصله‌ها و جای‌گذاری پریست جاری را برمی‌گرداند و منابع قاب‌ها را حفظ می‌کند.",
-          "en": "Reset to defaults in Arrange restores the selected preset’s margins, gaps and placement while keeping its plate sources.",
-          "ar": "يعيد خيار الاستعادة إلى الإعدادات الافتراضية في قسم الترتيب هوامش الإعداد المسبق المحدد وفجواته ومواضعه، مع إبقاء مصادر الإطارات."
-        },
-        {
-          "fa": "در مدیریت صفحات، افزودن، جایگزینی و مرتب‌سازی در گروه‌های جدا هستند. رنگ و آیکون به تشخیص سریع جایگزینی و حذف کمک می‌کنند.",
-          "en": "Manage pages groups adding, replacing and organizing. Button colors and icons distinguish replacement and removal.",
-          "ar": "تُجمع أدوات الإضافة والاستبدال والتنظيم في مجموعات منفصلة في إدارة الصفحات. تميّز ألوان الأزرار وأيقوناتها الاستبدال والحذف."
-        },
-        {
-          "fa": "در پیش‌نمایش New live layout، قاب‌های پریست تصویر ورودی NDI مستقیم و تصویر ورودی‌های دارای پیش‌نمایش Playout را با اندازه و برش همان قاب نشان می‌دهند.",
-          "en": "New live layout preview frames display direct NDI and available Playout source pictures with the selected preset's fit and crop.",
-          "ar": "تعرض معاينة «ترتيب حي جديد» صور NDI المباشرة وصور مصادر Playout المتاحة وفق الملاءمة والاقتصاص في الإعداد المسبق المحدد."
-        },
-        {
-          "fa": "پس از تعویض پریست، CG Bridge هشدار گزارش دیررس Route را برای لایهٔ موقت گرافیک قاب حذف می‌کند، وقتی CasparCG خالی بودن همان لایه را تأیید کند. Route واقعی روی همان لایه همچنان گزارش می‌شود.",
-          "en": "After a preset change, CG Bridge omits a late route report for a retired artwork layer when CasparCG confirms the seat is empty. A live route on that layer still surfaces.",
-          "ar": "بعد تبديل الإعداد المسبق، يستبعد CG Bridge بلاغ Route المتأخر عن طبقة رسم انتهى استخدامها عندما يؤكد CasparCG أنها فارغة. ويعرض أي مسار حيّ على الطبقة نفسها."
-        },
-        {
-          "fa": "راهنمای نصب A/B توضیح می‌دهد که یک CG Bridge فعال هر دو موتور را مدیریت می‌کند و مسیر Share فایل‌های متنی و قالب‌های مشترک روی میزبان همان Bridge تنظیم می‌شود.",
-          "en": "The A/B installation guide identifies one active CG Bridge for both engines and locates the shared text and template folder on that Bridge’s configuration.",
-          "ar": "يوضح دليل تثبيت A/B أن CG Bridge نشطًا واحدًا يدير المحركين، وأن مسار المجلد المشترك للملفات النصية والقوالب يُحدد في إعدادات Bridge نفسه."
-        }
-      ],
+      "fixes": [],
       "planned": [
         {
           "fa": "پس از سوییچ پیاپی و راه‌اندازی دوبارهٔ Bridge، هشدار Route روی ایستگاه A/B بررسی شود. اگر برگشت، وضعیت لایه و مالکیت Bridge روی موتور فعال همان لحظه ثبت شود.",
@@ -497,12 +728,11 @@
         "en": "Release 1.2.12",
         "ar": "الإصدار 1.2.12"
       },
-      "date": "2026-11-22",
       "status": "published",
       "summary": {
-        "fa": "بیلد c770cab9 در ۲۲ نوامبر ۲۰۲۶ تحویل شد. تغییرات این نسخه شامل نام‌گذاری Crawl، راهنماهای امن، پیش‌نمایش NDI و بهبود گذار قاب‌هاست.",
-        "en": "Build c770cab9 was delivered on November 22, 2026. This release includes consistent Crawl naming, safe guides, NDI preview and improvements to plate transitions.",
-        "ar": "سُلّم البناء c770cab9 في 22 نوفمبر 2026. يوحّد هذا الإصدار تسمية Crawl ويضيف أدلة المناطق الآمنة ومعاينة NDI ويحسّن انتقالات الإطارات."
+        "fa": "بیلد c770cab9 نام‌گذاری Crawl را یکدست می‌کند و راهنماهای امن، پیش‌نمایش NDI و بهبود گذار قاب‌ها را در بر دارد.",
+        "en": "Build c770cab9 includes consistent Crawl naming, safe guides, NDI preview and improvements to plate transitions.",
+        "ar": "يوحّد البناء c770cab9 تسمية Crawl ويضيف أدلة المناطق الآمنة ومعاينة NDI ويحسّن انتقالات الإطارات."
       },
       "features": [
         {
@@ -1589,9 +1819,9 @@
       "date": "2026-11-10",
       "status": "prepared",
       "summary": {
-        "fa": "ساخت آزمایشی برای تأیید تغییرات Designer، CG Control و Bridge پیش از تحویل.",
-        "en": "Test candidate for Designer, CG Control and Bridge before customer delivery.",
-        "ar": "نسخة مرشحة للاختبار من Designer وCG Control وBridge قبل تسليمها إلى العميل."
+        "fa": "بیلد آزمایشی برای بررسی تغییرات Designer، CG Control و Bridge.",
+        "en": "Test candidate for verifying changes in Designer, CG Control and Bridge.",
+        "ar": "نسخة تجريبية للتحقق من التغييرات في Designer وCG Control وBridge."
       },
       "features": [
         {

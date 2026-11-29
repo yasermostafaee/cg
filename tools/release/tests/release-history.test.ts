@@ -8,21 +8,58 @@ import {
 } from '../src/build-release-history.mjs';
 import { REPO } from '../src/build-guide.mjs';
 
+const releaseName = { fa: 'نسخه', en: 'Release', ar: 'الإصدار' };
+
+function historyFixture(features: unknown[], fixes: unknown[] = [], schemaVersion = 3) {
+  return JSON.stringify({
+    schemaVersion,
+    product: 'APASAI CG',
+    releases: [
+      {
+        version: '1.2.3',
+        title: releaseName,
+        date: '2026-11-08',
+        status: 'published',
+        summary: releaseName,
+        features,
+        fixes,
+      },
+    ],
+  });
+}
+
 describe('versioned release history', () => {
   it('records confirmed customer releases as published in all three languages', () => {
     const data = parseReleaseHistory(
       fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
     );
-    for (const version of ['1.0.0', '1.1.0', '1.2.4', '1.2.5', '1.2.11', '1.2.12']) {
+    for (const version of ['1.0.0', '1.1.0', '1.2.4', '1.2.5', '1.2.11', '1.2.12', '1.2.13']) {
       expect(data.releases.find((release) => release.version === version)?.status).toBe('published');
     }
-    const html = releaseHistoryHtml(data, { currentVersion: '1.2.12' });
+    const html = releaseHistoryHtml(data, { currentVersion: '1.2.13' });
     for (const [prefix, label] of [['version-', 'منتشرشده'], ['en-version-', 'Published'], ['ar-version-', 'منشور']]) {
-      const card = html.slice(html.indexOf('id="' + prefix + '1.1.0"'));
+      const card = html.slice(html.indexOf('id="' + prefix + '1.2.13"'));
       const summary = card.slice(0, card.indexOf('</summary>'));
       expect(summary).toContain('data-status="published">' + label);
       expect(summary).not.toContain('data-status="development"');
     }
+  });
+
+  it('omits customer delivery dates while retaining recorded public release dates', () => {
+    const data = parseReleaseHistory(
+      fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
+    );
+    const html = releaseHistoryHtml(data, { currentVersion: '1.2.13' });
+    for (const version of ['1.2.12', '1.2.13']) {
+      expect(data.releases.find((release) => release.version === version)?.date).toBeNull();
+      for (const prefix of ['version-', 'en-version-', 'ar-version-']) {
+        const card = html.slice(html.indexOf('id="' + prefix + version + '"'));
+        expect(card.slice(0, card.indexOf('</summary>'))).not.toContain('<time');
+      }
+    }
+    expect(html).not.toMatch(/2026-11-(22|29)|November (22|29), 2026/);
+    const dated = releaseHistoryHtml(parseReleaseHistory(historyFixture([])));
+    expect(dated).toContain('<time datetime="2026-11-08">2026-11-08</time>');
   });
 
   it('renders all locales with distinct feature and fix sections and embedded Vazirmatn', () => {
@@ -90,6 +127,78 @@ describe('versioned release history', () => {
     }))).toThrow('fixes[0].' + language);
   });
 
+  it.each(['fa', 'en', 'ar'])('requires %s text in topic titles and details', (language) => {
+    const incomplete: Record<string, string> = { ...releaseName };
+    delete incomplete[language];
+    expect(() =>
+      parseReleaseHistory(historyFixture([{ title: incomplete, items: [releaseName] }])),
+    ).toThrow('features[0].title.' + language);
+    expect(() =>
+      parseReleaseHistory(historyFixture([], [{ title: releaseName, items: [incomplete] }])),
+    ).toThrow('fixes[0].items[0].' + language);
+  });
+
+  it('rejects empty, incomplete and ambiguous change groups', () => {
+    expect(() =>
+      parseReleaseHistory(historyFixture([{ title: releaseName, items: [] }])),
+    ).toThrow('features[0].items must contain at least one change');
+    expect(() => parseReleaseHistory(historyFixture([{ title: releaseName }]))).toThrow(
+      'features[0].items must be an array',
+    );
+    expect(() =>
+      parseReleaseHistory(
+        historyFixture([{ ...releaseName, title: releaseName, items: [releaseName] }]),
+      ),
+    ).toThrow('features[0] must be a translation or a change group');
+  });
+
+  it('renders escaped change groups collapsed with localized detail counts', () => {
+    const title = { fa: 'چیدمان', en: 'Layout <changes>', ar: 'التخطيط' };
+    const detail = { fa: 'ظاهر دکمه‌ها', en: 'Labels & icons', ar: 'مظهر الأزرار' };
+    const fix = { fa: 'پخش', en: 'Playback', ar: 'التشغيل' };
+    const fixDetail = { fa: 'رفع مکث تصویر', en: 'Video stutter fixed', ar: 'إصلاح تقطع الصورة' };
+    const data = parseReleaseHistory(
+      historyFixture([{ title, items: [detail, releaseName] }, detail], [
+        { title: fix, items: [fixDetail] },
+      ]),
+    );
+    expect(data.releases[0]?.features).toEqual([{ title, items: [detail, releaseName] }, detail]);
+    const html = releaseHistoryHtml(data);
+    expect(html.match(/<details class="change-topic">/g)).toHaveLength(9);
+    expect(html).not.toMatch(/<details class="change-topic"[^>]*\bopen\b/u);
+    expect(html).toContain('data-change-kind="features"><h3>Features and improvements</h3>');
+    expect(html).toContain('data-change-kind="fixes"><h3>Bug fixes</h3>');
+    expect(html).toContain('Layout &lt;changes&gt;</span> <span class="topic-count">2</span>');
+    expect(html).toContain('چیدمان</span> <span class="topic-count">۲</span>');
+    expect(html).toContain(
+      'التخطيط</span> <span class="topic-count">' + new Intl.NumberFormat('ar').format(2) + '</span>',
+    );
+    expect(html).toContain('<li>Labels &amp; icons</li><li>Release</li>');
+    expect(html).toContain(
+      'Other changes</span> <span class="topic-count">1</span></summary><ul><li>Labels &amp; icons</li>',
+    );
+    expect(html).toContain(
+      'Playback</span> <span class="topic-count">1</span></summary><ul><li>Video stutter fixed</li>',
+    );
+  });
+
+  it.each([2, 3])('puts flat schema v%i notes under one disclosure per section', (schemaVersion) => {
+    const feature = { fa: 'چیدمان', en: 'Layout', ar: 'التخطيط' };
+    const fix = { fa: 'رفع باگ', en: 'Fix', ar: 'إصلاح' };
+    const html = releaseHistoryHtml(
+      parseReleaseHistory(historyFixture([feature], [fix], schemaVersion)),
+    );
+    expect(html).toContain('data-change-kind="features"><details class="change-topic"><summary>');
+    expect(html).toContain('data-change-kind="fixes"><details class="change-topic"><summary>');
+    expect(html).toContain(
+      'Features and improvements</span> <span class="topic-count">1</span></summary><ul><li>Layout</li>',
+    );
+    expect(html).toContain(
+      'Bug fixes</span> <span class="topic-count">1</span></summary><ul><li>Fix</li>',
+    );
+    expect(html).not.toContain('Other changes');
+  });
+
   it('keeps download sections hidden when a historical host URL is supplied', () => {
     const data = parseReleaseHistory(
       JSON.stringify({
@@ -115,6 +224,9 @@ describe('versioned release history', () => {
     expect(html).toContain('id="history-fa"');
     expect(html).toContain('id="history-en"');
     expect(html).not.toContain('data-language="ar"');
+    expect(html).toContain(
+      'Features and improvements</span> <span class="topic-count">1</span></summary><ul><li>One change</li>',
+    );
     expect(html).not.toContain('class="downloads"');
     expect(html).not.toContain('data-download-file=');
   });

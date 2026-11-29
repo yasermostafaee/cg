@@ -4331,17 +4331,31 @@ per-version surface that can receive hosted files later.
 **Acceptance:**
 
 - WHEN the history is generated THEN the standalone HTML page separates features and fixes in all three
-  languages and uses embedded Vazirmatn. The page opens in Persian with manual English and Arabic options.
+  languages and uses embedded Vazirmatn. The standalone page defaults to Persian and the embedded
+  page starts in the app's interface language. Readers can choose Persian, English or Arabic.
 - WHEN the user opens Version history in Designer Home, Designer Help or CG Control Station setup THEN
   the app shows the same packaged page
 - WHEN the reader chooses Arabic THEN the page uses right-to-left Arabic release descriptions, publication labels
   and pagination. Each page shows at most fifteen numbered releases.
 - WHEN rendering public history THEN only numbered release notes appear, with the draft and download sections hidden.
+- WHEN a numbered release is opened THEN its feature and fix topics show their localized
+  title and change count. Each topic expands independently to show its individual changes.
 - WHEN installers are built THEN their version must already have a tracked history entry, otherwise the
   build stops before packaging
-- WHEN the next installer build is requested THEN confirm whether the preceding version reached a
-  customer. If it did, increase the product version before building. Keep accepted changes under
-  `next` until they move into the numbered customer version and its regenerated HTML.
+- WHEN a customer delivery is confirmed THEN record its source snapshot internally as the
+  baseline, preserving the delivered version number and installers. Public history shows the
+  publication status and version changes. Its optional dates are public release dates.
+- WHEN the owner says a release is ready for delivery THEN recommend a SemVer number and explain
+  the highest compatibility impact of the included changes since the last confirmed delivery.
+  Breaking changes increment major and reset both lower numbers. Backward-compatible features
+  increment minor and reset patch. A release of backward-compatible fixes increments patch only.
+- WHEN work is still internal THEN identify iterations by build ID. Use a temporary, unreleased
+  internal number only if the installer format requires one.
+- WHEN the final number is chosen THEN set the shared product version before building the
+  customer installers. Reconcile the included changes from every internal build against the
+  final source snapshot. Move all shipped features, improvements and fixes from `next` into
+  the numbered entry, retaining every detail under its topic, and regenerate the history HTML.
+  Pending items stay under `next`.
 
 ## [~] P-078 — Animate startup for the duration of actual bootstrap ⟨priority: medium — the owner, 2026-11-09⟩ — `openspec/changes/animate-startup-while-loading/`
 

@@ -565,13 +565,30 @@ count does not reset on its own.
   (`gh workflow run Desktop --ref dev`), or a push whose **head commit message contains
   `[installers]`** — nothing else. An ordinary push starts the Desktop workflow and skips all of
   it. The owner asks for installers in words ("build the installers").
-  - **Confirm customer delivery before starting an installer build.** Ask whether the preceding
-    version was delivered to a customer if the owner has not already answered for this build.
-    If it was delivered, set a higher product version with
-    `node tools/release/src/release-version.mjs --set <version>` before triggering Desktop.
-    Internal test builds may reuse a version the owner confirms is still internal. Keep accepted
-    changes in `docs/release/release-history.json` under `next` until the customer version is
-    prepared, then move the shipped changes into its numbered entry and regenerate the HTML.
+  - **Confirm customer delivery before starting an installer build.** Use the delivery recorded
+    in the internal OpenSpec release task record and any newer confirmation from the owner. Ask
+    if delivery is still unknown. A delivered version and its installers are immutable. Record
+    the confirmation internally and use the delivered source snapshot as the baseline for future
+    changes. Keep public release descriptions focused on changes. An entry may carry a public
+    release date when one is known. Customer handover dates stay in the internal record.
+  - **Propose the next number by SemVer when the owner says the release is ready for delivery.**
+    Review all changes included since the last confirmed delivery and take their highest
+    compatibility impact. **Major** increments the first number and resets minor and patch for
+    a breaking change. **Minor** increments the second number and resets patch for
+    backward-compatible features or new capabilities in existing features. **Patch** increments
+    only the last number for a release of backward-compatible fixes. Review actual effects on
+    supported upgrades, saved projects, and integrations. Use commit labels as supporting
+    evidence and explain the recommendation to the owner before building the customer installers.
+  - **Track internal work using build IDs.** Record each accepted feature, visible improvement
+    and fix under `next` as it lands across internal builds. At delivery, check the whole
+    change range against the last delivered snapshot and include every shipped detail once.
+    Use localized topic headings with expandable lists for the details. If internal
+    installers require a numeric version before the customer release is decided, use an
+    explicitly internal, unreleased candidate above the last delivery. Always calculate the
+    customer version from the last confirmed delivery. Before building the final installers, set
+    the chosen number with
+    `node tools/release/src/release-version.mjs --set <version>`, move the included changes
+    from `next` to its numbered entry, and regenerate the HTML. Pending items stay under `next`.
   - 🔴 **An EMPTY commit carrying the marker builds NOTHING — measured, not assumed.** The
     workflow's `paths-ignore` judges the PUSH's whole diff, and a push that changes no file (or
     only docs) never starts the Desktop workflow at all, so the marker is never read: the empty
