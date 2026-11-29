@@ -35,7 +35,7 @@ is overwritten only by a later explicit valid user edit.
 
 Each app uses existing dark controls and popover mechanics. Designer keeps its
 session-only master switch. CG Control shares one persisted toggle between PVW
-and New live layout, with hidden as the default for older saved preferences.
+and New multi-plate layout, with hidden as the default for older saved preferences.
 Editing settings makes the guides visible. Both overlays use the same settings for
 visible frames, borders and colors. CG Control can additionally edit its named
 horizontal and vertical percentage guides.

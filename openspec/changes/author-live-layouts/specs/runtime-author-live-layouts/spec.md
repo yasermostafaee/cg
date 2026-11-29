@@ -6,10 +6,25 @@ CG Control SHALL author multiple frames and presets in the channel's template ca
 
 #### Scenario: Build and edit a panel layout
 
-- **WHEN** the operator opens New live layout
+- **WHEN** the operator opens New multi-plate layout
 - **THEN** it has no frames or presets, and either can be added first
 - **AND** they can add and remove frames and presets, attach a station input and title to each frame, and select each preset's membership and arrangement
 - **AND** each preset stores the selected variant of Auto layout and its spacing
+
+#### Scenario: Save a six-plate layout
+
+- **WHEN** the operator adds the fifth and sixth plates to a multi-plate layout
+- **THEN** a preset can include and arrange all six in its preview
+- **AND** the Add plate control is disabled at six plates
+- **AND** saving and reopening restores the same six plates, inputs and preset membership
+
+#### Scenario: Recognize the multi-plate layout actions
+
+- **WHEN** the operator uses New multi-plate layout, Edit multi-plate layout or
+  Duplicate multi-plate layout in Templates
+- **THEN** the editor opens with the matching action title in the interface language
+- **AND** a new draft has a localized initial name and opening a saved layout displays its
+  authored name
 
 #### Scenario: Style titles together and override a frame
 
@@ -214,7 +229,7 @@ grid slot.
 #### Scenario: Save, rehearse and play a linked overlay
 
 - **WHEN** the operator saves the layout and switches between presets using the base plate
-- **THEN** Edit live layout, PVW and Programme use the same placement and foreground order with two independent sources
+- **THEN** Edit multi-plate layout, PVW and Programme use the same placement and foreground order with two independent sources
 - **AND** when moving between looks, the mask, border, title and artwork move with their plate
   through the transition.
 - **AND** on Programme at 1080i50, each linked group's titles and masks follow the native mixer
@@ -223,7 +238,7 @@ grid slot.
 #### Scenario: Focus a preset containing a linked overlay
 
 - **WHEN** the operator focuses a base plate with one or more linked overlays
-- **THEN** New/Edit live layout, PVW and Programme expand the base with its overlays above it
+- **THEN** New/Edit multi-plate layout, PVW and Programme expand the base with its overlays above it
 - **AND** each overlay preserves its relative rectangle, mask, artwork and independent source
 - **AND** switching to another base updates the whole focused group
 - **AND** Focus is offered only for independent plates

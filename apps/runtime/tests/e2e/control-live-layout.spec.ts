@@ -175,10 +175,13 @@ test('live layout settings tabs keep preset diagrams, count-based arrangements a
     await expect(
       page
         .getByRole('region', { name: 'Layers' })
-        .getByRole('button', { name: 'New live layout', exact: true }),
+        .getByRole('button', { name: 'New multi-plate layout', exact: true }),
     ).toHaveCount(0);
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
+    await expect(editor.getByRole('textbox', { name: 'Layout name', exact: true })).toHaveValue(
+      'New multi-plate layout',
+    );
     const tabs = editor.getByRole('tablist', { name: 'Layout settings', exact: true });
     await expect(tabs.getByRole('tab')).toHaveText(['Plate', 'Preset', 'Layout']);
     await expect(tabs.getByRole('tab', { name: 'Plate', exact: true })).toHaveAttribute(
@@ -371,7 +374,73 @@ test('live layout settings tabs keep preset diagrams, count-based arrangements a
       await removePlate.click();
       await expect(editor.getByRole('button', { name: /^Edit plate / })).toHaveCount(count);
     }
-    await expect(editor.getByRole('button', { name: 'Save layout', exact: true })).toBeDisabled();
+    const save = editor.getByRole('button', { name: 'Save layout', exact: true });
+    await expect(save).toBeDisabled();
+
+    await addPlate.click();
+    await addNamedPreset('Six plates');
+    for (const count of [2, 3, 4, 5, 6]) {
+      await expect(addPlate).toBeEnabled();
+      await addPlate.click();
+      await expect(editor.getByRole('button', { name: /^Edit plate / })).toHaveCount(count);
+    }
+    await expect(addPlate).toBeDisabled();
+    await expect(editor.getByRole('button', { name: 'Edit plate 7', exact: true })).toHaveCount(0);
+    await expect(cards.first().locator('[data-layout-thumbnail-plate]')).toHaveCount(6);
+    const sixGrid = choices.getByRole('button', { name: 'Grid', exact: true });
+    await sixGrid.click();
+    await expect(sixGrid).toHaveAttribute('aria-pressed', 'true');
+    await expect(sixGrid.locator('[data-layout-thumbnail-plate]')).toHaveCount(6);
+    await arrange.getByRole('checkbox', { name: 'Fill available area' }).check();
+    await setNumber(gap, '0');
+    await setNumber(verticalGap, '0');
+    const zeroPresetMargins = presetMargins.getByRole('button', { name: 'Zero preset margins' });
+    if (await zeroPresetMargins.isEnabled()) await zeroPresetMargins.click();
+    for (const [index, number] of [1, 2, 3, 4, 5, 6].entries()) {
+      const [x, y, width, height] = (await inlineRect(number)).map(Number.parseFloat);
+      expect(x).toBeCloseTo(((index % 3) * 100) / 3);
+      expect(y).toBeCloseTo(Math.floor(index / 3) * 50);
+      expect(width).toBeCloseTo(100 / 3);
+      expect(height).toBeCloseTo(50);
+    }
+
+    const layoutName = 'Six-plate studio grid';
+    await editor.getByRole('textbox', { name: 'Layout name', exact: true }).fill(layoutName);
+    await save.click();
+    await expect(editor).toBeHidden();
+    const stored = bridge.runtime.templateList(1).find(({ name }) => name === layoutName);
+    const authored = stored?.controlLiveLayout;
+    expect(authored?.frames).toHaveLength(6);
+    expect(authored?.presets).toMatchObject([
+      {
+        name: 'Six plates',
+        arrangement: 'grid-top',
+        frameIds: authored?.frames.map(({ id }) => id),
+      },
+    ]);
+    expect(
+      Object.keys(
+        stored?.liveSources?.looks?.find(({ id }) => id === authored?.defaultPresetId)?.rects ?? {},
+      ),
+    ).toHaveLength(6);
+
+    const library = page.getByRole('dialog', { name: 'Templates · CH 1', exact: true });
+    await expect(library.locator('.cg-tpl-pick__name')).toHaveText(layoutName);
+    await library.getByRole('button', { name: 'Edit multi-plate layout', exact: true }).click();
+    const reopened = page.getByRole('dialog', { name: 'Edit multi-plate layout', exact: true });
+    await expect(reopened.getByRole('button', { name: /^Edit plate / })).toHaveCount(6);
+    await expect(reopened.getByRole('button', { name: 'Add plate', exact: true })).toBeDisabled();
+    await expect(reopened.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const visibleShots = reopened.locator('[data-layout-preview-shot][aria-hidden="false"]');
+    await expect(visibleShots).toHaveCount(6);
+    await reopened.getByRole('button', { name: 'Focus plate 6', exact: true }).click();
+    await expect(visibleShots).toHaveCount(1);
+    await expect(visibleShots).toHaveAttribute('data-frame-number', '6');
+    await reopened.getByRole('button', { name: 'Return to Six plates', exact: true }).click();
+    await expect(visibleShots).toHaveCount(6);
   } finally {
     await bridge?.close();
     await engine.stop();
@@ -405,7 +474,7 @@ test('a masked overlay follows its base through corner Focus, preset switches an
     }, bridge.url);
     await page.goto('/');
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
 
     const editPlate = (dialog: Locator, number: number) =>
       dialog.getByRole('button', { name: `Edit plate ${number}`, exact: true }).click();
@@ -613,8 +682,8 @@ test('a masked overlay follows its base through corner Focus, preset switches an
       await page.getByRole('button', { name: 'Open templates', exact: true }).click();
     }
     await library.getByRole('button', { name: 'Select Linked inset', exact: true }).click();
-    await library.getByRole('button', { name: 'Edit layout', exact: true }).click();
-    const restored = page.getByRole('dialog', { name: 'Edit live layout', exact: true });
+    await library.getByRole('button', { name: 'Edit multi-plate layout', exact: true }).click();
+    const restored = page.getByRole('dialog', { name: 'Edit multi-plate layout', exact: true });
     await choosePreset(restored, 'Manual');
     await editPlate(restored, 2);
     await expect(overlayOn(restored).locator('option:checked')).toHaveText('Plate 1');
@@ -770,7 +839,7 @@ test('per-plate fallback previews survive save and reopen with an independent on
     await page.addInitScript(`window.__CG_BRIDGE_URL__ = ${JSON.stringify(bridge.url)};`);
     await page.goto('/');
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout' });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout' });
     const background = (dialog: Locator) =>
       dialog.getByRole('region', { name: 'Fallback background' });
     const onAir = (dialog: Locator) =>
@@ -956,8 +1025,8 @@ test('per-plate fallback previews survive save and reopen with an independent on
     const still = detail.frameLocator('iframe[title="Template thumbnail"]');
     const storedPoster = still.locator('[data-cg-live-fallback] img').filter({ visible: true });
     await expect(storedPoster).toHaveJSProperty('naturalWidth', 225);
-    await library.getByRole('button', { name: 'Edit layout', exact: true }).click();
-    const restored = page.getByRole('dialog', { name: 'Edit live layout' });
+    await library.getByRole('button', { name: 'Edit multi-plate layout', exact: true }).click();
+    const restored = page.getByRole('dialog', { name: 'Edit multi-plate layout' });
     await editPlate(restored, 1);
     await expect(onAir(restored)).not.toBeChecked();
     await expect(fallback(restored, 1)).toHaveCSS('background-color', 'rgb(49, 106, 114)');
@@ -1041,7 +1110,7 @@ test('per-plate fallback previews survive save and reopen with an independent on
 
       await page.getByRole('button', { name: 'Open templates', exact: true }).click();
       await library.getByRole('button', { name: 'Select Embedded preview', exact: true }).click();
-      await library.getByRole('button', { name: 'Edit layout', exact: true }).click();
+      await library.getByRole('button', { name: 'Edit multi-plate layout', exact: true }).click();
       await restored.getByRole('button', { name: 'Edit plate 1', exact: true }).click();
       await layoutTitle(restored).fill('Updated studio title');
       await restored.getByRole('button', { name: 'Edit plate 2', exact: true }).click();
@@ -1160,7 +1229,7 @@ test('layout presets show decoded NDI and Bridge snapshots and keep PVW sound co
       });
     });
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
     await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
     const addPreset = editor.getByRole('button', { name: 'Add preset', exact: true });
@@ -1351,7 +1420,7 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
         Promise.resolve(stalled() ? pictureFrames(sourceIds, true) : { frames: [] });
     });
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout' });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout' });
     const stage = editor.locator('[data-layout-preview]');
     const saveLayout = editor.getByRole('button', { name: 'Save layout', exact: true });
     const startPreset = editor.getByRole('button', { name: 'Start with this preset', exact: true });
@@ -2326,14 +2395,14 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
       library.getByRole('button', { name: 'Select Designer graphics', exact: true }),
     ).toBeVisible();
     await library.getByRole('button', { name: 'Select Studio panel', exact: true }).click();
-    await library.getByRole('button', { name: 'Edit layout' }).click();
-    const lockedEdit = page.getByRole('dialog', { name: 'Edit live layout' });
+    await library.getByRole('button', { name: 'Edit multi-plate layout' }).click();
+    const lockedEdit = page.getByRole('dialog', { name: 'Edit multi-plate layout' });
     await lockedEdit.getByRole('textbox', { name: 'Layout name' }).fill('Unsaved change');
     await lockedEdit.getByRole('button', { name: 'Save layout' }).click();
     await expect(lockedEdit.getByText(/Duplicate .+ while it is on air/i)).toBeVisible();
     await lockedEdit.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await library.getByRole('button', { name: 'Duplicate layout' }).click();
-    const copy = page.getByRole('dialog', { name: 'Duplicate live layout' });
+    await library.getByRole('button', { name: 'Duplicate multi-plate layout' }).click();
+    const copy = page.getByRole('dialog', { name: 'Duplicate multi-plate layout' });
     await expect(copy.getByRole('textbox', { name: 'Layout name' })).toHaveValue(
       'Studio panel copy',
     );
@@ -2526,7 +2595,7 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
     await expect(again).toBeVisible();
     expect(runtime.templateGet(nextTemplate.templateId, 1)?.controlLiveLayout).toEqual(nextLayout);
     await again.click();
-    await library.getByRole('button', { name: 'Edit layout', exact: true }).click();
+    await library.getByRole('button', { name: 'Edit multi-plate layout', exact: true }).click();
     await showLayoutSettings(lockedEdit, 'Layout');
     await expect(noBackground(lockedEdit)).toHaveAttribute('aria-pressed', 'true');
     await expect(lockedEdit.locator('[data-layout-preview]')).toHaveAttribute(

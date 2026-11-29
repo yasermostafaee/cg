@@ -4,7 +4,7 @@ import { LayerProfileSchema } from '@cg/shared-ipc';
 import { expect, test } from '@playwright/test';
 import { closeLiveLayoutCatalogue, openNewLiveLayout } from './fixtures/live-layout-editor.js';
 
-test('PVW and New live layout share visibility and edits, and Profiles restores their display preferences', async ({
+test('PVW and New multi-plate layout share visibility and edits, and Profiles restores their display preferences', async ({
   page,
 }) => {
   const bridge = await createBridge({
@@ -27,7 +27,7 @@ test('PVW and New live layout share visibility and edits, and Profiles restores 
     const pvw = page.getByRole('region', { name: 'PREVIEW (PVW)' });
     const pvwToggle = pvw.getByRole('button', { name: 'Safe areas in Preview', exact: true });
     await expect(pvwToggle).toHaveAttribute('aria-pressed', 'false');
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     const openEditor = async () => {
       await openNewLiveLayout(page);
       await expect(editor).toBeVisible();
@@ -283,7 +283,7 @@ test('a full frame list remains keyboard-accessible and shared defaults require 
     await close.click();
     const pvwToggle = pvw.getByRole('button', { name: 'Safe areas in Preview', exact: true });
     await pvwToggle.click();
-    const layout = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const layout = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     await openNewLiveLayout(page);
     await open(layout);
     await expect(panel.getByRole('radio')).toHaveCount(25);

@@ -469,7 +469,7 @@ export function useTemplatePicker(
   const layoutEditor = useControlLiveLayoutEditor(
     (templateId, target) => {
       if (request?.channel !== target) {
-        reportCommandSuccess('Live layout saved');
+        reportCommandSuccess('Multi-plate layout saved');
         return;
       }
       void window.cg.templates
@@ -480,7 +480,7 @@ export function useTemplatePicker(
           );
           setSelected(templates.find((template) => template.templateId === templateId) ?? null);
         })
-        .catch(() => reportCommandSuccess('Live layout saved'));
+        .catch(() => reportCommandSuccess('Multi-plate layout saved'));
     },
     (text) => {
       if (request !== null) setMessage({ role: 'refusal', text });
@@ -1630,7 +1630,7 @@ export function useTemplatePicker(
                     disabled={layoutEditor.busy}
                     onClick={() => void layoutEditor.open(channel)}
                   >
-                    <Icon icon={Plus} size={14} /> {t('New live layout')}
+                    <Icon icon={Plus} size={14} /> {t('New multi-plate layout')}
                   </Button>
                 )}
                 {sharedFolderAvailable && (
@@ -1844,14 +1844,14 @@ export function useTemplatePicker(
                                 disabled={layoutEditor.busy}
                                 onClick={() => void layoutEditor.open(channel, selected)}
                               >
-                                <Icon icon={Pencil} size={14} /> {t('Edit layout')}
+                                <Icon icon={Pencil} size={14} /> {t('Edit multi-plate layout')}
                               </Button>
                               <Button
                                 variant="neutral"
                                 disabled={layoutEditor.busy}
                                 onClick={() => void layoutEditor.open(channel, selected, true)}
                               >
-                                <Icon icon={Copy} size={14} /> {t('Duplicate layout')}
+                                <Icon icon={Copy} size={14} /> {t('Duplicate multi-plate layout')}
                               </Button>
                               <Button
                                 variant="neutral"

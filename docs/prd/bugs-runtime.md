@@ -14195,9 +14195,9 @@ help in CG Control, with its purpose stated in Designer.
 
 **Expected.** The current picture stays visible through hover, press and focus. The pointer and keyboard still select the source. Hover keeps the existing receiver open.
 
-## [~] B-448 — Show assigned source pictures in New live layout presets ⟨priority: high — owner, 2026-11-23⟩ — `openspec/changes/author-live-layouts/`
+## [~] B-448 — Show assigned source pictures in New multi-plate layout presets ⟨priority: high — owner, 2026-11-23⟩ — `openspec/changes/author-live-layouts/`
 
-**Reproduction.** Assign a discovered NDI input to a plate in New live layout. The assigned frame can show a placeholder even while the workstation's direct NDI receiver is available.
+**Reproduction.** Assign a discovered NDI input to a plate in New multi-plate layout. The assigned frame can show a placeholder even while the workstation's direct NDI receiver is available.
 
 **Expected.** The selected preset previews its visible assigned inputs with their own framing. Direct NDI and routed picture providers use the same availability and fallback rules as PVW. Switching presets displays the inputs assigned to the visible frames and leaves programme output untouched.
 
@@ -14290,7 +14290,7 @@ reserves room for the magnifier, with the toolbar wrapping on narrow windows.
 
 **Repro.** A video plays in the Media picker, but a layout using that video as an authored
 plate source is refused on Play or preset switch. PVW shows an unassigned placeholder and
-New/Edit live layout can show a blank frame before Play.
+New/Edit multi-plate layout can show a blank frame before Play.
 
 **Expected.** A newly saved or existing layout resolves the exact stored media ID using the
 station library. Preview displays a poster and offers local manual playback. Programme can
@@ -14330,7 +14330,7 @@ or Return. In plate settings, Overlay on follows Focus label.
 
 ## [~] B-461 — Show a continuous UDP picture inside PVW and the live layout editor ⟨priority: high — owner, 2026-11-28⟩ — `openspec/changes/preview-live-input-check/`
 
-**Repro.** Assign a UDP input to a plate. The picture in PVW and Edit live layout advances
+**Repro.** Assign a UDP input to a plate. The picture in PVW and Edit multi-plate layout advances
 in steps. Selecting that same input in Choose a source opens continuous video and audio.
 
 **Expected.** The operator can activate continuous video for a routed plate in PVW or the
@@ -14361,7 +14361,7 @@ Programme audio indicators do not appear on the media plate as preview status.
 ## [~] B-464 — Keep a masked overlay visible when focusing its base ⟨priority: high — owner, 2026-11-28⟩ — `openspec/changes/author-live-layouts/`
 
 **Repro.** In build `da278dce`, focus a plate with a linked masked overlay. The overlay and
-its mask disappear as the base expands. In New live layout, an overlapping plate can also
+its mask disappear as the base expands. In New multi-plate layout, an overlapping plate can also
 intercept clicks on the Focus control at the base's corner.
 
 **Expected.** The editor, PVW and Programme expand the base with its linked overlays. Each

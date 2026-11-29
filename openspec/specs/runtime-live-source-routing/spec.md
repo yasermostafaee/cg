@@ -285,7 +285,7 @@ the binding-change check, the own-layer test, the published catalogue, the boot 
 
 ### Requirement: A CG Control live layout SHALL save a crop and border choices with each preset
 
-In New live layout, an unmasked plate using Crop edges SHALL use its authored crop override, then
+In New multi-plate layout, an unmasked plate using Crop edges SHALL use its authored crop override, then
 its preset's crop default, then a centered crop. Editing a crop SHALL preserve the plate aspect
 ratio. Preset view and Focus SHALL each use their authored border visibility for the plate. Export
 and import SHALL preserve those settings. The operator's Crop input permission SHALL govern crop

@@ -16,6 +16,6 @@ Neither changes the preview cue. The Inspector's selected tab and PVW use the sa
 An on-air status also outranks a stale legacy-rehearsal flag, so a live action cannot be
 mislabelled as selecting the first preset.
 
-Tests cover both Designer and New live layout controls, pending acknowledgements, re-presses,
+Tests cover both Designer and New multi-plate layout controls, pending acknowledgements, re-presses,
 Focus, refused updates, stop/play and rehearsal removal/re-entry. An existing browser setup now
 waits for the native common seat as well as the page's on-air marker before inspecting it.

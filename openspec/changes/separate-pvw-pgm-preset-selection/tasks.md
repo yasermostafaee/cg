@@ -4,7 +4,7 @@
 - [x] Share Inspector selection on/off air and seed PVW before programme changes.
 - [x] Preserve cues across rehearsal toggles; prune through confirmed row lifecycle only.
 - [x] Keep row preset buttons enabled off air and identify first/live PGM targets.
-- [x] Cover Designer/New live layout parity and row Focus in DOM regressions.
+- [x] Cover Designer/New multi-plate layout parity and row Focus in DOM regressions.
 - [x] Verify actual Bridge interleaving and stop/play/rehearsal transitions in Edge.
 - [x] Update existing browser source-name/look regressions to choose PVW in the Inspector.
 

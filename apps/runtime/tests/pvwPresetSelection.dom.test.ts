@@ -78,7 +78,7 @@ afterEach(async () => {
 });
 
 it.each([false, true])(
-  'off-air row chooses the first PGM preset and preserves PVW (New live layout=%s)',
+  'off-air row chooses the first PGM preset and preserves PVW (New multi-plate layout=%s)',
   async (control) => {
     row = await renderLayerRow({
       item: itemWith('loaded', { activeLookId: 'solo' }),
@@ -109,7 +109,7 @@ it.each([false, true])(
 );
 
 it.each([false, true])(
-  'on-air row re-press never overwrites the Inspector PVW cue (New live layout=%s)',
+  'on-air row re-press never overwrites the Inspector PVW cue (New multi-plate layout=%s)',
   async (control) => {
     setPreviewLookPin('item-1', 'solo');
     row = await renderLayerRow({

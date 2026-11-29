@@ -34,13 +34,17 @@ import './live-layout-arrangement.css';
 const choices: readonly {
   value: ControlLiveLayoutArrangement;
   name: string;
-  counts: readonly number[];
+  available: (count: number) => boolean;
 }[] = [
-  { value: 'side-by-side', name: 'Side by side', counts: [2, 3, 4] },
-  { value: 'top-and-bottom', name: 'Top and bottom', counts: [2] },
-  { value: 'grid-top', name: 'Grid · fuller top', counts: [3, 4] },
-  { value: 'grid-bottom', name: 'Grid · fuller bottom', counts: [3] },
-  { value: 'host-and-guests', name: 'Host + guests', counts: [3, 4] },
+  { value: 'side-by-side', name: 'Side by side', available: (count) => count >= 2 },
+  { value: 'top-and-bottom', name: 'Top and bottom', available: (count) => count === 2 },
+  { value: 'grid-top', name: 'Grid · fuller top', available: (count) => count >= 3 },
+  {
+    value: 'grid-bottom',
+    name: 'Grid · fuller bottom',
+    available: (count) => count >= 3 && count % 2 !== 0,
+  },
+  { value: 'host-and-guests', name: 'Host + guests', available: (count) => count >= 3 },
 ];
 
 const EDGES = [
@@ -131,6 +135,7 @@ export function LiveLayoutEditorArrange({
   const [resetCount, setResetCount] = useState(0);
   const count = preset.frameIds.length;
   if (count === 0) return null;
+  const evenGridLabel = count === 4 ? 'Grid · 2 × 2' : 'Grid';
   const { width, height } = layout.resolution;
   const custom = preset.arrangement === 'custom';
   const defaults = {
@@ -239,7 +244,7 @@ export function LiveLayoutEditorArrange({
       >
         {(count === 1
           ? [{ value: 'side-by-side' as const, name: 'Single plate' }]
-          : choices.filter(({ counts }) => counts.includes(count))
+          : choices.filter(({ available }) => available(count))
         ).map(({ value, name }) => (
           <Button
             key={value}
@@ -259,7 +264,9 @@ export function LiveLayoutEditorArrange({
               }}
               className="cg-live-layout-arrangement-glyph"
             />
-            <span>{localizeUi(value === 'grid-top' && count === 4 ? 'Grid · 2 × 2' : name)}</span>
+            <span>
+              {localizeUi(value === 'grid-top' && count % 2 === 0 ? evenGridLabel : name)}
+            </span>
           </Button>
         ))}
         <Button active={custom} aria-pressed={custom} onClick={onCustom}>

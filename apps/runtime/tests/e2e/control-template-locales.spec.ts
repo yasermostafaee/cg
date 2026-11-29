@@ -18,7 +18,10 @@ const locales = [
     newest: /^جدیدترین ابتدا/,
     atRoot: 'در ریشهٔ فایل‌های مشترک',
     importPackage: 'وارد کردن بسته',
-    create: 'چیدمان زندهٔ جدید',
+    create: 'چیدمان چندقابهٔ جدید',
+    edit: 'ویرایش چیدمان چندقابه',
+    duplicate: 'ساخت رونوشت چیدمان چندقابه',
+    layoutEditor: 'ویرایشگر چیدمان چندقابه',
     plate: 'قاب',
     preset: 'پریست',
     layout: 'چیدمان',
@@ -50,7 +53,10 @@ const locales = [
     newest: /^الأحدث أولًا/,
     atRoot: 'في جذر الملفات المشتركة',
     importPackage: 'استيراد الحزمة',
-    create: 'ترتيب حي جديد',
+    create: 'تخطيط جديد متعدد الإطارات',
+    edit: 'تعديل التخطيط متعدد الإطارات',
+    duplicate: 'نسخ التخطيط متعدد الإطارات',
+    layoutEditor: 'محرر التخطيط متعدد الإطارات',
     plate: 'لوحة',
     preset: 'إعداد مسبق',
     layout: 'الترتيب',
@@ -72,7 +78,7 @@ const locales = [
 ] as const;
 
 for (const strings of locales) {
-  test(`localizes Templates, Shared folder and every live layout tab in ${strings.locale}`, async ({
+  test(`localizes Templates, Shared folder and the multi-plate layout editor in ${strings.locale}`, async ({
     page,
   }, testInfo) => {
     const shared = testInfo.outputPath('shared');
@@ -202,6 +208,9 @@ for (const strings of locales) {
 
         await catalogue.getByRole('button', { name: strings.create, exact: true }).click();
         const editor = page.getByRole('dialog', { name: strings.create, exact: true });
+        await expect(
+          editor.getByRole('group', { name: strings.layoutEditor, exact: true }),
+        ).toBeVisible();
         await expect(editor.getByText(strings.noPlate, { exact: true })).toBeVisible();
         await expect(editor.getByRole('tab')).toHaveText([
           strings.plate,
@@ -261,6 +270,14 @@ for (const strings of locales) {
         await editor.getByRole('button', { name: strings.save, exact: true }).click();
         await expect(editor).toBeHidden();
         await expect(catalogue.locator('.cg-tpl-pick__name')).toHaveText('Studio میز 02');
+        await expect(
+          catalogue.getByRole('button', { name: strings.duplicate, exact: true }),
+        ).toBeEnabled();
+        await catalogue.getByRole('button', { name: strings.edit, exact: true }).click();
+        const editing = page.getByRole('dialog', { name: strings.edit, exact: true });
+        await expect(
+          editing.getByRole('textbox', { name: strings.layoutName, exact: true }),
+        ).toHaveValue('Studio میز 02');
       } finally {
         await bridge.close();
       }

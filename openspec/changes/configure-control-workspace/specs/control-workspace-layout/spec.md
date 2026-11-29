@@ -19,7 +19,7 @@ The console SHALL expose independent monitor order, Layers vertical position, an
 
 #### Scenario: Find creation in Templates
 
-- **WHEN** the operator looks for New live layout
+- **WHEN** the operator looks for New multi-plate layout
 - **THEN** the creation action is available through Templates and omitted from the Layers toolbar
 
 #### Scenario: Reset the layout from General

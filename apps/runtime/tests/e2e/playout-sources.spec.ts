@@ -843,7 +843,7 @@ test.describe('live layout plate source badges', () => {
     });
 
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     const add = editor.getByRole('button', { name: 'Add plate', exact: true });
     const field = editor.getByRole('combobox', { name: 'Plate input', exact: true });
     await add.click();

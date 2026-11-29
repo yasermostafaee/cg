@@ -449,7 +449,7 @@ test('C-023 · inspect input picture from source controls without changing a bin
     ).toEqual([]);
     await expect(pgm).toHaveAttribute('src', pgmUrl ?? '');
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
     await editor.getByRole('combobox', { name: 'Plate input' }).click();
     await options.locator('[data-picker-input="in-li-multicast"]').click();

@@ -112,9 +112,9 @@ interface LiveLayoutEditorProps {
 }
 
 const titles: Record<LiveLayoutEditorProps['mode'], string> = {
-  create: 'New live layout',
-  edit: 'Edit live layout',
-  duplicate: 'Duplicate live layout',
+  create: 'New multi-plate layout',
+  edit: 'Edit multi-plate layout',
+  duplicate: 'Duplicate multi-plate layout',
 };
 
 const settingsTabs = [
@@ -167,7 +167,7 @@ function arrangementForCount(
   )
     return 'side-by-side';
   if (count > 2 && arrangement === 'top-and-bottom') return 'grid-top';
-  if (count === 4 && arrangement === 'grid-bottom') return 'grid-top';
+  if (count > 2 && count % 2 === 0 && arrangement === 'grid-bottom') return 'grid-top';
   return arrangement;
 }
 
@@ -1105,7 +1105,7 @@ export function LiveLayoutEditor({
       <fieldset
         className="cg-form cg-live-layout-editor"
         disabled={busy}
-        aria-label={localizeUi('Live layout editor')}
+        aria-label={localizeUi('Multi-plate layout editor')}
       >
         <aside className="cg-live-layout-presets" aria-label={localizeUi('Layout presets')}>
           <div className="cg-live-layout-panel-head">

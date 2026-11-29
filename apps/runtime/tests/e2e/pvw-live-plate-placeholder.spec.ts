@@ -232,7 +232,7 @@ async function enableLiveLayoutAuthoring(page: Page): Promise<void> {
   await page.reload();
 }
 
-test('New live layout separates NDI pictures from explicit plate video playback', async ({
+test('New multi-plate layout separates NDI pictures from explicit plate video playback', async ({
   app,
 }) => {
   const { page } = app;
@@ -268,7 +268,7 @@ test('New live layout separates NDI pictures from explicit plate video playback'
     };
   });
   await openNewLiveLayout(page);
-  const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+  const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
   await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
   await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
   await editor.getByRole('button', { name: 'Add preset', exact: true }).click();
@@ -399,7 +399,7 @@ test('linked media preview controls stay independently clickable over a fully ov
   await enableLiveLayoutAuthoring(page);
   const readProof = await installPlateMediaProof(page);
   await openNewLiveLayout(page);
-  const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+  const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
   for (const number of [1, 2, 3]) {
     await editor.getByRole('button', { name: 'Add plate', exact: true }).click();
     await expect(

@@ -124,7 +124,7 @@ export function createControlLiveLayout(
   const presetId = 'preset-' + uuid();
   return {
     id: uuid(),
-    name: 'New live layout',
+    name: 'New multi-plate layout',
     resolution,
     frameRate,
     frames,
@@ -1081,11 +1081,12 @@ export async function readControlLiveLayout(bytes: Uint8Array): Promise<{
   attachments: Map<string, ControlLiveLayoutFrameAttachmentSource>;
   fallbackFiles: Map<string, Blob>;
 }> {
-  if (!(await verify(bytes)).ok) throw new Error('The saved live layout could not be verified.');
+  if (!(await verify(bytes)).ok)
+    throw new Error('The saved multi-plate layout could not be verified.');
   const { scene, manifest, files } = await unpack(bytes);
   const layout = scene.controlLiveLayout;
   if (layout === undefined)
-    throw new Error('This template does not contain an editable live layout.');
+    throw new Error('This template does not contain an editable multi-plate layout.');
   const fonts = new Map<string, Blob>();
   const attachments = await readLayoutAttachments(layout, files);
   const fallbackFiles = new Map<string, Blob>();

@@ -204,7 +204,7 @@ export function SafeGuideSettings({
                 <strong id={`${id}-question`}>{localizeUi('Restore safe area defaults?')}</strong>
                 <p>
                   {localizeUi(
-                    'This resets frame ratios, borders and colors, and removes added frames and named guides from Preview and New live layout.',
+                    'This resets frame ratios, borders and colors, and removes added frames and named guides from Preview and the multi-plate layout editor.',
                   )}
                 </p>
                 <div className="cg-safe-guide-settings__actions">
@@ -412,7 +412,7 @@ export function SafeGuideSettings({
                     <p>{localizeUi('100% marks the full frame. 80% is an additional guide.')}</p>
                     <p>
                       {localizeUi(
-                        'Frame visibility, borders and colors are independent. Guides appear only in Preview and New live layout; they never enter programme output.',
+                        'Frame visibility, borders and colors are independent. Guides appear only in Preview and the multi-plate layout editor.',
                       )}
                     </p>
                   </details>

@@ -43,6 +43,35 @@ const preset: ControlLiveLayoutPreset = {
 };
 
 describe('authored live layout frame order', () => {
+  it('accepts six plates and refuses a seventh frame and preset member', () => {
+    const layout = (count: number): ControlLiveLayout => {
+      const frames = Array.from({ length: count }, (_, index) => ({
+        id: `plate-${index + 1}`,
+        title: '',
+      }));
+      return {
+        id: 'studio-layout',
+        name: 'Studio layout',
+        resolution,
+        frameRate: 25,
+        frames,
+        presets: [{ ...preset, arrangement: 'grid-top', frameIds: frames.map(({ id }) => id) }],
+        defaultPresetId: preset.id,
+        background: { kind: 'none' },
+        effects: CONTROL_LIVE_LAYOUT_DEFAULT_EFFECTS,
+      };
+    };
+    expect(ControlLiveLayoutSchema.safeParse(layout(6)).success).toBe(true);
+    const tooMany = ControlLiveLayoutSchema.safeParse(layout(7));
+    if (tooMany.success) throw new Error('The seventh frame was accepted');
+    expect(tooMany.error.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'too_big', path: ['frames'], maximum: 6 }),
+        expect.objectContaining({ code: 'too_big', path: ['presets', 0, 'frameIds'], maximum: 6 }),
+      ]),
+    );
+  });
+
   it.each([
     {
       reverse: false,

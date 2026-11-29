@@ -4,8 +4,10 @@ Panel programmes need quick layout authoring and focus changes in the same conso
 
 ## What Changes
 
-- Add a Live layout editor and duplicate action to the CG Control catalogue.
+- Add a multi-plate layout editor and duplicate action to the CG Control catalogue.
+- Use localized multi-plate action and dialog names for Create, Edit and Duplicate.
 - Start with an empty layout and author frames, preset membership, arrangements, title visibility and an optional background.
+- Allow up to six plates in a layout and in each of its presets.
 - Bind reusable VCG artwork to its frame across presets and Focus so it shares the frame transition.
 - Configure and rehearse motion and solo-to-solo effects once per layout from the Plate tab.
 - Name Focus controls and place each frame in the desired position of each preset.

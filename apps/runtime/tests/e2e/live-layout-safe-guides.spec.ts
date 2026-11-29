@@ -49,7 +49,7 @@ async function expectAligned(stage: Locator): Promise<void> {
   }).toPass({ timeout: 7_000 });
 }
 
-test('New live layout safe guides fit its active picture and share only view preferences with PVW', async ({
+test('New multi-plate layout safe guides fit its active picture and share only view preferences with PVW', async ({
   page,
 }, testInfo) => {
   test.setTimeout(60_000);
@@ -95,7 +95,7 @@ test('New live layout safe guides fit its active picture and share only view pre
     await page.goto('/');
     const layers = page.getByRole('region', { name: 'Layers' });
     await openNewLiveLayout(page);
-    const editor = page.getByRole('dialog', { name: 'New live layout', exact: true });
+    const editor = page.getByRole('dialog', { name: 'New multi-plate layout', exact: true });
     const layoutName = editor.getByRole('textbox', { name: 'Layout name', exact: true });
     const layoutField = await layoutName.evaluate((element) => {
       const style = getComputedStyle(element);

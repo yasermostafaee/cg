@@ -42,7 +42,7 @@ import {
   type Resolution,
 } from './primitives.js';
 
-export const CONTROL_LIVE_LAYOUT_MAX_FRAMES = 4;
+export const CONTROL_LIVE_LAYOUT_MAX_FRAMES = 6;
 export const CONTROL_LIVE_LAYOUT_FOCUS_ALIAS_MAX_LENGTH = 24;
 export const CONTROL_LIVE_LAYOUT_TITLE_FONTS = ['Vazirmatn', 'Tahoma', 'Arial', 'Exo 2'] as const;
 export const CONTROL_LIVE_LAYOUT_TITLE_SIZE_MIN_PERCENT = 1;

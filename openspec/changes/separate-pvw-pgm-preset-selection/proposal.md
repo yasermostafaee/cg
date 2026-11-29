@@ -3,7 +3,7 @@
 ## Why
 
 Designer row presets dropped an Inspector preview cue after the programme acknowledgement,
-while New live layout row presets did not. Preview also lost its cue when rehearsal stopped.
+while New multi-plate layout row presets did not. Preview also lost its cue when rehearsal stopped.
 The same operator actions therefore had different results after repeated picks and state changes.
 
 ## What Changes

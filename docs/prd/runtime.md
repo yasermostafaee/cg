@@ -5357,7 +5357,12 @@ Adopting an inherited checkpoint and activating the installed Bridge service rem
 **Why:** Operators need to prepare a programme and move between panel and individual guest shots during a show.
 **Acceptance:**
 
-- WHEN opening a new live layout THEN it starts with no frames or presets. The operator can add either first, choose each preset's members and grid arrangement, and bind a title and input to each frame.
+- WHEN opening New multi-plate layout THEN it starts with no frames or presets. The operator can add either first, choose each preset's members and grid arrangement, and bind a title and input to each frame.
+- WHEN authoring a multi-plate layout THEN the operator can add up to six plates and include all six
+  in a preset. The saved layout reopens with the same plates, inputs and arrangement.
+- WHEN creating, editing or duplicating a layout from Templates THEN the action and editor title
+  use the corresponding multi-plate label in English, Persian or Arabic. A new layout starts
+  with a localized name. Editing opens the saved name for that layout.
 - WHEN choosing a background or layout-wide effect THEN the operator can preview it and reuse it across that layout's presets.
 - WHEN choosing Background → None THEN the space around the frames remains transparent in previews and the exported package, including during Focus and Return.
 - WHEN focusing a frame or returning THEN PVW and PGM use the configured effect and Return restores the original preset, positions, titles and inputs.
@@ -5380,9 +5385,9 @@ Adopting an inherited checkpoint and activating the installed Bridge service rem
 - WHEN arranging a preset with at least two frames THEN its horizontal and vertical gaps are visible beside the arrangement tools.
 - WHEN one layout is on air THEN the operator can create and edit another one or duplicate the running layout for the next programme. Designer-authored layouts remain available through the existing workflow.
 
-## [~] R-121 — Edit masks and attach frame templates inside New live layout ⟨priority: medium — owner, 2026-11-15⟩
+## [~] R-121 — Edit masks and attach frame templates inside New multi-plate layout ⟨priority: medium — owner, 2026-11-15⟩
 
-**What:** Reuse Designer VCGs as graphics or masked live inputs bound to a frame across presets. Adjust their placement and the direct frame mask in the New live layout preview.
+**What:** Reuse Designer VCGs as graphics or masked live inputs bound to a frame across presets. Adjust their placement and the direct frame mask in the New multi-plate layout preview.
 **Why:** An operator can fit prepared artwork around a captured subtitle strip or a live shot while keeping the shared layout editable.
 **Acceptance:**
 
@@ -5404,7 +5409,7 @@ picture of each live input and Playlist output. Equal-width rails display every 
 the measurement. An input with no channel count yet shows two empty rails with a neutral outline.
 Station setup opens Live sources in Grid view and also offers List view. Both views display an
 input's specific video format as read-only metadata and omit the format label when Playout supplies
-Auto or no format. The New live layout preview offers an off-by-default VU toggle.
+Auto or no format. The New multi-plate layout preview offers an off-by-default VU toggle.
 When on, meters beside eligible frames use their full frame height. PGM meters stay with their respective
 engine pictures, including when all pictures and meters are visible.
 Source defaults, the picker, and Station setup identify the last server to supply the input list. A cached
@@ -5468,7 +5473,7 @@ Save and restore these settings and panel dimensions in local UI profiles.
 
 ## [~] R-125 — Control local video preview per plate ⟨priority: medium — owner, 2026-11-23⟩ — `openspec/changes/author-live-layouts/`
 
-**What:** Give video plates in New live layout local Play/Pause and both PVW and New live layout a reset control after playback starts.
+**What:** Give video plates in New multi-plate layout local Play/Pause and both PVW and New multi-plate layout a reset control after playback starts.
 
 **Acceptance:**
 
@@ -5476,7 +5481,7 @@ Save and restore these settings and panel dimensions in local UI profiles.
 - WHEN Reset is pressed after playback then only that video's local preview returns to the start and pauses.
 - WHEN a preset contains both an NDI input and a video THEN each plate displays only its assigned source. Video preview transport appears only on the video plate.
 - WHEN the operator opens the Plate tab THEN the Layout effects disclosure is available there and its choices apply across the layout.
-- WHEN the operator chooses a known library video in New/Edit live layout THEN its poster
+- WHEN the operator chooses a known library video in New/Edit multi-plate layout THEN its poster
   appears before local Play. A saved layout with an available library video displays it in PVW.
 - WHEN a library video is visible in PVW THEN its local media transport supplies the speaker status.
   The plate does not repeat the Programme mute state beside the local control.
@@ -5542,7 +5547,7 @@ and redock, with two displays when available.
 
 ## [~] R-130 — Carry a masked overlay with its base plate across presets ⟨priority: medium — owner, 2026-11-28⟩ — `openspec/changes/author-live-layouts/`
 
-**What:** In New/Edit live layout, link a live plate to another plate. Store its placement
+**What:** In New/Edit multi-plate layout, link a live plate to another plate. Store its placement
 relative to the base once, with the upper plate's existing independent source and shared mask.
 
 **Acceptance:**
@@ -5552,7 +5557,7 @@ relative to the base once, with the upper plate's existing independent source an
 - WHEN the base plate is omitted from a preset THEN its overlays are omitted automatically.
 - WHEN the layout is saved, reopened or rehearsed THEN the link, source, mask, placement and foreground order agree with Programme.
 - WHEN the operator invokes Focus THEN the selected base expands with its linked overlays and their masks. Only independent plates are offered as Focus destinations.
-- WHEN the operator presses the corner Focus control in New/Edit live layout THEN it opens Focus even where another shot overlaps that corner.
+- WHEN the operator presses the corner Focus control in New/Edit multi-plate layout THEN it opens Focus even where another shot overlaps that corner.
 - WHEN linked plates overlap and their media previews are available THEN each plate has independently usable preview transport controls.
 - WHEN CG Control rebuilds an older verified authoring package THEN it restores linked overlays in the derived Focus looks. A row on air continues with its current page until that page can be replaced safely.
 - WHEN the operator returns from Focus THEN the originating preset and its overlays are restored.

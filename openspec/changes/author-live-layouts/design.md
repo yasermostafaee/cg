@@ -6,6 +6,10 @@ and source retention as an imported template. A saved copy has a fresh template 
 Editing checks that the displayed version is still current and off air. A separate layout can
 be authored and saved while a row holds its existing output.
 
+The Templates catalogue and editor use matching multi-plate names for creation, editing and
+duplication. A new draft starts with its localized creation name. Opening a saved layout uses
+the name stored with its authoring data.
+
 ## Focus and Return
 
 Compile registered Focus destinations for each origin preset and independent plate. Keep the origin
@@ -26,6 +30,12 @@ Use the shared Auto layout calculations. Presets store their own arrangement, me
 ordering and spacing. Selecting a numbered position swaps the two frames in that preset's
 effective order, including while Reverse is enabled. Focus labels live on the shared frame and
 its stable identifier travels on Preview and Programme commands. Transition settings are shared by all presets in the saved layout.
+
+The editor and authoring schema share a six-plate limit for the layout and per-preset membership.
+Six independently assigned plates exercise the same arrangement and source-seating paths as smaller
+layouts. The configured live layer band determines the seats available on Programme.
+A saved layout with more than four plates requires CG Control and CG Bridge that accept the
+expanded authoring schema. Existing layouts load through the same schema and fields.
 
 The Plate tab contains the shared Layout effects disclosure. The editor's passive preview
 feeds live inputs and loads media posters. Each video player opens a moving preview for its

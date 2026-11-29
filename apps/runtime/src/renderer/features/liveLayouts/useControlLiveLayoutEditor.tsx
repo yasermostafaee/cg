@@ -63,7 +63,10 @@ export function useControlLiveLayoutEditor(
           undefined;
         next = {
           channel,
-          initial: { ...createControlLiveLayout(raster), name: localizeUi('New live layout') },
+          initial: {
+            ...createControlLiveLayout(raster),
+            name: localizeUi('New multi-plate layout'),
+          },
           mode: 'create',
         };
       } else {
@@ -95,7 +98,7 @@ export function useControlLiveLayoutEditor(
       if (generation.current === current) setRequest(next);
     } catch (error) {
       if (generation.current === current) {
-        onError(feedbackFailure(error, 'The live layout could not be opened.'));
+        onError(feedbackFailure(error, 'The multi-plate layout could not be opened.'));
       }
     } finally {
       if (generation.current === current) setBusy(false);
