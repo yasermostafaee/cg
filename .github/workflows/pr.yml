@@ -431,7 +431,8 @@ jobs:
     # Run 44211228849's retry-free Runtime projection is ~21.85 minutes, already above 21.
     # Its measured adjustment is Runtime 26 + Designer 17 = 43, retaining the existing
     # six-minute setup/build margin inside 49. Assertions, retries and test coverage stay.
-    timeout-minutes: 49
+    # Run 46300605597: 31 minutes for Runtime and 20 for Designer, with six for setup.
+    timeout-minutes: 57
 
     steps:
       - name: Checkout

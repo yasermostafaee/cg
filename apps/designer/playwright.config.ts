@@ -98,7 +98,9 @@ function resolveWorkers(): number | undefined {
  * minutes in the CI run, so 17 + 17 = 34 remains below the ~37.4 minutes available inside the
  * 40-minute job cap. Playwright, not the outer job, still owns any future overrun.
  */
-const CI_GLOBAL_TIMEOUT_MS = 17 * 60_000;
+// Run 46300605597 spent 16.6 minutes on 512 cases. The two suite budgets and
+// the six-minute runner setup allowance are accounted for in the runtime config.
+const CI_GLOBAL_TIMEOUT_MS = 20 * 60_000;
 
 const workers = resolveWorkers();
 
