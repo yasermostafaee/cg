@@ -140,7 +140,9 @@ export function Tooltip({
     }
 
     function resolve(target: Element | null): TipTarget | null {
-      if (target === null) return null;
+      // A frame title names an embedded document. Keep that name while the
+      // pointer or keyboard moves from the console into the document.
+      if (target === null || target instanceof view.HTMLIFrameElement) return null;
       const titled = target.closest('[title]');
       const nativeTitle = titled instanceof view.HTMLElement ? titled : undefined;
       const field = target.closest(VALUE_FIELD_SELECTOR);

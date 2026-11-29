@@ -108,23 +108,28 @@ test('broadcast safe guides toggle without changing the document and stay on the
   const frame = page.frameLocator('iframe[title="cgpreview"]');
   await expect(frame.locator('[data-safe-area-guides]')).toHaveCount(0);
   const compare = async (): Promise<void> => {
-    const [picture, outline] = await Promise.all([
-      frame.locator('.cg-stage').boundingBox(),
-      guides.boundingBox(),
-    ]);
-    expect(picture).not.toBeNull();
-    expect(outline).not.toBeNull();
-    for (const key of ['x', 'y', 'width', 'height'] as const)
-      expect(outline?.[key]).toBeCloseTo(picture?.[key] ?? -1000, 0);
+    // The picture scrolls natively. The pinned overlay follows the scroll event or ResizeObserver.
+    await expect(async () => {
+      const [picture, outline] = await Promise.all([
+        frame.locator('.cg-stage').boundingBox(),
+        guides.boundingBox(),
+      ]);
+      expect(picture).not.toBeNull();
+      expect(outline).not.toBeNull();
+      for (const key of ['x', 'y', 'width', 'height'] as const)
+        expect(outline?.[key]).toBeCloseTo(picture?.[key] ?? -1000, 0);
+    }).toPass({ timeout: 1000, intervals: [16, 32, 64] });
   };
   await compare();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   await compare();
   const viewport = page.getByTestId('canvas-viewport');
-  await viewport.evaluate((node) => {
-    node.scrollLeft += 47;
-    node.scrollTop += 31;
+  const pan = await viewport.evaluate((node) => {
+    const { scrollLeft, scrollTop } = node;
+    node.scrollBy(47, 31);
+    return { x: node.scrollLeft - scrollLeft, y: node.scrollTop - scrollTop };
   });
+  expect(pan).toEqual({ x: 47, y: 31 });
   await compare();
   await page.setViewportSize({ width: 1100, height: 760 });
   await compare();

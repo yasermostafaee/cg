@@ -19,6 +19,7 @@ export function UserGuideModal({ onClose }: { onClose: () => void }): JSX.Elemen
       <iframe
         src={`${import.meta.env.BASE_URL}user-guide/control/index.html?lang=${language}`}
         title={title}
+        aria-label={title}
         sandbox="allow-scripts allow-downloads"
         style={{ display: 'block', width: '100%', flex: 1, minHeight: 0, border: 0 }}
       />

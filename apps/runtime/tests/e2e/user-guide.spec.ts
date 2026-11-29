@@ -17,7 +17,8 @@ test('the bundled Control guide starts in the interface language and can be read
   const help = page.getByRole('button', { name: 'راهنمای کاربر', exact: true });
   await help.click();
   const dialog = page.getByRole('dialog', { name: 'راهنمای کاربر', exact: true });
-  const guide = dialog.frameLocator('iframe[title="راهنمای کاربر"]');
+  const frame = dialog.getByLabel('راهنمای کاربر', { exact: true });
+  const guide = frame.contentFrame();
   const html = guide.locator('html');
   await expect(html).toHaveAttribute('lang', 'fa');
   await expect(html).toHaveAttribute('dir', 'rtl');
@@ -27,6 +28,9 @@ test('the bundled Control guide starts in the interface language and can be read
     )
     .toBeGreaterThan(0);
   await expect(guide.getByRole('heading', { name: 'تمرین اول با یک قالب گرافیکی' })).toBeVisible();
+  // Chromium can report the boundary crossing to the embedding document.
+  await frame.dispatchEvent('pointerover', { pointerType: 'mouse' });
+  await expect(frame).toHaveAttribute('title', 'راهنمای کاربر');
   if (!(await guide.locator('#find').isVisible())) await guide.locator('#mobile-topics').click();
   await guide.getByLabel('جست‌وجو در راهنما').fill('فوکوس');
   await guide.locator('a[href="#fa-preset-focus"]').first().click();
