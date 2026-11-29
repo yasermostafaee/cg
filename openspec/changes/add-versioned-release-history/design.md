@@ -20,7 +20,8 @@ web host without a framework or server-side renderer. Hosted file locations are 
 - Internal work uses build IDs and the `next` draft. Keep each accepted feature, improvement
   and fix as it lands and review the whole interval at delivery. When the installer format needs a numeric
   version before a customer release is decided, use an unreleased internal candidate higher
-  than the last delivered version.
+  than the last delivered version. Record this number as `candidateVersion` on `next` so the
+  installer check can verify its notes while the public page omits the draft.
   The baseline for the customer version is always the last confirmed delivery.
 - Set the selected version using `node tools/release/src/release-version.mjs --set <version>`
   before building the customer installers. Move the included changes into their numbered entry

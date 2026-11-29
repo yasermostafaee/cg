@@ -36,7 +36,10 @@ import {
 } from '../src/renderer/features/liveLayouts/controlLiveLayoutCompiler.js';
 import { sharedFrameTitlesOf } from '../src/renderer/features/inspector/sharedFrameTitles.js';
 import { newItemFields } from '../src/renderer/features/library/newItemFields.js';
-import { produceTemplateDelivery } from '../src/renderer/features/library/templateDelivery.js';
+import {
+  assertTemplateRuntimeCompatibility,
+  produceTemplateDelivery,
+} from '../src/renderer/features/library/templateDelivery.js';
 import {
   promoteFrameAttachments,
   unpackControlLiveLayoutFrameAttachment,
@@ -71,6 +74,45 @@ function layoutFixture(): ControlLiveLayout {
 }
 
 describe('CG Control authored live layouts', () => {
+  it.each([
+    { count: 4, hideBorder: false, minimum: '1.2.8' },
+    { count: 5, hideBorder: false, minimum: '1.3.0' },
+    { count: 6, hideBorder: true, minimum: '1.3.0' },
+  ])('declares runtime $minimum for $count plates', async ({ count, hideBorder, minimum }) => {
+    const base = layoutFixture();
+    const frames = [
+      ...base.frames,
+      ...Array.from({ length: count - base.frames.length }, (_, index) => ({
+        id: 'frame-added-' + String(index),
+        title: 'Extra plate',
+      })),
+    ];
+    const layout: ControlLiveLayout = {
+      ...base,
+      frames,
+      presets: [
+        {
+          ...base.presets[0]!,
+          frameIds: frames.map(({ id }) => id),
+          ...(hideBorder && { hiddenBorders: [frames[count - 1]!.id] }),
+        },
+      ],
+      background: { kind: 'none' },
+    };
+    const bytes = await compileControlLiveLayout(layout);
+    const { manifest } = await unpack(bytes);
+    expect(manifest.compatibility.minRuntimeVersion).toBe(minimum);
+    if (count > 4) {
+      await expect(assertTemplateRuntimeCompatibility(bytes, '1.2.13')).rejects.toThrow(
+        /needs template runtime 1\.3\.0.*provides 1\.2\.13/,
+      );
+    } else {
+      await expect(assertTemplateRuntimeCompatibility(bytes, '1.2.13')).resolves.toBeUndefined();
+    }
+    const { template } = await produceTemplateDelivery(bytes);
+    expect(template.controlLiveLayout?.frames).toHaveLength(count);
+  });
+
   it('compiles an independently masked linked plate above its base without a grid seat', async () => {
     const baseline = layoutFixture();
     const baseId = 'frame-anchor';

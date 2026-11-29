@@ -17,6 +17,7 @@ CG Control SHALL author multiple frames and presets in the channel's template ca
 - **THEN** a preset can include and arrange all six in its preview
 - **AND** the Add plate control is disabled at six plates
 - **AND** saving and reopening restores the same six plates, inputs and preset membership
+- **AND** packages with five or six plates declare the runtime version that supports them
 
 #### Scenario: Recognize the multi-plate layout actions
 

@@ -4218,7 +4218,12 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
         channel,
       );
     },
+    Date.now,
+    (channel) => runtime.multiPlateAirState(channel),
   );
+  const stopPlaylistGainWatch = runtime.onMultiPlateOutputEnded((channel) => {
+    void playlistGain.layoutEnded(channel, currentAuthSession());
+  });
   const routes = buildRoutes(runtime, {
     issueTicket: (grant) => tickets.issue(grant),
     livePreview,
@@ -5023,6 +5028,7 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
       for (const client of wss.clients) client.terminate();
     },
     async close() {
+      stopPlaylistGainWatch();
       for (const client of wss.clients) client.terminate();
       await livePreview.dispose();
       await sourcePreviews.dispose();

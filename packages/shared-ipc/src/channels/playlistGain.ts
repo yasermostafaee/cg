@@ -10,6 +10,9 @@ const gainDb = z.number().finite().min(PLAYLIST_GAIN_MIN_DB).max(PLAYLIST_GAIN_M
 const editToken = z.string().uuid();
 const state = z.object({
   gainDb,
+  muted: z.boolean().optional(),
+  layoutOnAir: z.boolean().optional(),
+  restorePending: z.boolean().optional(),
   application: z.enum(['pending', 'ramping', 'applied']),
   usage: z.enum(['used', 'unused', 'unknown']),
   editToken,
@@ -20,6 +23,7 @@ const reason = z.enum([
   'backup-sign-in',
   'owner-changed',
   'invalid-request',
+  'layout-not-on-air',
   'conflict',
   'busy',
   'peer-owner',
@@ -41,11 +45,14 @@ export const PlaylistGainGetChannel = defineChannel(
 );
 export const PlaylistGainSetChannel = defineChannel(
   'playlistGain.set',
-  z.object({
-    channel,
-    editToken,
-    gainDb,
-    rampMs: z.number().int().min(0).max(PLAYLIST_GAIN_MAX_RAMP_MS).optional(),
-  }),
+  z
+    .object({
+      channel,
+      editToken,
+      gainDb: gainDb.optional(),
+      muted: z.boolean().optional(),
+      rampMs: z.number().int().min(0).max(PLAYLIST_GAIN_MAX_RAMP_MS).optional(),
+    })
+    .refine((request) => request.gainDb !== undefined || request.muted !== undefined),
   reply,
 );

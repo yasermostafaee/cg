@@ -116,6 +116,34 @@ describe('R-110 programme gain Playout client', () => {
     expect(calls.map((call) => call.method)).toEqual(['PUT', 'GET', 'GET']);
   });
 
+  it('writes hard mute independently and confirms the requested Boolean and any requested gain', async () => {
+    const pending = { ...state(5, -6, 'pending'), muted: true };
+    const unmuted = { ...state(6, -3, 'applied'), muted: false };
+    const { client, calls } = await fixture(
+      { status: 202, body: pending },
+      { status: 200, body: unmuted },
+    );
+    const muteOnly = { muted: true, expectedRevision: 4 };
+    const unmuteAndSetGain = { gainDb: -3, muted: false, expectedRevision: 5 };
+
+    expect(await client.set(muteOnly)).toEqual({ ok: true, status: 202, state: pending });
+    expect(await client.set(unmuteAndSetGain)).toEqual({ ok: true, status: 200, state: unmuted });
+    expect(calls.map(({ body }) => JSON.parse(body))).toEqual([muteOnly, unmuteAndSetGain]);
+  });
+
+  it('does not confirm mute when a newer revision omits or contradicts the requested state', async () => {
+    const older = state(5, 0, 'applied');
+    const { client, calls } = await fixture(
+      { status: 200, body: older },
+      { status: 200, body: { ...older, muted: false } },
+    );
+    const request = { muted: true, expectedRevision: 4 };
+    const refusal = { ok: false, status: 200, reason: 'uncertain', reconcile: true };
+    expect(await client.set(request)).toEqual(refusal);
+    expect(await client.set(request)).toEqual(refusal);
+    expect(calls.map(({ method }) => method)).toEqual(['PUT', 'PUT']);
+  });
+
   it('preserves conflict and peer ownership as distinct reread results without retrying', async () => {
     const { client, calls } = await fixture(
       { status: 409, body: { error: 'programmeGain.revisionConflict', currentRevision: 8 } },
@@ -193,6 +221,7 @@ describe('R-110 programme gain Playout client', () => {
     );
 
     for (const invalid of [
+      { expectedRevision: 4 },
       { ...edit, gainDb: 13 },
       { ...edit, gainDb: -60.1 },
       { ...edit, gainDb: NaN },

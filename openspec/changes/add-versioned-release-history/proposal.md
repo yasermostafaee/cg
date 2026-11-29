@@ -15,6 +15,7 @@ be omitted from the next handoff. Both apps need a durable, readable account of 
 - Keep the public history focused on release notes, with draft `next` entries and download sections omitted.
 - Record customer delivery internally as the baseline for SemVer decisions on subsequent releases.
   Show public release dates only when recorded as such.
+- Allow an explicitly numbered internal candidate to use the draft's recorded notes for packaging.
 - Record all changes shipped across the intervening builds in independently expandable topics.
 - Refuse an installer build until its version has a release-history entry.
 - Publish the generated page as a separate workflow artifact without changing the five-file release contract.

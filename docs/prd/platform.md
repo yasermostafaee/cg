@@ -4350,7 +4350,8 @@ per-version surface that can receive hosted files later.
   Breaking changes increment major and reset both lower numbers. Backward-compatible features
   increment minor and reset patch. A release of backward-compatible fixes increments patch only.
 - WHEN work is still internal THEN identify iterations by build ID. Use a temporary, unreleased
-  internal number only if the installer format requires one.
+  internal number only if the installer format requires one. The numbered candidate is recorded
+  on the draft and can be built without appearing in public history.
 - WHEN the final number is chosen THEN set the shared product version before building the
   customer installers. Reconcile the included changes from every internal build against the
   final source snapshot. Move all shipped features, improvements and fixes from `next` into

@@ -7,9 +7,10 @@ import {
   type PlaylistGainReply,
   type PlaylistGainState,
 } from '@cg/shared-ipc';
-import { SlidersHorizontal } from 'lucide-react';
+import { ListMusic, SlidersHorizontal } from 'lucide-react';
 import { useConnections } from '../../hooks/useConnections.js';
 import { Button } from '../../ui/Button.js';
+import { Checkbox } from '../../ui/Checkbox.js';
 import { Icon } from '../../ui/Icon.js';
 import { Modal, ModalAction } from '../../ui/Modal.js';
 import { NumericInput } from '../../ui/NumericInput.js';
@@ -22,6 +23,7 @@ const refusal: Record<PlaylistGainFailure, string> = {
   'backup-sign-in': 'Server B owns this channel and needs its own authorized operator session.',
   'owner-changed': 'The channel owner or sign-in changed. Refresh to read its current gain.',
   'invalid-request': 'Playout refused that gain value.',
+  'layout-not-on-air': 'Take a multi-plate layout on air before muting Playlist audio.',
   conflict: 'The gain changed or the edit expired. Review the current value before applying again.',
   busy: 'Playout is busy. Review the current value before applying again.',
   'peer-owner': 'The peer Engine owns this channel.',
@@ -42,24 +44,30 @@ const usage: Record<PlaylistGainState['usage'], string> = {
 export function PlaylistGainControl({
   channel,
   linkDown,
+  compact = false,
 }: {
   channel: number;
   linkDown: boolean;
+  compact?: boolean;
 }): JSX.Element {
   const localizeUi = useUiText();
   const [open, setOpen] = useState(false);
   const health = useConnections();
-  const ownerEpoch = `${health?.currentPrimary ?? 'A'}:${health?.lastFailover?.at ?? ''}`;
+  const ownerEpoch = `${channel}:${health?.currentPrimary ?? 'A'}:${health?.lastFailover?.at ?? ''}`;
+  const label = localizeUi('Playlist audio');
   return (
     <>
       <Button
-        variant="secondary"
+        variant={compact ? 'ghost' : 'secondary'}
         disabled={linkDown}
-        title={linkDown ? BRIDGE_DOWN_REASON : localizeUi('Adjust the original Playlist output')}
+        aria-label={label}
+        title={
+          linkDown ? localizeUi(BRIDGE_DOWN_REASON) : localizeUi('Adjust Playlist audio on air')
+        }
         onClick={() => setOpen(true)}
       >
-        <Icon icon={SlidersHorizontal} size={14} />
-        {localizeUi('Playlist gain')}
+        <Icon icon={ListMusic} size={14} />
+        {!compact && label}
       </Button>
       {open && (
         <PlaylistGainDialog key={ownerEpoch} channel={channel} onClose={() => setOpen(false)} />
@@ -78,22 +86,26 @@ function PlaylistGainDialog({
   const localizeUi = useUiText();
   const [reply, setReply] = useState<PlaylistGainReply>();
   const [draft, setDraft] = useState<string>();
+  const [draftMuted, setDraftMuted] = useState<boolean>();
   const [refresh, setRefresh] = useState(0);
   const [reading, setReading] = useState(true);
   const [saving, setSaving] = useState(false);
   const fieldId = useId();
+  const muteId = useId();
   const state = reply?.ok === true ? reply.state : reply?.current;
   const localizeFeedback = useFeedbackText();
   const failure = reply?.ok === false ? localizeFeedback(refusal[reply.reason]) : undefined;
   const draftValue = draft ?? (state === undefined ? '' : String(state.gainDb));
   const parsed = draftValue.trim() === '' ? NaN : Number(draftValue);
-  const canApply =
-    !reading &&
-    !saving &&
-    state !== undefined &&
-    parsed !== state.gainDb &&
-    parsed >= PLAYLIST_GAIN_MIN_DB &&
-    parsed <= PLAYLIST_GAIN_MAX_DB;
+  const validGain = parsed >= PLAYLIST_GAIN_MIN_DB && parsed <= PLAYLIST_GAIN_MAX_DB;
+  const canChangeMute = state?.layoutOnAir === true || state?.muted === true;
+  const gainChanged = state !== undefined && parsed !== state.gainDb;
+  const muteChanged =
+    canChangeMute &&
+    state?.muted !== undefined &&
+    draftMuted !== undefined &&
+    draftMuted !== state.muted;
+  const canApply = !reading && !saving && validGain && (gainChanged || muteChanged);
 
   useEffect(() => {
     let active = true;
@@ -119,8 +131,9 @@ function PlaylistGainDialog({
   useEffect(() => {
     if (
       reply?.ok !== true ||
-      reply.state.application === 'applied' ||
+      (reply.state.application === 'applied' && reply.state.restorePending !== true) ||
       draft !== undefined ||
+      draftMuted !== undefined ||
       reading ||
       saving
     ) {
@@ -128,17 +141,25 @@ function PlaylistGainDialog({
     }
     const timer = setTimeout(() => setRefresh((value) => value + 1), 2_000);
     return () => clearTimeout(timer);
-  }, [reply, draft, reading, saving]);
+  }, [reply, draft, draftMuted, reading, saving]);
 
   const apply = (): void => {
     if (!canApply || state === undefined) return;
     setSaving(true);
     void window.cg.playlistGain
-      .set({ channel, gainDb: parsed, editToken: state.editToken })
+      .set({
+        channel,
+        editToken: state.editToken,
+        ...(gainChanged && { gainDb: parsed }),
+        ...(muteChanged && { muted: draftMuted }),
+      })
       .then(
         (result) => {
           setReply(result);
-          if (result.ok) setDraft(undefined);
+          if (result.ok) {
+            setDraft(undefined);
+            setDraftMuted(undefined);
+          }
         },
         () => setReply({ ok: false, reason: 'uncertain' }),
       )
@@ -147,7 +168,7 @@ function PlaylistGainDialog({
 
   return (
     <Modal
-      title={localizeUi('Playlist gain')}
+      title={localizeUi('Playlist audio')}
       subtitle={localizeUi('CH {channel} · Programme output', { channel: String(channel) })}
       emblem={SlidersHorizontal}
       onClose={onClose}
@@ -179,9 +200,41 @@ function PlaylistGainDialog({
       ) : (
         <>
           <p aria-live="polite">
-            <Tag>{`${String(state.gainDb)} dB · ${application[state.application]}`}</Tag>
-            <Tag>{usage[state.usage]}</Tag>
+            <Tag>
+              <bdi dir="ltr">{`${String(state.gainDb)} dB`}</bdi>
+              {` · ${localizeUi(application[state.application])}`}
+            </Tag>
+            <Tag>{localizeUi(usage[state.usage])}</Tag>
           </p>
+          {state.muted !== undefined ? (
+            <>
+              <p>
+                <label htmlFor={muteId} className="cg-playlist-audio-mute">
+                  <Checkbox
+                    id={muteId}
+                    checked={canChangeMute ? (draftMuted ?? state.muted) : state.muted}
+                    disabled={!canChangeMute || reading || saving}
+                    onChange={(checked) =>
+                      setDraftMuted(checked === state.muted ? undefined : checked)
+                    }
+                  />
+                  {localizeUi('Mute Playlist output on air')}
+                </label>
+              </p>
+              <p>
+                {localizeUi(
+                  state.layoutOnAir === true || state.muted === true
+                    ? 'Playlist audio muted here returns when the last multi-plate layout stops or is cleared.'
+                    : 'Take a multi-plate layout on air before muting Playlist audio.',
+                )}
+              </p>
+              {state.restorePending === true && (
+                <p role="status">{localizeUi('Waiting for Playout to restore Playlist audio.')}</p>
+              )}
+            </>
+          ) : (
+            <p>{localizeUi('This Playout does not report Playlist mute support.')}</p>
+          )}
           <label htmlFor={fieldId}>
             {localizeUi('Programme gain (dB)')}
             <NumericInput

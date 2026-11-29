@@ -1,47 +1,73 @@
 import { expect, test } from './fixtures/runtime.js';
 
-test('R-110 · operate the original Playlist gain without an on-air frame', async ({ app }) => {
-  const page = app.page;
+interface GainFixture {
+  gain: number;
+  muted?: boolean;
+  layoutOnAir: boolean;
+  unavailable: boolean;
+  writes: { channel: number; gainDb?: number; muted?: boolean; editToken: string }[];
+}
+
+test.beforeEach(async ({ app: { page } }) => {
   await page.evaluate(() => {
-    const state = {
+    const state: GainFixture = {
       gain: -6,
+      layoutOnAir: false,
       unavailable: false,
-      writes: [] as { channel: number; gainDb: number; editToken: string }[],
+      writes: [],
     };
     Object.assign(window, { playlistGainFixture: state });
     const editToken = '00000000-0000-4000-8000-000000000001';
+    const reply = (application: 'applied' | 'pending') => ({
+      gainDb: state.gain,
+      ...(state.muted !== undefined && { muted: state.muted }),
+      layoutOnAir: state.layoutOnAir,
+      usage: 'unused' as const,
+      application,
+      editToken,
+    });
     window.cg.playlistGain = {
       get: () =>
         Promise.resolve(
           state.unavailable
             ? { ok: false, reason: 'backup-sign-in' }
-            : {
-                ok: true,
-                state: { gainDb: state.gain, application: 'applied', usage: 'unused', editToken },
-              },
+            : { ok: true, state: reply('applied') },
         ),
-      set: (request) => {
-        state.writes.push(request);
-        state.gain = request.gainDb;
+      set: ({ channel, gainDb, muted, editToken }) => {
+        state.writes.push({
+          channel,
+          editToken,
+          ...(gainDb !== undefined && { gainDb }),
+          ...(muted !== undefined && { muted }),
+        });
+        if (gainDb !== undefined) state.gain = gainDb;
+        if (muted !== undefined) state.muted = muted;
         return Promise.resolve({
           ok: true,
-          state: { gainDb: state.gain, application: 'pending', usage: 'unused', editToken },
+          state: reply('pending'),
         });
       },
     };
   });
+});
+
+test('R-110 · operate the original Playlist gain without an on-air frame', async ({ app }) => {
+  const page = app.page;
   const writes = () =>
     page.evaluate(
-      () =>
-        (window as unknown as { playlistGainFixture: { writes: unknown[] } }).playlistGainFixture
-          .writes,
+      () => (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.writes,
     );
 
   await page.getByRole('tab', { name: 'Live plates' }).click();
-  const button = page.getByRole('button', { name: 'Playlist gain' });
+  const button = page.getByRole('button', { name: 'Playlist audio', exact: true }).filter({
+    hasText: 'Playlist audio',
+  });
   await button.click();
-  const modal = page.getByRole('dialog', { name: 'Playlist gain' });
+  const modal = page.getByRole('dialog', { name: 'Playlist audio' });
   await expect(modal.getByText('No live frame uses this output')).toBeVisible();
+  await expect(
+    modal.getByText('This Playout does not report Playlist mute support.'),
+  ).toBeVisible();
   await expect(modal.getByText('-6 dB · Applied')).toBeVisible();
   const field = modal.getByRole('textbox', { name: 'Programme gain (dB)' });
   const apply = modal.getByRole('button', { name: 'Apply' });
@@ -72,4 +98,46 @@ test('R-110 · operate the original Playlist gain without an on-air frame', asyn
   ).toBeVisible();
   await expect(apply).toBeDisabled();
   await expect(field).toHaveCount(0);
+});
+
+test('R-110 · PGM mutes and restores Playlist audio while its picture is outside the look', async ({
+  app,
+}) => {
+  await app.showMonitors();
+  const page = app.page;
+  await page.evaluate(() => {
+    const fixture = (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture;
+    fixture.muted = false;
+  });
+  const button = page.getByRole('button', { name: 'Playlist audio', exact: true });
+  const modal = page.getByRole('dialog', { name: 'Playlist audio' });
+  const checkbox = modal.getByRole('checkbox', { name: 'Mute Playlist output on air' });
+  const apply = modal.getByRole('button', { name: 'Apply' });
+
+  await button.click();
+  await expect(checkbox).toBeDisabled();
+  await page.evaluate(() => {
+    const fixture = (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture;
+    fixture.layoutOnAir = true;
+  });
+  await modal.getByRole('button', { name: 'Refresh' }).click();
+  await expect(checkbox).toBeEnabled();
+  await expect(modal.getByText('No live frame uses this output')).toBeVisible();
+  await checkbox.check();
+  await apply.click();
+  await expect(modal.getByText('-6 dB · Applied')).toBeVisible();
+  await expect(checkbox).toBeChecked();
+
+  await checkbox.uncheck();
+  await apply.click();
+  await expect(modal.getByText('-6 dB · Applied')).toBeVisible();
+  await expect(checkbox).not.toBeChecked();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.writes,
+    ),
+  ).toEqual([
+    { channel: 1, muted: true, editToken: '00000000-0000-4000-8000-000000000001' },
+    { channel: 1, muted: false, editToken: '00000000-0000-4000-8000-000000000001' },
+  ]);
 });

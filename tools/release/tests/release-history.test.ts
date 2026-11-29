@@ -294,4 +294,29 @@ describe('versioned release history', () => {
       /add its changes before building installers/u,
     );
   });
+
+  it('accepts the documented internal installer candidate and hides its draft from public history', () => {
+    const source = JSON.parse(historyFixture([]));
+    source.releases.push({
+      ...source.releases[0],
+      version: 'next',
+      status: 'development',
+      candidateVersion: '1.2.4',
+    });
+    const data = parseReleaseHistory(JSON.stringify(source));
+    const html = releaseHistoryHtml(data, { currentVersion: '1.2.4' });
+    expect(html).toBe(releaseHistoryHtml(data, { currentVersion: '1.2.3' }));
+    expect(html).not.toContain('version-1.2.4');
+    expect(() => releaseHistoryHtml(data, { currentVersion: '1.2.5' })).toThrow(
+      /add its changes before building installers/u,
+    );
+  });
+
+  it('requires the installer candidate number to belong to the draft', () => {
+    const source = JSON.parse(historyFixture([]));
+    source.releases[0].candidateVersion = '1.2.4';
+    expect(() => parseReleaseHistory(JSON.stringify(source))).toThrow(
+      /candidateVersion must be a numeric version on the next-release draft/u,
+    );
+  });
 });

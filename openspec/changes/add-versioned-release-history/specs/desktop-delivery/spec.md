@@ -58,6 +58,8 @@ The public page SHALL omit the `next` draft and the per-version download section
 
 - **WHEN** the Desktop workflow builds installers for a version absent from the release-history source
   **THEN** it stops before packaging and asks for that version's changes to be recorded
+- **WHEN** an internal installer matches the explicit numeric candidate on the `next` draft
+  **THEN** packaging accepts its version and the generated history continues to omit the draft
 
 #### Scenario: Customer delivery determines the next product version
 

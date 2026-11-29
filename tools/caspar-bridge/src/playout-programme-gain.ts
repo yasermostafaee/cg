@@ -6,12 +6,20 @@ const MAX_JSON_BYTES = 16 * 1024;
 const revision = z.number().int().nonnegative().safe();
 const gainDb = z.number().finite().min(-60).max(12);
 const rampMs = z.number().int().min(0).max(5_000);
-const requestSchema = z.object({ gainDb, expectedRevision: revision, rampMs: rampMs.optional() });
+const requestSchema = z
+  .object({
+    gainDb: gainDb.optional(),
+    muted: z.boolean().optional(),
+    expectedRevision: revision,
+    rampMs: rampMs.optional(),
+  })
+  .refine((request) => request.gainDb !== undefined || request.muted !== undefined);
 const stateSchema = z.object({
   contractVersion: z.literal(1),
   channelCode: z.string().min(1),
   unit: z.literal('dB').optional(),
   gainDb,
+  muted: z.boolean().nullish(),
   rampMs: rampMs.optional(),
   revision,
   limits: z
@@ -126,9 +134,12 @@ export class PlayoutProgrammeGain {
     }
     if (request === undefined) return true;
     return (
-      state.gainDb === request.gainDb &&
+      (request.gainDb === undefined || state.gainDb === request.gainDb) &&
+      (request.muted === undefined || state.muted === request.muted) &&
       state.revision > request.expectedRevision &&
-      (state.rampMs === undefined || state.rampMs === (request.rampMs ?? 0)) &&
+      (state.rampMs === undefined ||
+        (request.gainDb === undefined && request.rampMs === undefined) ||
+        state.rampMs === (request.rampMs ?? 0)) &&
       (application.state === 'pending') === (status === 202)
     );
   }

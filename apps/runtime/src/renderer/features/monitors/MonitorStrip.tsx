@@ -3,12 +3,15 @@ import { backupChannelLineText, type PgmEngine } from '@cg/shared-ipc';
 import { useShellLayoutContext } from '../../hooks/shellLayoutContext.js';
 import type { MonitorVisibility } from '../../hooks/useShellLayout.js';
 import { useBackupChannels } from '../../hooks/useBackupChannels.js';
+import { useCanOperate } from '../../hooks/useCanOperate.js';
 import { useConnections } from '../../hooks/useConnections.js';
+import { useLink } from '../../hooks/useLink.js';
 import { useChannelAir, useChannelBankState } from '../channels/useSelectedChannel.js';
 import { useProgramReturn, useProgramReturnStatuses } from '../../hooks/useProgramReturn.js';
 import { useProgramTopology } from '../../hooks/useProgramTopology.js';
 import { usePgmAudio } from '../../hooks/usePgmAudio.js';
 import { useStackSnapshot } from '../../hooks/useStack.js';
+import { PlaylistGainControl } from '../layers/PlaylistGainControl.js';
 import { airTally, onChannel } from '../stack/onAir.js';
 import { MonitorPanel, type ProgrammeMonitorTarget } from './MonitorPanel.js';
 import { PreviewPanel } from './PreviewPanel.js';
@@ -71,6 +74,8 @@ export function MonitorStrip({
   */
   // `MULTI-CHANNEL-01` — the SELECTED channel: PROGRAM is the channel on screen.
   const { viewChannel } = useChannelBankState();
+  const canOperate = useCanOperate();
+  const linkDown = useLink() === 'disconnected';
   // `UI-POLISH-01` G — the Playout's air facts for the channel PROGRAM shows (its head's colour).
   const air = useChannelAir(viewChannel);
   const { items } = useStackSnapshot();
@@ -312,6 +317,12 @@ export function MonitorStrip({
             air={air}
             backupLine={legacy ? backupLine : null}
             companionActions={dockPgm ? companionActions : undefined}
+            playlistAudioAction={
+              canOperate &&
+              viewChannel !== null && (
+                <PlaylistGainControl channel={viewChannel} linkDown={linkDown} compact />
+              )
+            }
           />
         )}
       </FloatingPanelSurface>

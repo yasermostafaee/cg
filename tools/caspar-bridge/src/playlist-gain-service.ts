@@ -70,41 +70,82 @@ type TargetResult =
 interface Edit {
   id: string;
   target: PlaylistGainTarget;
-  revision: number;
+  state: PlayoutProgrammeGainState;
   expiresAt: number;
 }
 
-function sameTarget(a: PlaylistGainTarget, b: PlaylistGainTarget): boolean {
+interface LayoutMute {
+  target: Omit<PlaylistGainTarget, 'bearer'>;
+  state: PlayoutProgrammeGainState;
+  actor: AuthSession | null;
+  ending: boolean;
+}
+
+type LayoutAirState = 'on-air' | 'unsettled' | 'off-air';
+
+function sameProgrammeOwner(a: LayoutMute['target'], b: LayoutMute['target']): boolean {
   return (
     a.origin === b.origin &&
     a.code === b.code &&
     a.casparChannel === b.casparChannel &&
-    a.bearer === b.bearer &&
     a.generation === b.generation
+  );
+}
+
+function sameTarget(a: PlaylistGainTarget, b: PlaylistGainTarget): boolean {
+  return sameProgrammeOwner(a, b) && a.bearer === b.bearer;
+}
+
+function sameProgrammeTarget(a: PlayoutProgrammeGainState, b: PlayoutProgrammeGainState): boolean {
+  return (
+    a.target.layer === b.target.layer &&
+    a.application.coreGeneration === b.application.coreGeneration
   );
 }
 
 /** R-110. No AMCP dependency, and a revision can only be written against its original owner. */
 export class PlaylistGainService {
   readonly #edits = new WeakMap<AuthSession, Map<number, Edit>>();
+  readonly #authEpochs = new WeakMap<AuthSession, number>();
+  readonly #writes = new Map<number, Promise<void>>();
+  readonly #layoutMutes = new Map<number, LayoutMute>();
 
   constructor(
     private readonly targetFor: (owner: AuthSession, channel: number) => TargetResult,
     private readonly usageOf: (channel: number) => PlaylistGainState['usage'],
     private readonly now: () => number = Date.now,
+    private readonly layoutAirState: (channel: number) => LayoutAirState = () => 'off-air',
   ) {}
 
   drop(owner: AuthSession): void {
     this.#edits.delete(owner);
+    this.#authEpochs.set(owner, this.#authEpoch(owner) + 1);
+    for (const mute of this.#layoutMutes.values()) {
+      if (mute.actor === owner) mute.actor = null;
+    }
   }
 
   async get(owner: AuthSession | null, channel: number): Promise<PlaylistGainReply> {
     if (owner === null) return { ok: false, reason: 'unavailable' };
+    const authEpoch = this.#authEpoch(owner);
+    if (this.#writes.has(channel) || this.#layoutMutes.get(channel)?.ending) {
+      return this.#enqueue(channel, async () => {
+        await this.#restoreLayoutMute(channel, owner, authEpoch);
+        return this.#read(owner, channel, authEpoch);
+      });
+    }
+    return this.#read(owner, channel, authEpoch);
+  }
+
+  async #read(owner: AuthSession, channel: number, authEpoch: number): Promise<PlaylistGainReply> {
+    if (this.#authEpoch(owner) !== authEpoch) return { ok: false, reason: 'owner-changed' };
     const resolved = this.targetFor(owner, channel);
     if (!resolved.ok) return resolved;
     const target = resolved.target;
     const read = await this.#client(target).get();
-    if (!this.#stillOwns(owner, channel, target)) return { ok: false, reason: 'owner-changed' };
+    if (!this.#stillOwns(owner, channel, target, authEpoch)) {
+      return { ok: false, reason: 'owner-changed' };
+    }
     if (!read.ok) return { ok: false, reason: read.reason };
     return { ok: true, state: this.#project(owner, channel, target, read.state) };
   }
@@ -114,7 +155,17 @@ export class PlaylistGainService {
     request: ChannelRequest<typeof PlaylistGainSetChannel>,
   ): Promise<PlaylistGainReply> {
     if (owner === null) return { ok: false, reason: 'unavailable' };
-    const { channel } = request;
+    const authEpoch = this.#authEpoch(owner);
+    return this.#enqueue(request.channel, () => this.#set(owner, request, authEpoch));
+  }
+
+  async #set(
+    owner: AuthSession,
+    request: ChannelRequest<typeof PlaylistGainSetChannel>,
+    authEpoch: number,
+  ): Promise<PlaylistGainReply> {
+    if (this.#authEpoch(owner) !== authEpoch) return { ok: false, reason: 'owner-changed' };
+    const { channel, gainDb, muted } = request;
     const resolved = this.targetFor(owner, channel);
     if (!resolved.ok) return resolved;
     const edits = this.#edits.get(owner);
@@ -123,21 +174,132 @@ export class PlaylistGainService {
     edits?.delete(channel);
     if (!sameTarget(edit.target, resolved.target)) return { ok: false, reason: 'owner-changed' };
     if (edit.expiresAt <= this.now()) return { ok: false, reason: 'conflict' };
+    if (muted !== undefined && typeof edit.state.muted !== 'boolean') {
+      return { ok: false, reason: 'unavailable' };
+    }
+    if (muted === true && this.layoutAirState(channel) !== 'on-air') {
+      return { ok: false, reason: 'layout-not-on-air' };
+    }
 
     const target = resolved.target;
     const written = await this.#client(target).set({
-      gainDb: request.gainDb,
-      expectedRevision: edit.revision,
+      ...(gainDb !== undefined && { gainDb }),
+      ...(muted !== undefined && { muted }),
+      expectedRevision: edit.state.revision,
       ...(request.rampMs !== undefined && { rampMs: request.rampMs }),
     });
-    if (!this.#stillOwns(owner, channel, target)) return { ok: false, reason: 'owner-changed' };
-    if (written.ok)
+    const actor = this.#stillOwns(owner, channel, target, authEpoch) ? owner : null;
+    if (written.ok) {
+      this.#recordLayoutMute(channel, target, edit.state, written.state, muted, actor);
+      if (actor === null) return { ok: false, reason: 'owner-changed' };
       return { ok: true, state: this.#project(owner, channel, target, written.state) };
+    }
+    if (actor === null) return { ok: false, reason: 'owner-changed' };
     if (!written.reconcile || written.reason === 'peer-owner') {
       return { ok: false, reason: written.reason };
     }
-    const current = await this.get(owner, channel);
+    const current = await this.#read(owner, channel, authEpoch);
     return { ok: false, reason: written.reason, ...(current.ok && { current: current.state }) };
+  }
+
+  /** Only the Runtime's confirmed Stop/Clear path ends this scope, including bulk operations. */
+  layoutEnded(channel: number, actor: AuthSession | null): Promise<void> {
+    if (!this.#writes.has(channel) && !this.#layoutMutes.has(channel)) return Promise.resolve();
+    const authEpoch = actor === null ? undefined : this.#authEpoch(actor);
+    return this.#enqueue(channel, async () => {
+      const mute = this.#layoutMutes.get(channel);
+      if (mute === undefined || this.layoutAirState(channel) === 'on-air') return;
+      mute.ending = true;
+      await this.#restoreLayoutMute(channel, actor, authEpoch);
+    });
+  }
+
+  #recordLayoutMute(
+    channel: number,
+    target: PlaylistGainTarget,
+    before: PlayoutProgrammeGainState,
+    after: PlayoutProgrammeGainState,
+    requestedMute: boolean | undefined,
+    actor: AuthSession | null,
+  ): void {
+    const held = this.#layoutMutes.get(channel);
+    if (
+      held !== undefined &&
+      sameProgrammeOwner(held.target, target) &&
+      held.state.revision === before.revision &&
+      sameProgrammeTarget(held.state, before) &&
+      before.muted === true &&
+      after.muted === true &&
+      sameProgrammeTarget(before, after)
+    ) {
+      held.state = after;
+      if (actor !== null) held.actor = actor;
+      return;
+    }
+    this.#layoutMutes.delete(channel);
+    if (requestedMute === true && before.muted === false && sameProgrammeTarget(before, after)) {
+      // A successful explicit false → true is the only way to own the channel mute.
+      const { origin, code, casparChannel, generation } = target;
+      this.#layoutMutes.set(channel, {
+        target: { origin, code, casparChannel, generation },
+        state: after,
+        actor,
+        ending: false,
+      });
+    }
+  }
+
+  async #restoreLayoutMute(
+    channel: number,
+    actor: AuthSession | null,
+    authEpoch: number | undefined,
+  ): Promise<void> {
+    const mute = this.#layoutMutes.get(channel);
+    if (mute?.ending !== true || this.layoutAirState(channel) !== 'off-air') return;
+    const acting = actor !== null && this.#authEpoch(actor) === authEpoch ? actor : mute.actor;
+    if (acting === null) return;
+    const actingEpoch = this.#authEpoch(acting);
+    const resolved = this.targetFor(acting, channel);
+    if (!resolved.ok) return;
+    const { target } = resolved;
+    if (!sameProgrammeOwner(mute.target, target)) {
+      this.#layoutMutes.delete(channel);
+      return;
+    }
+
+    const client = this.#client(target);
+    const current = await client.get();
+    if (!current.ok || !this.#stillOwns(acting, channel, target, actingEpoch)) return;
+    if (
+      mute.state.revision !== current.state.revision ||
+      !sameProgrammeTarget(mute.state, current.state) ||
+      current.state.muted === false
+    ) {
+      this.#layoutMutes.delete(channel);
+      return;
+    }
+    if (current.state.muted !== true || this.layoutAirState(channel) !== 'off-air') return;
+    const restored = await client.set({ muted: false, expectedRevision: current.state.revision });
+    if (restored.ok) this.#layoutMutes.delete(channel);
+    // A failed or uncertain write stays pending. The next attempt must prove the same
+    // revision still owns the mute from a fresh read before it can write anything.
+  }
+
+  #enqueue<T>(channel: number, operation: () => Promise<T>): Promise<T> {
+    const run = (this.#writes.get(channel) ?? Promise.resolve()).then(operation);
+    const settled = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#writes.set(channel, settled);
+    void settled.then(() => {
+      if (this.#writes.get(channel) === settled) this.#writes.delete(channel);
+    });
+    return run;
+  }
+
+  #authEpoch(owner: AuthSession): number {
+    return this.#authEpochs.get(owner) ?? 0;
   }
 
   #client(target: PlaylistGainTarget): PlayoutProgrammeGain {
@@ -149,9 +311,14 @@ export class PlaylistGainService {
     );
   }
 
-  #stillOwns(owner: AuthSession, channel: number, target: PlaylistGainTarget): boolean {
+  #stillOwns(
+    owner: AuthSession,
+    channel: number,
+    target: PlaylistGainTarget,
+    authEpoch: number,
+  ): boolean {
     const current = this.targetFor(owner, channel);
-    return current.ok && sameTarget(current.target, target);
+    return this.#authEpoch(owner) === authEpoch && current.ok && sameTarget(current.target, target);
   }
 
   #project(
@@ -166,14 +333,19 @@ export class PlaylistGainService {
       this.#edits.set(owner, edits);
     }
     const id = randomUUID();
+    const muted = state.muted ?? undefined;
+    const layoutOnAir = muted !== undefined && this.layoutAirState(channel) === 'on-air';
     edits.set(channel, {
       id,
       target,
-      revision: state.revision,
+      state,
       expiresAt: this.now() + EDIT_TTL_MS,
     });
     return {
       gainDb: state.gainDb,
+      ...(muted !== undefined && { muted, layoutOnAir }),
+      ...(!layoutOnAir &&
+        this.#layoutMutes.get(channel)?.ending === true && { restorePending: true }),
       application: state.application.state,
       usage: this.usageOf(channel),
       editToken: id,

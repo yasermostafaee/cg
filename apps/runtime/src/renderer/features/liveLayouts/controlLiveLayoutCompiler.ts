@@ -24,6 +24,7 @@ import {
   controlLiveLayoutWithOverlays,
   liveRevealSceneRect,
   requiredRuntimeVersionForScene,
+  runtimeShortfall,
   type AssetEntry,
   type Composition,
   type CompositionElement,
@@ -939,7 +940,7 @@ export async function compileControlLiveLayout(
     fonts.set(path, bytes);
   }
 
-  let minRuntimeVersion = requiredRuntimeVersionForScene(scene, true);
+  const sceneRuntimeVersion = requiredRuntimeVersionForScene(scene, true);
   const hasPresetPlateSettings = layout.presets.some(
     ({ hiddenBorders, hiddenFocusBorders, plateCropFocus, plateOverrides }) =>
       (hiddenBorders?.length ?? 0) > 0 ||
@@ -947,16 +948,19 @@ export async function compileControlLiveLayout(
       plateCropFocus !== undefined ||
       Object.values(plateOverrides ?? {}).some(({ cropFocus }) => cropFocus !== undefined),
   );
+  let layoutRuntimeVersion: string | undefined;
   if (hasPresetPlateSettings) {
-    minRuntimeVersion = LIVE_PRESET_FIT_RUNTIME_VERSION;
-  } else if (
-    minRuntimeVersion !== LIVE_PRESET_FIT_RUNTIME_VERSION &&
-    (layout.background.kind === 'none' || (layout.frameAttachments?.length ?? 0) > 0)
-  ) {
-    minRuntimeVersion = '1.2.8';
-  } else if (minRuntimeVersion !== LIVE_PRESET_FIT_RUNTIME_VERSION && usedAttachmentIds.size > 0) {
-    minRuntimeVersion = '1.2.7';
+    layoutRuntimeVersion = LIVE_PRESET_FIT_RUNTIME_VERSION;
+  } else if (layout.background.kind === 'none' || (layout.frameAttachments?.length ?? 0) > 0) {
+    layoutRuntimeVersion = '1.2.8';
+  } else if (usedAttachmentIds.size > 0) {
+    layoutRuntimeVersion = '1.2.7';
   }
+  const minRuntimeVersion =
+    layoutRuntimeVersion !== undefined &&
+    runtimeShortfall(layoutRuntimeVersion, sceneRuntimeVersion) !== null
+      ? layoutRuntimeVersion
+      : sceneRuntimeVersion;
   const thumbnail =
     fallbackImages.length > 0 && typeof document !== 'undefined'
       ? await import('@cg/template-runtime/static-scene').then(({ renderVcgThumbnail }) =>

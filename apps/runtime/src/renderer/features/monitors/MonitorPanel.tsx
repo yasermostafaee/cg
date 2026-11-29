@@ -214,6 +214,7 @@ interface Props {
   } | null;
   /** R-111 — session-only layout choices while this monitor is maximized. */
   companionActions?: ReactNode;
+  playlistAudioAction?: ReactNode;
 }
 
 /** The head's neutral tags: `Output unknown` when it is, then the playlist's state in its words. */
@@ -317,6 +318,7 @@ export function MonitorPanel({
   air,
   backupLine = null,
   companionActions,
+  playlistAudioAction,
 }: Props): JSX.Element {
   const localizeUi = useUiText();
   const liveCount = returns.filter((item) => item.programReturn.signal === 'live').length;
@@ -512,6 +514,7 @@ export function MonitorPanel({
       actions={
         <>
           {displayControls}
+          {playlistAudioAction}
           {companionActions}
         </>
       }

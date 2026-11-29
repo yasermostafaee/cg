@@ -5114,7 +5114,7 @@ status depended too heavily on reading a small label.
 - WHEN an assigned file is visible in PVW THEN it starts paused and plays only from its own
   Play/Pause control. Supported audio starts muted and can be listened to separately on the plate.
 
-## [~] R-110 — The operator can set Playlist programme-output gain without unmuting its duplicated frame route ⟨priority: high — the owner, 2026-11-08; contract supplied in 2.18.17⟩ — `openspec/changes/control-playlist-program-audio/`
+## [~] R-110 — The operator can control the original Playlist programme audio ⟨priority: high — the owner, 2026-11-08; programme gain contract supplied in 2.18.17⟩ — `openspec/changes/control-playlist-program-audio/`
 
 **What:** Add an operator gain control for the Playout Playlist programme output, at minimum when
 that output is not used by any on-air Live Source frame. The control targets the canonical programme
@@ -5122,6 +5122,14 @@ mix owned by Playout; the duplicated `route://N-L` frame remains `VOLUME 0` unde
 **Why:** The operator needs to control the programme sound even when Playlist picture is not part of
 the active multi-box look, without creating the approximately +6 dB duplicate path the existing
 anti-interference rule prevents.
+
+**2026-11-29 owner follow-up:** Provide a dedicated mute and unmute control for the original
+Playlist audio while a multi-plate layout is on air. It acts on the programme output independently
+of the current preset, Focus selection and whether the Playlist picture is visible. Identify it
+as an on-air action alongside the existing gain control. If CG Control mutes an audible Playlist
+output for the layouts, restore it at the configured level when the last such layout stops or
+clears. Keep a Playlist output that was already muted by Playout in that state.
+
 **Acceptance:**
 
 - WHEN no on-air frame uses a Playlist output THEN an authorized operator can read and set that
@@ -5136,6 +5144,19 @@ anti-interference rule prevents.
 - Live plates exposes the programme gain control even when the frame list is empty. Control
   on a backup Engine requires a separately verified acting operator session there. Station
   acceptance remains open.
+- WHEN the owning Playout Engine supports mute and a multi-plate layout is on air for the selected
+  channel THEN the authorized operator can mute and unmute the original Playlist output without
+  changing its configured gain, pictures or the audio of other sources. The control remains usable
+  with the Playlist frame visible, absent, or superseded by Focus.
+- WHEN the operator changes a preset or Focus THEN the Playlist output retains its mute state.
+- WHEN Stop or Clear completes for that channel's final on-air multi-plate layout, individually or
+  through a bulk action, THEN a mute made by CG Control for those layouts is released and the
+  Playlist resumes at its configured level. Stopping or clearing one layout while another remains
+  on air preserves the mute. A pre-existing Playout mute remains in effect.
+- WHEN no multi-plate layout is on air THEN the existing numeric gain remains available for an
+  authorized operator on a compatible Playout Engine.
+- WHEN a Playout Engine supports gain only THEN numeric programme gain remains available and the mute
+  action is unavailable.
 
 ## [~] R-111 — A maximized monitor can keep the selected layer and Inspector visible ⟨priority: high — the owner, 2026-11-08⟩ — `openspec/changes/monitor-selected-layer-companion/`
 

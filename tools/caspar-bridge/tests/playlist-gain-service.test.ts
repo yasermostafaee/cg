@@ -11,7 +11,7 @@ const primary = {
   bearer: 'fixture-operator',
   generation: 'primary',
 };
-const snapshot = (revision: number, gainDb: number, pending = false) =>
+const snapshot = (revision: number, gainDb: number, pending = false, muted?: boolean | null) =>
   ({
     ok: true,
     status: pending ? 202 : 200,
@@ -19,6 +19,7 @@ const snapshot = (revision: number, gainDb: number, pending = false) =>
       contractVersion: 1,
       channelCode: primary.code,
       gainDb,
+      ...(muted !== undefined && { muted }),
       revision,
       target: { casparChannel: primary.casparChannel, layer: 26 },
       application: {
@@ -89,6 +90,239 @@ describe('R-110 programme gain service', () => {
     ).toMatchObject({ ok: false, reason: 'conflict', current: { gainDb: -3, usage: 'unused' } });
     expect(read).toHaveBeenCalledTimes(2);
     expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('controls programme mute with the same owner in both frame-usage states', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get').mockResolvedValue(
+      snapshot(4, -6, false, false),
+    );
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, -6, true, true))
+      .mockResolvedValueOnce(snapshot(6, -6, false, false));
+    let used = false;
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => (used ? 'used' : 'unused'),
+      Date.now,
+      () => 'on-air',
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    expect(current.state).toMatchObject({ gainDb: -6, muted: false, usage: 'unused' });
+
+    const muted = await service.set(owner, {
+      channel: 3,
+      muted: true,
+      editToken: current.state.editToken,
+    });
+    expect(muted).toMatchObject({
+      ok: true,
+      state: { gainDb: -6, muted: true, application: 'pending', usage: 'unused' },
+    });
+    if (!muted.ok) throw new Error('the fixture write failed');
+
+    used = true;
+    expect(
+      await service.set(owner, {
+        channel: 3,
+        muted: false,
+        editToken: muted.state.editToken,
+      }),
+    ).toMatchObject({ ok: true, state: { gainDb: -6, muted: false, usage: 'used' } });
+    expect(write.mock.calls).toEqual([
+      [{ muted: true, expectedRevision: 4 }],
+      [{ muted: false, expectedRevision: 5 }],
+    ]);
+  });
+
+  it('queues a confirmed Stop behind an in-flight mute without restoring the gain', async () => {
+    let resolveMute: (result: ReturnType<typeof snapshot>) => void = () => undefined;
+    let signalMuteStarted: () => void = () => undefined;
+    const muteWritten = new Promise<ReturnType<typeof snapshot>>((resolve) => {
+      resolveMute = resolve;
+    });
+    const muteStarted = new Promise<void>((resolve) => {
+      signalMuteStarted = resolve;
+    });
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, -6, false, false))
+      .mockResolvedValueOnce(snapshot(5, -6, true, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockImplementationOnce(() => {
+        signalMuteStarted();
+        return muteWritten;
+      })
+      .mockResolvedValueOnce(snapshot(6, -6, false, false));
+    let onAir = true;
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => (onAir ? 'on-air' : 'off-air'),
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    const muting = service.set(owner, {
+      channel: 3,
+      muted: true,
+      editToken: current.state.editToken,
+    });
+    await muteStarted;
+    onAir = false;
+    const stopping = service.layoutEnded(3, owner);
+    resolveMute(snapshot(5, -6, true, true));
+    await expect(muting).resolves.toMatchObject({ ok: true, state: { muted: true } });
+    await stopping;
+    expect(write.mock.calls).toEqual([
+      [{ muted: true, expectedRevision: 4 }],
+      [{ muted: false, expectedRevision: 5 }],
+    ]);
+  });
+
+  it('restores the latest CG-owned revision only after the last layout comes off air', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, -6, false, false))
+      .mockResolvedValueOnce(snapshot(6, -12, false, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, -6, false, true))
+      .mockResolvedValueOnce(snapshot(6, -12, false, true))
+      .mockResolvedValueOnce(snapshot(7, -12, false, false));
+    let state: 'on-air' | 'unsettled' | 'off-air' = 'on-air';
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => state,
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    const muted = await service.set(owner, {
+      channel: 3,
+      muted: true,
+      editToken: current.state.editToken,
+    });
+    if (!muted.ok) throw new Error('the fixture write failed');
+    await service.layoutEnded(3, owner);
+    expect(write).toHaveBeenCalledTimes(1);
+    const gain = await service.set(owner, {
+      channel: 3,
+      gainDb: -12,
+      editToken: muted.state.editToken,
+    });
+    expect(gain).toMatchObject({ ok: true, state: { gainDb: -12, muted: true } });
+    state = 'unsettled';
+    await service.layoutEnded(3, owner);
+    expect(write).toHaveBeenCalledTimes(2);
+    state = 'off-air';
+    await service.layoutEnded(3, new AuthSession());
+    expect(write.mock.calls).toEqual([
+      [{ muted: true, expectedRevision: 4 }],
+      [{ gainDb: -12, expectedRevision: 5 }],
+      [{ muted: false, expectedRevision: 6 }],
+    ]);
+  });
+
+  it.each(['preexisting', 'newer-revision', 'new-owner'] as const)(
+    'leaves a %s mute with its existing owner',
+    async (scenario) => {
+      const read = vi
+        .spyOn(PlayoutProgrammeGain.prototype, 'get')
+        .mockResolvedValueOnce(snapshot(4, -6, false, scenario === 'preexisting'))
+        .mockResolvedValueOnce(snapshot(6, -12, false, true));
+      const write = vi
+        .spyOn(PlayoutProgrammeGain.prototype, 'set')
+        .mockResolvedValueOnce(snapshot(5, -6, false, true));
+      let onAir = true;
+      let target = primary;
+      const service = new PlaylistGainService(
+        () => ({ ok: true, target }),
+        () => 'unused',
+        Date.now,
+        () => (onAir ? 'on-air' : 'off-air'),
+      );
+      const owner = new AuthSession();
+      const current = await service.get(owner, 3);
+      if (!current.ok) throw new Error('the fixture read failed');
+      expect(
+        await service.set(owner, { channel: 3, muted: true, editToken: current.state.editToken }),
+      ).toMatchObject({ ok: true, state: { muted: true } });
+      if (scenario === 'new-owner') target = { ...primary, generation: 'after-failback' };
+      onAir = false;
+      await service.layoutEnded(3, owner);
+      expect(read).toHaveBeenCalledTimes(scenario === 'newer-revision' ? 2 : 1);
+      expect(write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+    },
+  );
+
+  it('reports pending restoration when Playout accepts the write but does not confirm it', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, -6, false, false))
+      .mockResolvedValueOnce(snapshot(5, -6, false, true))
+      .mockResolvedValueOnce(snapshot(5, -6, false, true))
+      .mockResolvedValueOnce(snapshot(5, -6, false, true))
+      // Read back an accepted but unconfirmed restore instead of writing it twice.
+      .mockResolvedValue(snapshot(6, -6, false, false));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, -6, false, true))
+      .mockResolvedValue({ ok: false, status: 0, reason: 'uncertain', reconcile: true });
+    let onAir = true;
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => (onAir ? 'on-air' : 'off-air'),
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    const muted = await service.set(owner, {
+      channel: 3,
+      muted: true,
+      editToken: current.state.editToken,
+    });
+    if (!muted.ok) throw new Error('the fixture write failed');
+    onAir = false;
+    await service.layoutEnded(3, owner);
+    expect(await service.get(owner, 3)).toMatchObject({
+      ok: true,
+      state: { muted: true, layoutOnAir: false, restorePending: true },
+    });
+    const settled = await service.get(owner, 3);
+    expect(settled).toMatchObject({ ok: true, state: { muted: false, layoutOnAir: false } });
+    expect(settled).not.toHaveProperty('state.restorePending');
+    expect(write).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves legacy gain available and sends no mute to an Engine without verified mute state', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get').mockResolvedValue(snapshot(4, 0, false, null));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValue(snapshot(5, -3));
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unknown',
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    expect(current.state).not.toHaveProperty('muted');
+    expect(
+      await service.set(owner, { channel: 3, muted: true, editToken: current.state.editToken }),
+    ).toEqual({ ok: false, reason: 'unavailable' });
+    expect(write).not.toHaveBeenCalled();
+    const legacy = await service.get(owner, 3);
+    if (!legacy.ok) throw new Error('the fixture read failed');
+    expect(
+      await service.set(owner, { channel: 3, gainDb: -3, editToken: legacy.state.editToken }),
+    ).toMatchObject({ ok: true, state: { gainDb: -3 } });
+    expect(write.mock.calls).toEqual([[{ gainDb: -3, expectedRevision: 4 }]]);
   });
 
   it('blocks backup service credentials, refreshed credentials and stale failover epochs', async () => {

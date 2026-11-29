@@ -29,3 +29,27 @@ The control applies to the original output even when a frame uses it. **0 dB** s
 The current console session is issued by Engine A. While B is the active owner the control displays
 the need for a B-authorized operator session. The backup's station service session remains scoped to
 its existing duties.
+
+## Playlist mute
+
+The read-only OpenAPI from Playout `2.20.0-beta.4-build.18` on 21.32 advertises an optional nullable
+`muted` boolean in `ProgrammeGainRequest`, on the existing programme-gain contract. An authenticated
+read and an authorized write on the target station still need to verify the returned state and
+confirm that the native output applies it independently of the video layout. A boolean state from the
+owner distinguishes mute support from an absent or null state. An owner that reports gain only
+retains numeric gain control.
+
+The mute action explicitly changes only the native Playlist audio state through the authorized owner.
+Keep the configured gain when submitting the edit, use the existing revision and owner guards, and
+show a pending state until Playout confirms the change. After an owner change or uncertain reply,
+read that owner's state again before enabling another write. Keep the mute state outside the preset,
+Focus, frame copies and console's local monitor audio controls. Offer the on-air mute action while
+the selected channel has an on-air multi-plate layout. Keep the original numeric Playlist gain
+available independently, including when the plate list is empty.
+
+Track whether CG Control muted a previously audible output for the multi-plate layouts on that
+channel. Once the final on-air multi-plate layout is confirmed stopped or cleared, release only the
+mute owned by that session. Individual and bulk Stop and Clear share this condition. Stopping one
+layout while another remains on air preserves the mute. Use normal owner and revision checks for the
+restoration, preserving a pre-existing Playout mute. Preset switching and Focus keep the multi-plate
+session active even when they hide the Playlist frame.

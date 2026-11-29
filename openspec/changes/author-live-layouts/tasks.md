@@ -50,6 +50,8 @@
 - [x] Isolated CasparCG 2.5.0 verified six distinct native inputs in a three-column,
       two-row preset, Focus on the sixth plate and Return to the same six native seats.
 - [ ] Record the carrying Linux Playwright result for the terminology and six-plate changes.
+- [x] Verified packaged layouts with five or six plates require runtime 1.3.0,
+      while packages with four plates keep their previous runtime requirement.
 - [x] Save and render a rectangular per-plate border with editable color and width.
 - [x] Verify preset and per-plate aspect and fit in saved packages and Windows Chromium, including a 3:4 center crop and the same input in a 16:9 solo preset.
 - [x] The carrying [Linux E2E step](https://github.com/yasermostafaee/cg/actions/runs/44128971338/job/134201941267)

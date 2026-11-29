@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fontFaces } from './build-guide.mjs';
+import { isReleaseVersion } from './release-version.mjs';
 
 const COPY = {
   fa: {
@@ -151,8 +152,16 @@ export function parseReleaseHistory(source) {
     if (!['development', 'prepared', 'published'].includes(status)) {
       throw new Error(at + '.status must be development, prepared or published');
     }
+    const candidateVersion = raw.candidateVersion;
+    if (
+      candidateVersion !== undefined &&
+      (version !== 'next' || status !== 'development' || !isReleaseVersion(candidateVersion))
+    ) {
+      throw new Error(at + '.candidateVersion must be a numeric version on the next-release draft');
+    }
     return {
       version,
+      ...(candidateVersion !== undefined && { candidateVersion }),
       title: legacy
         ? legacyTranslation(requiredText(raw.title, at + '.title'))
         : translation(raw.title, at + '.title', arabic),
@@ -374,7 +383,11 @@ export function releaseHistoryHtml(data, options = {}) {
   const currentVersion = options.currentVersion;
   if (
     currentVersion !== undefined &&
-    !data.releases.some((release) => release.version === currentVersion)
+    !data.releases.some(
+      (release) =>
+        release.version === currentVersion ||
+        (release.version === 'next' && release.candidateVersion === currentVersion),
+    )
   ) {
     throw new Error(
       'release history has no entry for build version ' +

@@ -25,6 +25,8 @@
       details preserved. Keep subsequent work and pending checks under `next`.
 - [x] 1.11 Keep customer-specific delivery dates internal. Public history describes version
       changes and shows a release date only when one is recorded for the public release.
+- [x] 1.12 Prepare the internal `1.3.0` candidate from the six-plate build. Record its
+      numeric installer version on `next` and keep the pending notes there until delivery.
 
 ## 2. Generator and delivery
 

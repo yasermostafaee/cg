@@ -57,17 +57,27 @@ import { REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.2.11 applies input fit and crop overrides for shared plates in each preset.
  * 1.2.12 applies an authored output reference independently of composition dimensions.
  * 1.2.13 adds the Upcoming Programs scene element.
+ * 1.3.0 accepts CG Control layouts with more than four authored plates.
  */
-export const CG_RUNTIME_VERSION = '1.2.13';
+export const CG_RUNTIME_VERSION = '1.3.0';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
+const SIX_PLATE_LAYOUT_RUNTIME_VERSION = '1.3.0';
+const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
 export function requiredRuntimeVersionForScene(
-  scene: Pick<Scene, 'layers' | 'compositions' | 'lookGroups' | 'outputReference'>,
+  scene: Pick<
+    Scene,
+    'layers' | 'compositions' | 'lookGroups' | 'outputReference' | 'controlLiveLayout'
+  >,
   requiresLivePlatePaintOrder = false,
 ): string {
+  if ((scene.controlLiveLayout?.frames.length ?? 0) > LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT) {
+    return SIX_PLATE_LAYOUT_RUNTIME_VERSION;
+  }
+
   const compositions = [scene, ...(scene.compositions ?? [])];
   const hasElement = (matches: (element: Element) => boolean): boolean => {
     const visit = (element: Element): boolean =>

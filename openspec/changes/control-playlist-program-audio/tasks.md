@@ -22,3 +22,21 @@
       a single explicit Apply, pending-to-applied acknowledgement and the backup sign-in refusal.
 - [ ] 3.2 Verify gain and duplicate-path behaviour with the real Playout plant.
 - [x] 3.3 The carrying [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/42732260602/job/129553014124) on `c58750ec` completed successfully, including its actual `E2E` step. The real plant remains open in 3.2.
+
+## 4. Original Playlist mute
+
+- [x] 4.1 Confirm the read-only 21.32 OpenAPI for Playout `2.20.0-beta.4-build.18` advertises
+      the optional nullable `muted` field in `ProgrammeGainRequest`.
+- [x] 4.2 Carry mute state and edits over the authorized programme-gain path, preserving gain
+      and compatibility with Playout versions that expose numeric gain only.
+- [x] 4.3 Expose the independent mute control while a multi-plate layout is on air and localize its
+      state and feedback in English, Persian and Arabic. Keep numeric gain available independently.
+- [ ] 4.4 Verify that changing presets and Focus leaves mute unchanged, old responses still support
+      numeric gain, and mute and unmute retain the configured gain.
+- [ ] 4.5 Verify the authorized response and actual programme audio on the target station with a
+      visible Playlist frame, a preset without that frame, and Focus on a different frame. Confirm
+      other sources remain audible and the configured Playlist level returns when unmuted.
+- [x] 4.6 Release a mute set by CG Control only after the final on-air multi-plate layout on that
+      channel stops or clears. The authenticated loopback tests exercised Stop, Clear, Stop All
+      and Clear All without a further UI read. Service tests covered a remaining layout,
+      an in-flight mute and a pre-existing Playout mute.

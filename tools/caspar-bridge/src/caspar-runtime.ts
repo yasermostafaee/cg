@@ -2197,6 +2197,7 @@ interface ManagedPaging {
 
 export class CasparRuntime {
   readonly stackChanged = new Emitter<readonly StackItemState[]>();
+  readonly #multiPlateOutputEnded = new Emitter<number>();
   /** `DESKTOP-APPS-01-D` j — the strays Station setup shows changed. */
   readonly straysChanged = new Emitter<readonly StationStray[]>();
   readonly healthChanged = new Emitter<ConnectionHealth>();
@@ -10192,6 +10193,8 @@ export class CasparRuntime {
     // succeeded when nothing reached CasparCG is the same lie in the other direction.
     if (this.#noServerReachable()) return { accepted: false, errorCode: 'disconnected' };
     const item = this.#reconciler.get(itemId);
+    const multiPlate = item !== null && this.#multiBoxCountForItem(slot.channel, item) > 1;
+    const generation = this.#amcpGeneration;
     const version = this.#templates.heldVersion(itemId);
     const template =
       (version === undefined ? null : this.#templates.infoOf(version)) ??
@@ -10217,7 +10220,7 @@ export class CasparRuntime {
         itemId,
         template?.controlLiveLayout === undefined ? undefined : slot,
       );
-      await this.teardownLiveLayers(itemId);
+      const platesCleared = await this.teardownLiveLayers(itemId);
       const foreground = await this.#clearRestoredForeground(itemId);
       // Urgent lane, like out(): an air-affecting verb does not queue behind loads.
       const { ok, onPrimary, errorCode, command } = await this.#send(
@@ -10241,6 +10244,9 @@ export class CasparRuntime {
         // Late receipts from the stopped page cannot act during a subsequent Take.
         if (this.#takeTokens.get(itemId) === take) this.#takeTokens.delete(itemId);
         this.#rewindPicturePages(itemId, template, current.fields);
+      }
+      if (multiPlate && ok && onPrimary && foreground.ok && platesCleared) {
+        this.#noteMultiPlateEnd(itemId, slot, seq, generation);
       }
       return {
         accepted: ok && foreground.ok,
@@ -10945,6 +10951,9 @@ export class CasparRuntime {
     // R-006 — see #noServerReachable(). An out cannot reach a dead server either; claiming it
     // succeeded would be the mirror-image lie (an operator believing a graphic came OFF).
     if (this.#noServerReachable()) return { accepted: false, errorCode: 'disconnected' };
+    const item = this.#reconciler.get(itemId);
+    const multiPlate = item !== null && this.#multiBoxCountForItem(slot.channel, item) > 1;
+    const generation = this.#amcpGeneration;
     const controlPage = this.#controlLayoutPage(itemId);
     const seq = this.#nextSeq();
     this.#reconciler.applyIntent({ kind: 'out', itemId }, seq);
@@ -10966,7 +10975,7 @@ export class CasparRuntime {
       behind it.
     */
     await this.#hideControlLiveOutput(itemId, controlPage);
-    await this.teardownLiveLayers(itemId);
+    const platesCleared = await this.teardownLiveLayers(itemId);
     // D-201 — titles sit above the plates, so they come down after the pictures but before the
     // background page. Hiding is part of the helper, so even a refused CLEAR cannot strand text.
     const foreground = await this.#clearForegroundPage(itemId);
@@ -10996,6 +11005,9 @@ export class CasparRuntime {
     if (ok && onPrimary) this.#reconciler.noteProducerCleared(itemId);
     // `B-253` — and the mixer residue goes with the producer. See the method.
     await this.#resetEmptiedLayerMixer(slot, { ok, onPrimary });
+    if (multiPlate && ok && onPrimary && foreground.ok && platesCleared) {
+      this.#noteMultiPlateEnd(itemId, slot, seq, generation);
+    }
     // §8 — CLEAR is the escape hatch, so it is the verb where "the command never
     // left" versus "CasparCG refused it" matters MOST: the first is fixed by
     // waiting for the link, the second means the graphic is still on air and
@@ -11670,10 +11682,59 @@ export class CasparRuntime {
   */
   #multiBoxCount(channel: number, templateId: string): number {
     // `CHANNEL-TEMPLATES-01` — the declaration of the version `channel` lists.
-    const template = this.#templates.getOn(channel, templateId);
+    return this.#declaredBoxCount(this.#templates.getOn(channel, templateId));
+  }
+
+  #multiBoxCountForItem(channel: number, item: StackItemState): number {
+    const version = this.#templates.heldVersion(item.itemId);
+    return version === undefined
+      ? this.#multiBoxCount(channel, item.templateId)
+      : this.#declaredBoxCount(this.#templates.infoOf(version));
+  }
+
+  #declaredBoxCount(template: TemplateInfo | null): number {
     if (template === null) return 0;
     if (liveSourceCarrierState(template) !== 'declared') return 0;
     return template.liveSources?.sources.length ?? 0;
+  }
+
+  /** Programme mute follows the entire held layout through presets and Focus. */
+  multiPlateAirState(channel: number): 'on-air' | 'unsettled' | 'off-air' {
+    if (this.#adapter.primarySession.state !== 'healthy') return 'unsettled';
+    let unsettled = false;
+    for (const item of this.#reconciler.snapshot()) {
+      if (
+        this.#slots.get(item.itemId)?.channel !== channel ||
+        this.#multiBoxCountForItem(channel, item) <= 1
+      )
+        continue;
+      if (!item.pending && (item.status === 'on-air' || item.status === 'playing')) {
+        return 'on-air';
+      }
+      if (
+        this.#ownsLiveSeats(item.itemId) ||
+        this.#takingUpcoming.has(item.itemId) ||
+        this.#pendingRestore.has(item.itemId) ||
+        (item.status === 'unverified' && this.#loaded.has(item.itemId))
+      )
+        unsettled = true;
+    }
+    return unsettled ? 'unsettled' : 'off-air';
+  }
+
+  /** The Bridge uses the confirmed end of a layout to release its programme mute. */
+  onMultiPlateOutputEnded(handler: (channel: number) => void): () => void {
+    return this.#multiPlateOutputEnded.subscribe(handler);
+  }
+
+  #noteMultiPlateEnd(itemId: string, slot: CommandSlot, seq: number, generation: number): void {
+    if (
+      this.#amcpGeneration === generation &&
+      this.#slots.get(itemId) === slot &&
+      this.#reconciler.get(itemId)?.lastIntentSeq === seq
+    ) {
+      this.#multiPlateOutputEnded.emit(slot.channel);
+    }
   }
 
   /**
@@ -24403,14 +24464,14 @@ export class CasparRuntime {
    * Best-effort per layer: one failing send must not strand the rest, exactly as
    * `removeAll` does not let one stuck item strand the graphics behind it.
    */
-  async teardownLiveLayers(itemId: string): Promise<void> {
+  async teardownLiveLayers(itemId: string): Promise<boolean> {
     const interruptedEffect = this.#frameTransitionInterrupts.get(itemId);
     interruptedEffect?.abort();
     const records = this.#liveLayers.get(itemId);
     if (records === undefined || records.length === 0) {
       // Still release: an empty entry is bookkeeping to drop, not a no-op to skip.
       this.releaseLiveLayers(itemId);
-      return;
+      return true;
     }
     if (interruptedEffect !== undefined) {
       // Clear pictures immediately. Keep the cleared slots reserved until this action's
@@ -24430,14 +24491,17 @@ export class CasparRuntime {
         }
       }
       this.releaseLiveLayers(itemId);
-      return;
+      return cleared.every(({ outcome }) => outcome.ok && outcome.onPrimary);
     }
+    let allClearedOnPrimary = true;
     for (const record of records) {
       const cleared = await this.#send(this.#builder.out(record.slot), this.#nextSeq(), 'urgent');
+      allClearedOnPrimary &&= cleared.ok && cleared.onPrimary;
       // `LOOK-SWITCH-01` — and the mixer only once the producer is gone (the method below).
       await this.#resetPlateMixerIfCleared(record.slot, cleared);
     }
     this.releaseLiveLayers(itemId);
+    return allClearedOnPrimary;
   }
 
   /**

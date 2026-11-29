@@ -10,6 +10,7 @@ type ReleaseHistoryChange =
 
 interface ReleaseHistoryEntry {
   version: string;
+  candidateVersion?: string;
   title: ReleaseHistoryTranslation;
   date: string | null;
   status: 'development' | 'prepared' | 'published';

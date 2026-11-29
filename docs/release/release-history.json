@@ -618,6 +618,7 @@
     },
     {
       "version": "next",
+      "candidateVersion": "1.3.0",
       "title": {
         "fa": "نسخهٔ بعدی",
         "en": "Next release",
@@ -671,6 +672,25 @@
               "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
               "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
               "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "صدای خروجی برنامه",
+            "en": "Programme audio",
+            "ar": "صوت خرج البرنامج"
+          },
+          "items": [
+            {
+              "fa": "وقتی یک چیدمان چندقابه روی آنتن است و Playout پشتیبانی می‌کند، اپراتور مجاز می‌تواند صدای خروجی اصلی فهرست پخش را قطع و وصل کند. این کنترل به پریست، فوکوس یا دیده‌شدن تصویر فهرست پخش وابسته نیست. با وصل صدا، سطح تنظیم‌شده برمی‌گردد و صدای دیگر منابع تغییری نمی‌کند.",
+              "en": "When a multi-plate layout is on air and Playout supports it, an authorized operator can mute and unmute the original Playlist programme audio. The action works across presets and Focus, even with the Playlist picture off air. Unmuting restores the configured level. Audio from other sources is unchanged.",
+              "ar": "عند بث تخطيط متعدد الإطارات وتوفّر الدعم في Playout، يمكن للمشغّل المخوّل كتم صوت الخرج الأصلي لقائمة التشغيل وإعادته. يعمل هذا التحكم مع مختلف الإعدادات المسبقة وحالات التركيز، حتى عند غياب صورة قائمة التشغيل عن البث. يعود الصوت إلى مستواه المضبوط عند إلغاء الكتم، وتظلّ أصوات المصادر الأخرى كما هي."
+            },
+            {
+              "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
+              "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
+              "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
             }
           ]
         }
@@ -742,9 +762,9 @@
           "ar": "تحقق من عرض الإدخالات الحيّة وPlaylist وMedia معًا في PVW والصور المصغّرة في نافذة اختيار المصدر بحساب مشغّل على 21.32."
         },
         {
-          "fa": "تنظیم بهرهٔ خروجی اصلی Playlist و بی‌صدابودن کپی آن در قاب روی ایستگاه آزموده شوند.",
-          "en": "Verify original Playlist gain and muted frame copies on the target station.",
-          "ar": "تحقق على المحطة المستهدفة من مستوى الصوت الأصلي لقائمة التشغيل وكتم نسخه داخل الإطارات."
+          "fa": "روی ایستگاه، تنظیم سطح صدای اصلی فهرست پخش و قطع و وصل آن را با قاب نمایان، پریست بدون آن قاب و فوکوس روی قابی دیگر بررسی کنید. با یک یا چند چیدمان روی آنتن، توقف و پاک‌کردن تکی و گروهی را هم بررسی کنید تا فقط قطع صدای CG Control بعد از آخرین چیدمان رفع شود. صدای کپی داخل قاب و دیگر منابع باید در وضعیت قبلی بماند.",
+          "en": "On the target station, verify original Playlist gain and mute with the frame visible, absent from a preset, and while focusing a different frame. Test individual and bulk Stop and Clear with one and multiple layouts. Only the CG Control mute should be released after the final layout. Check that the frame copy stays silent and other sources' audio is unchanged.",
+          "ar": "تحقق على المحطة المستهدفة من ضبط مستوى الصوت الأصلي لقائمة التشغيل وكتمه عند ظهور إطارها وغيابه عن إعداد مسبق وعند التركيز على إطار آخر. اختبر الإيقاف والمسح الفردي والجماعي مع تخطيط واحد وعدة تخطيطات. يجب أن ينتهي كتم CG Control فقط بعد آخر تخطيط، مع بقاء النسخة داخل الإطار مكتومة وأصوات المصادر الأخرى على حالها."
         },
         {
           "fa": "مسیر Share را در چیدمان دو سروری با هویت سرویس Bridge و قاب‌های Crop edges را در PGM سرور هدف بررسی کنید.",

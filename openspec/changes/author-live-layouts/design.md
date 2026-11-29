@@ -35,7 +35,8 @@ The editor and authoring schema share a six-plate limit for the layout and per-p
 Six independently assigned plates exercise the same arrangement and source-seating paths as smaller
 layouts. The configured live layer band determines the seats available on Programme.
 A saved layout with more than four plates requires CG Control and CG Bridge that accept the
-expanded authoring schema. Existing layouts load through the same schema and fields.
+expanded authoring schema. The package declares the 1.3.0 runtime floor to give an older Control
+an actionable version message at import. Existing layouts load through the same schema and fields.
 
 The Plate tab contains the shared Layout effects disclosure. The editor's passive preview
 feeds live inputs and loads media posters. Each video player opens a moving preview for its
