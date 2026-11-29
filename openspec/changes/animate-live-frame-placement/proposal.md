@@ -13,3 +13,5 @@ Inspector preview cue unless the operator has selected a new cue in the meantime
 A programme-following preview settles on the confirmed preset without replaying the effect.
 Use the same measured channel-frame budget for a separately rehearsed effect.
 Hold linked titles through movement, then restore the destination preset's authored visibility.
+Allow ordinary resident frames to cross during a placement update when their starting and
+settled positions are disjoint, preserving the native layer order.

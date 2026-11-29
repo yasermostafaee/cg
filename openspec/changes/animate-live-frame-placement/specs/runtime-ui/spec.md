@@ -13,6 +13,18 @@ Fade disabled. The effect duration SHALL be configurable from 100 to 1000 ms.
 - **AND** PGM runs the selected effect only after Update on air
 - **AND** off-air Update continues to store the placement for the next Take
 
+#### Scenario: Move a frame past another frame on Programme
+
+- **GIVEN** two ordinary live frames have verified resident seats and disjoint starting and
+  destination clips
+- **WHEN** the operator applies a motion whose path crosses the other frame
+- **THEN** Programme completes the selected motion with the existing pictures and audio
+- **AND** the lower native picture passes behind the upper picture while they intersect
+- **AND** on a supporting page, a verified opaque upper picture also covers the affected
+  artwork of the lower frame
+- **AND** masked or linked frame groups and conflicting destination overlaps keep their
+  existing safety checks
+
 #### Scenario: Combine Fade and motion
 
 - **WHEN** motion is Cut and Fade is enabled

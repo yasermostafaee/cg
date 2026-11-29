@@ -2375,6 +2375,143 @@ test('Frames drafts the authored box and whole-template Position moves the retai
   }
 });
 
+test('B-469 drags a live frame across another in PVW and applies Linear on air', async ({
+  page,
+}) => {
+  const handle = await boot(true);
+  const engine = mock;
+  if (engine === null) throw new Error('Test engine is unavailable');
+  await handle.runtime.whenServerHealthy(15_000);
+  const templateId = 'tpl-frame-crossing';
+  const itemId = 'frame-crossing';
+  const { scene } = await unpack(await buildPositionedVcg(templateId));
+  const layer = scene.layers[0];
+  const transform = layer?.children[0]?.transform;
+  if (layer === undefined || transform === undefined) throw new Error('Missing frame fixture');
+  scene.defaultPosition = undefined;
+  scene.fields = [];
+  scene.bindings = [];
+  const plate = (
+    id: string,
+    x: number,
+    zIndex: number,
+    operatorMove: boolean,
+  ): VideoPlaceholderElement => ({
+    id,
+    name: id,
+    type: 'video-placeholder',
+    routeKey: id,
+    operatorMove,
+    transform: {
+      ...transform,
+      position: { x, y: 270 },
+      size: { w: 480, h: 270 },
+      anchor: { x: 0, y: 0 },
+    },
+    opacity: 1,
+    visible: true,
+    locked: false,
+    zIndex,
+  });
+  layer.children = [plate('moving', 0, 1, true), plate('stationary', 720, 0, false)];
+  const liveSources = buildTemplateLiveSources(scene);
+  expect(liveSources.platePaintOrder).toEqual(['stationary', 'moving']);
+  const { html } = await new ExporterSingleFile({
+    cgJsIife,
+    cgCss,
+    fontsCss: '',
+    assets: { get: () => Promise.resolve(null), bytes: () => Promise.resolve(null) },
+  }).produce(scene);
+  expect(
+    handle.runtime.setSourceCatalog({
+      layerRange: { start: 60, end: 79 },
+      sources: [
+        {
+          id: 'moving-source',
+          name: 'Moving source',
+          format: '1080i5000',
+          producer: { kind: 'route', channel: 2 },
+        },
+        {
+          id: 'stationary-source',
+          name: 'Stationary source',
+          format: '1080i5000',
+          producer: { kind: 'ndi', source: 'CROSSING-TEST' },
+        },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  handle.runtime.templateImport({ ...TEMPLATE, templateId, liveSources }, html, 1);
+  expect(
+    handle.runtime.setSourceAssignments({
+      assignments: [
+        { templateId, plateId: 'moving', sourceId: 'moving-source' },
+        { templateId, plateId: 'stationary', sourceId: 'stationary-source' },
+      ],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(
+    await handle.runtime.loadFixed({ channel: 1, layer: 59 }, itemId, templateId, {}),
+  ).toMatchObject({ accepted: true });
+
+  await openConsole(page, handle.url);
+  await showMonitors(page);
+  const row = page.getByRole('region', { name: 'Layers' }).locator('[data-layer="59"]');
+  await row.locator('[data-row-body]').click();
+  await row.getByRole('button', { name: 'PLAY', exact: true }).click();
+  await expect(row).toHaveAttribute('aria-label', /ON AIR$/);
+  const seat = (source: string) =>
+    Number(
+      engine
+        .receivedCommands()
+        .find(({ line }) => line.startsWith('PLAY 1-') && line.includes(source))
+        ?.line.match(/^PLAY 1-(\d+) /)?.[1],
+    );
+  expect(seat('route://2')).toBeGreaterThanOrEqual(60);
+  expect(seat('CROSSING-TEST')).toBeGreaterThan(seat('route://2'));
+
+  await row.getByRole('button', { name: 'ON PVW', exact: true }).click();
+  const pvw = page.getByRole('region', { name: 'PREVIEW (PVW)' });
+  await pvw.getByRole('button', { name: 'Edit frames in Preview', exact: true }).click();
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  const effect = inspector.getByRole('group', { name: 'Move / resize effect', exact: true });
+  await effect.getByRole('combobox', { name: 'Motion' }).selectOption('linear');
+  const move = pvw.getByRole('button', { name: 'Move frame for Moving source', exact: true });
+  const outline = move.locator('..');
+  await expect(move).toBeVisible();
+  const start = await move.boundingBox();
+  const frame = await outline.boundingBox();
+  if (start === null || frame === null) throw new Error('Missing moving frame bounds');
+
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 3 * frame.width, y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await outline.boundingBox())?.x ?? 0)
+    .toBeGreaterThan(frame.x + 2.5 * frame.width);
+  const draft = row.getByText('● draft', { exact: true });
+  await expect(draft).toBeVisible();
+  const placementX = () =>
+    handle.runtime.stackSnapshot(1).find((item) => item.itemId === itemId)?.framePlacements?.[0]
+      ?.rect.x;
+  expect(placementX()).toBeUndefined();
+
+  const beforeApply = engine.receivedCommands().length;
+  await inspector.getByRole('button', { name: 'Apply staged edits to the on-air row' }).click();
+  await expect.poll(() => placementX() ?? 0).toBeGreaterThan(1320);
+  await expect(draft).toHaveCount(0);
+  await expect(row).toHaveAttribute('aria-label', /ON AIR$/);
+  expect(
+    engine
+      .receivedCommands()
+      .slice(beforeApply)
+      .map(({ line }) => line),
+  ).toContainEqual(expect.stringMatching(/^MIXER 1-\d+ FILL .* [1-9]\d* linear DEFER$/));
+});
+
 test('R-117 PVW outlines use authored stages and Move grabs graphics independently', async ({
   page,
 }) => {

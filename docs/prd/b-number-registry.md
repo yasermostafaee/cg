@@ -4417,3 +4417,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-11-29 — The Inspector Timing divider takes B-468
 
 - B-468 — Keep one divider under collapsed Timing, `docs/prd/bugs-runtime.md`.
+
+### 2026-11-29 — On-air live frame crossover takes B-469
+
+- B-469 — Animate an on-air frame past a neighbouring frame, `docs/prd/bugs-runtime.md`.

@@ -14404,3 +14404,17 @@ English, Persian and Arabic. Expanding Timing restores the normal section bounda
 
 **Regression.** The Inspector browser test measures the divider when collapsing and
 reopening Timing, including after changing the interface direction.
+
+## [~] B-469 — Animate an on-air frame past a neighbouring frame ⟨priority: high — owner, 2026-11-29⟩ — `openspec/changes/animate-live-frame-placement/`
+
+**Repro.** In a live layout on Programme, move a plate from one side of another plate to
+the other in PVW. Both settled layouts are disjoint. Select Linear and press Update on air.
+Some resident layer orders cause `frame-transition-layer-order` even though the path
+without an intervening frame works.
+
+**Expected.** Ordinary frames with disjoint endpoints can cross during the selected motion.
+The resident lower picture passes behind the upper one while both inputs keep running.
+Overlapping destinations and linked or masked plates retain their existing ordering checks.
+
+**Regression.** Verify the native mixer and programme page updates, the settled placement,
+and a conflicting final overlap that must be refused before any writes.

@@ -668,6 +668,12 @@ interface LiveFrameEffect {
   readonly transition: FrameTransition;
   readonly frames: FrameTransitionPhase['frames'];
   readonly plateIds: readonly string[];
+  readonly plateStackAt?: (
+    from: number,
+    to: number,
+    fromOpacity: number,
+    toOpacity: number,
+  ) => FrameTransitionPhase['plateStack'];
   readonly authoredPreset?: true;
   /** Authored underlays kept with the artwork during an animated preset phase. */
   readonly movingFallbacks?: ReadonlySet<string>;
@@ -1097,6 +1103,12 @@ function frameEffectPaintOrderBlockers(
   visible: readonly LiveLayerRecord[],
   changes: ReadonlyMap<LiveLayerRecord, LivePlatePlacement['fit']>,
   order: readonly string[] | undefined,
+  allowsCrossing?: (
+    moving: LiveLayerRecord,
+    movingTo: NormalizedRect,
+    other: LiveLayerRecord,
+    otherTo: NormalizedRect,
+  ) => boolean,
 ): Set<string> {
   const ranks = new Map(order?.map((plateId, rank) => [plateId, rank]));
   const blockers = new Set<string>();
@@ -1108,9 +1120,12 @@ function frameEffectPaintOrderBlockers(
       const otherRank = ranks.get(other.sourceId);
       if (otherRank === undefined || otherRank === ownRank) continue;
       const nativeOrder = record.slot.layer < other.slot.layer;
-      if (nativeOrder === ownRank < otherRank) continue;
+      const reversesAuthoredOrder = nativeOrder !== ownRank < otherRank;
+      if (!reversesAuthoredOrder && allowsCrossing === undefined) continue;
       const target = changes.get(other)?.clip ?? other.clip;
-      if (clipsCanCross(record.clip, fit.clip, other.clip, target)) blockers.add(other.sourceId);
+      if (!clipsCanCross(record.clip, fit.clip, other.clip, target)) continue;
+      const retainedOrder = allowsCrossing?.(record, fit.clip, other, target);
+      if (reversesAuthoredOrder && !retainedOrder) blockers.add(other.sourceId);
     }
   }
   return blockers;
@@ -6662,7 +6677,7 @@ export class CasparRuntime {
       !movingMask && this.#sessions.B !== undefined
         ? { primaryOnly: page.session, primaryQueue: page.session.queue }
         : undefined;
-    const effect = edit.effect;
+    let effect = edit.effect;
     const baselineRef = this.#liveLayers.get(itemId);
     const baseline = baselineRef ?? [];
     const framePage = this.#liveFramePages.get(itemId);
@@ -6734,17 +6749,63 @@ export class CasparRuntime {
       }
     }
 
-    // A seat's layer is fixed throughout an effect. Refuse a crossing that would show the
-    // opposite of the authored paint order; either endpoint alone can be disjoint.
+    // Ordinary frames with disjoint endpoints use their resident depths while crossing.
+    // Both endpoint plans still enforce the authored order of overlapping or linked plates.
     if (effect !== undefined && effect.transition.motion !== 'cut') {
-      const carrier = this.#templates.infoOf(page.version)?.liveSources;
-      const order = carrier === undefined ? undefined : lookPlatePaintOrder(carrier, lookId);
-      if (frameEffectPaintOrderBlockers(visible, changes, order).size > 0) {
-        return {
-          accepted: false,
-          errorCode: 'frame-transition-layer-order',
-          message: 'Use Cut to move these frames across each other on air.',
-        };
+      const template = this.#templates.infoOf(page.version);
+      const carrier = template?.liveSources;
+      if (carrier !== undefined) {
+        const protectedPlates = new Set(
+          exactPlateEdges(lookPlateMasks(carrier, lookId), lookPlateReveals(carrier, lookId)),
+        );
+        for (const { id, overlay } of template?.controlLiveLayout?.frames ?? []) {
+          if (overlay === undefined) continue;
+          protectedPlates.add(id);
+          protectedPlates.add(overlay.frameId);
+        }
+        const seatCounts = new Map<string, number>();
+        for (const { sourceId } of visible)
+          seatCounts.set(sourceId, (seatCounts.get(sourceId) ?? 0) + 1);
+        const ordinary = ({ role, sourceId }: LiveLayerRecord) =>
+          role === 'fill' && seatCounts.get(sourceId) === 1 && !protectedPlates.has(sourceId);
+        const crossings: [lower: LiveLayerRecord, upper: LiveLayerRecord][] = [];
+        const blockers = frameEffectPaintOrderBlockers(
+          visible,
+          changes,
+          lookPlatePaintOrder(carrier, lookId),
+          (moving, movingTo, other, otherTo) => {
+            if (
+              !ordinary(moving) ||
+              !ordinary(other) ||
+              intersectNormalizedRects(moving.clip, other.clip) !== null ||
+              intersectNormalizedRects(movingTo, otherTo) !== null
+            )
+              return false;
+            crossings.push(
+              moving.slot.layer < other.slot.layer ? [moving, other] : [other, moving],
+            );
+            return true;
+          },
+        );
+        if (blockers.size > 0) {
+          return {
+            accepted: false,
+            errorCode: 'frame-transition-layer-order',
+            message: 'Use Cut to move these frames across each other on air.',
+          };
+        }
+        if (crossings.length > 0 && foreground !== undefined) {
+          const plateStackAt = await this.#residentCrossingPlateStack(
+            itemId,
+            page,
+            carrier,
+            lookId,
+            crossings,
+            changes,
+            effect,
+          );
+          if (plateStackAt !== undefined) effect = { ...effect, plateStackAt };
+        }
       }
     }
 
@@ -7015,6 +7076,73 @@ export class CasparRuntime {
     }
   }
 
+  async #residentCrossingPlateStack(
+    itemId: string,
+    page: ResidentOutputPage,
+    carrier: TemplateLiveSources,
+    lookId: string | undefined,
+    crossings: readonly [lower: LiveLayerRecord, upper: LiveLayerRecord][],
+    changes: ReadonlyMap<LiveLayerRecord, LivePlatePlacement['fit']>,
+    effect: LiveFrameEffect,
+  ): Promise<LiveFrameEffect['plateStackAt']> {
+    const frames = activeLookOf(carrier, lookId)?.transitionFrames;
+    if (
+      frames === undefined ||
+      !this.#hasFramePlacementMarker(page.version, CG_LIVE_NATIVE_BORDER_PAGE_MARKER)
+    )
+      return undefined;
+    const representable = crossings.filter((pair) =>
+      pair.every(({ sourceId }) => frames[sourceId] !== undefined),
+    );
+    const upper = [...new Set(representable.map(([, record]) => record))];
+    const opaque = new Set(
+      await this.#proveOpaquePlateSources(
+        page,
+        upper.map((record) => ({ frameId: record.sourceId, record })),
+      ),
+    );
+    if (opaque.size === 0) return undefined;
+    const sceneClip = this.#sceneClipFromMixer(itemId, page.slot.channel, carrier);
+    const records = [...new Set(representable.flat())].sort((a, b) => a.slot.layer - b.slot.layer);
+    const stack = records.flatMap<{
+      frameKey: string;
+      cover?: { from: NormalizedRect; to: NormalizedRect; fades: boolean };
+    }>((record) => {
+      const frame = frames[record.sourceId];
+      if (frame === undefined) return [];
+      if (!opaque.has(record.sourceId)) return [{ frameKey: frame.frameKey }];
+      const fit = changes.get(record) ?? record;
+      const before = intersectNormalizedRects(record.fill, record.clip);
+      const after = intersectNormalizedRects(fit.fill, fit.clip);
+      if (before === null || after === null) return [{ frameKey: frame.frameKey }];
+      return [
+        {
+          frameKey: frame.frameKey,
+          cover: {
+            from: sceneClip(before),
+            to: sceneClip(after),
+            fades:
+              effect.transition.fade &&
+              (changes.has(record) || effect.plateIds.includes(record.sourceId)),
+          },
+        },
+      ];
+    });
+    if (stack.length > 128 || !stack.some(({ cover }) => cover !== undefined)) return undefined;
+    return (from, to, fromOpacity, toOpacity) =>
+      stack.map(({ frameKey, cover }) => ({
+        frameKey,
+        ...(cover !== undefined && {
+          cover: {
+            from: rectAtProgress(cover.from, cover.to, from),
+            to: rectAtProgress(cover.from, cover.to, to),
+            fromOpacity: cover.fades ? fromOpacity : 1,
+            toOpacity: cover.fades ? toOpacity : 1,
+          },
+        }),
+      }));
+  }
+
   async #runLiveFrameEffect(
     channel: number,
     effect: LiveFrameEffect,
@@ -7135,8 +7263,10 @@ export class CasparRuntime {
         elapsed / totalFrames,
         (elapsed + step.frames) / totalFrames,
       );
+      const plateStack = effect.plateStackAt?.(progress, step.progress, opacity, step.opacity);
       const told = await tell({
         ...(decorationOpacity?.length && { decorationOpacity }),
+        ...(plateStack !== undefined && { plateStack }),
         durationMs,
         ...(hold > 0 && { delayMs: hold }),
         ...(effect.authoredPreset && { authoredPreset: true }),
@@ -15302,7 +15432,7 @@ export class CasparRuntime {
               })?.fill;
         return plate !== undefined && opaqueFitCoversPlate(fit, plate, raster);
       });
-      const covered = await this.#focusSlideCoveredFallbacks(page, candidates);
+      const covered = await this.#proveOpaquePlateSources(page, candidates);
       if (covered.length > 0)
         movement = { ...movement, slide: { ...movement.slide, hideFallbackPlateIds: covered } };
     }
@@ -15407,26 +15537,12 @@ export class CasparRuntime {
       if (outgoingBox !== undefined && incomingBox !== undefined) {
         const cells = framePlacementRects(carrier, from.presetId, placements);
         const opaque = new Set(
-          await this.#focusSlideCoveredFallbacks(page, [
+          await this.#proveOpaquePlateSources(page, [
             { frameId: from.frameId, record: outgoing },
             { frameId: to.frameId, record: incoming },
           ]),
         );
-        const raster = this.#channelSettings.rasterFor(channel);
-        const reference = resolveOutputReference(carrier);
-        const scale = outputScale(raster, reference);
-        const pad = outputLetterbox(raster, reference);
-        const origin = outputTranslate(
-          carrier,
-          this.#effectivePosition(itemId, carrier.defaultPosition),
-          reference,
-        );
-        const sceneClip = (rect: NormalizedRect) => ({
-          x: (rect.x * raster.width - pad.x) / scale - origin.x,
-          y: (rect.y * raster.height - pad.y) / scale - origin.y,
-          width: (rect.width * raster.width) / scale,
-          height: (rect.height * raster.height) / scale,
-        });
+        const sceneClip = this.#sceneClipFromMixer(itemId, channel, carrier);
         const last = movement.steps.at(-1);
         const inset = (rect: typeof outgoingBox) => ({
           x: rect.x + rect.width * 0.375,
@@ -15499,7 +15615,25 @@ export class CasparRuntime {
     });
   }
 
-  async #focusSlideCoveredFallbacks(
+  #sceneClipFromMixer(itemId: string, channel: number, carrier: TemplateLiveSources) {
+    const raster = this.#channelSettings.rasterFor(channel);
+    const reference = resolveOutputReference(carrier);
+    const scale = outputScale(raster, reference);
+    const pad = outputLetterbox(raster, reference);
+    const origin = outputTranslate(
+      carrier,
+      this.#effectivePosition(itemId, carrier.defaultPosition),
+      reference,
+    );
+    return (rect: NormalizedRect): NormalizedRect => ({
+      x: (rect.x * raster.width - pad.x) / scale - origin.x,
+      y: (rect.y * raster.height - pad.y) / scale - origin.y,
+      width: (rect.width * raster.width) / scale,
+      height: (rect.height * raster.height) / scale,
+    });
+  }
+
+  async #proveOpaquePlateSources(
     page: ResidentOutputPage,
     candidates: readonly { frameId: string; record: LiveLayerRecord }[],
   ): Promise<string[]> {
@@ -18486,7 +18620,7 @@ export class CasparRuntime {
       // Each page receives the remaining allowance when its update is sent.
       const holdMs = phase.delayMs ?? 0;
       const startsAt = performance.now() + holdMs;
-      const plateStack = pictureStack(kind, phase);
+      const plateStack = phase.plateStack ?? pictureStack(kind, phase);
       const movingArtwork =
         phase.focusSlide !== undefined ||
         phase.focusArtwork !== undefined ||

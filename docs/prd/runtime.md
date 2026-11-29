@@ -5327,6 +5327,8 @@ Adopting an inherited checkpoint and activating the installed Bridge service rem
 **Acceptance:**
 
 - WHEN an eligible on-air row has a frame placement draft THEN the operator can choose motion, Fade and duration in Position. PVW follows the draft immediately and Update on air runs the chosen effect.
+- WHEN two ordinary frames overlap only in transit during Update on air THEN the selected
+  motion runs at their existing native depths. The lower picture passes behind the upper.
 - WHEN Fade is enabled with Cut THEN the frame fades out, switches geometry, then fades in. WHEN Fade is enabled with motion THEN opacity dips while the frame moves.
 - WHEN the effect runs THEN the seated image, mask and attached artwork follow the same placement and the input and its audio continue. Stop, Clear and emergency silence retain priority.
 - WHEN a running template lacks effect support THEN regular frame placement remains available under its existing guards.

@@ -2750,14 +2750,16 @@ it('refuses a Control Focus slide transaction and restores the previously shown 
   expect(mock!.stagedMixerCount(1)).toBe(0);
 });
 
+// Matroska EBML/Tracks prefix with a single AVC/HEVC Main10-compatible video configuration.
+const OPAQUE_MATROSKA_PREFIX = Buffer.from(
+  'GkXfo4tCgohtYXRyb3NrYRhTgGfXFlSua9Ku0IOBAYaQVl9NUEVHSC9JU08vSEVWQ2OisAECAAAAAAAAAAAAAAAAAAABAAAAAAADIAABAARAAQwAIQABAANCAQEiAAEAA0QBAeCGsIGguoFa',
+  'base64',
+);
+
 async function bootOpaquePlate(directory: string, ordinary: boolean, adjacentProducer = false) {
   const plateId = ordinary ? focusFrameIds[2] : focusFrameIds[0];
   const mediaId = ordinary ? 'src-c' : 'src-a';
-  // Matroska EBML/Tracks prefix with a single AVC/HEVC Main10-compatible video configuration.
-  const bytes = Buffer.from(
-    'GkXfo4tCgohtYXRyb3NrYRhTgGfXFlSua9Ku0IOBAYaQVl9NUEVHSC9JU08vSEVWQ2OisAECAAAAAAAAAAAAAAAAAAABAAAAAAADIAABAARAAQwAIQABAANCAQEiAAEAA0QBAeCGsIGguoFa',
-    'base64',
-  );
+  const bytes = OPAQUE_MATROSKA_PREFIX;
   const fingerprint = createHash('sha256').update(bytes).digest('hex');
   const replica = path.join(directory, fingerprint + '.mkv').replaceAll('\\', '/');
   const file = adjacentProducer
@@ -5878,6 +5880,249 @@ it.each([
     expect(r.stackSnapshot()[0]?.framePlacements).toEqual([MOVED_FRAME]);
   },
 );
+
+it.each([false, true])(
+  'checks a disjoint frame move behind a resident plate (stationary mask: %s)',
+  async (masked) => {
+    const itemId = 'item-1';
+    const from = { x: 0, y: 270, width: 480, height: 270 };
+    const stationaryRect = { ...from, x: 720 };
+    const destination = { frameKey: FRAME.frameKey, rect: { ...from, x: 1440 } };
+    const transition = { motion: 'linear', fade: false, durationMs: 160 } as const;
+    const info = template(
+      [
+        { id: 'guest-1', rect: from, operatorFrame: FRAME },
+        { id: 'guest-2', rect: stationaryRect },
+      ],
+      true,
+    );
+    const liveSources = info.liveSources!;
+    const r = await boot({
+      template: {
+        ...info,
+        liveSources: {
+          ...liveSources,
+          platePaintOrder: ['guest-2', 'guest-1'],
+          sources: liveSources.sources.map((source) =>
+            masked && source.sourceId === 'guest-2'
+              ? {
+                  ...source,
+                  liveMask: {
+                    mode: 'inside',
+                    rects: [{ x: 0.25, y: 0.25, width: 0.5, height: 0.5 }],
+                  },
+                }
+              : source,
+          ),
+        },
+      },
+      html: EFFECT_HTML,
+      assignments: assign([
+        ['guest-1', 'src-a'],
+        ['guest-2', 'src-b'],
+      ]),
+    });
+    expect(await loadAndTake(r, itemId)).toMatchObject({ accepted: true });
+    await expect.poll(() => r.stackSnapshot()[0]?.onAirFrameTransition).toBe(true);
+    const movingSlot = { channel: 1, layer: BAND.start };
+    const stationarySlot = { channel: 1, layer: BAND.start + 1 };
+    const movingBefore = mock!.layerState(movingSlot);
+    const stationaryBefore = mock!.layerState(stationarySlot);
+    // Both start boxes are disjoint, so the resident order can differ from the author order.
+    expect(movingBefore).toMatchObject({
+      filePath: 'route://2',
+      clip: { x: 0, y: 0.25, width: 0.25, height: 0.25 },
+    });
+    const beforeMove = (await recvLines()).length;
+    if (masked) {
+      expect(stationaryBefore).toMatchObject({
+        filePath: 'route://3',
+        clip: { x: 0.4375, y: 0.3125, width: 0.125, height: 0.125 },
+      });
+      expect(
+        await r.setFramePlacements(itemId, [destination], undefined, transition),
+      ).toMatchObject({ accepted: false, errorCode: 'frame-transition-layer-order' });
+      expect(
+        (await recvLines())
+          .slice(beforeMove)
+          .filter((line) => /^(?:CG|MIXER|PLAY|CLEAR) /.test(line)),
+      ).toEqual([]);
+      expect(mock!.layerState(movingSlot)).toEqual(movingBefore);
+      expect(mock!.layerState(stationarySlot)).toEqual(stationaryBefore);
+      return;
+    }
+
+    expect(stationaryBefore).toMatchObject({
+      filePath: 'route://3',
+      clip: { x: 0.375, y: 0.25, width: 0.25, height: 0.25 },
+    });
+    expect(await r.setFramePlacements(itemId, [destination], undefined, transition)).toEqual({
+      accepted: true,
+    });
+    const writes = (await recvLines()).slice(beforeMove);
+    const fill = writes.findIndex((line) =>
+      /^MIXER 1-30 FILL 0\.75 0\.25 0\.25 0\.25 [1-9]\d* linear DEFER$/.test(line),
+    );
+    const clip = writes.findIndex((line) =>
+      /^MIXER 1-30 CLIP 0\.75 0\.25 0\.25 0\.25 [1-9]\d* linear DEFER$/.test(line),
+    );
+    expect(fill).toBeGreaterThanOrEqual(0);
+    expect(clip).toBeGreaterThanOrEqual(0);
+    expect(writes.indexOf('MIXER 1 COMMIT')).toBeGreaterThan(Math.max(fill, clip));
+    expect(writes).not.toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^(?:PLAY|CLEAR|CG \S+ ADD|MIXER \S+ VOLUME) /),
+      ]),
+    );
+    const moved = mock!.layerState(movingSlot);
+    expect(moved).toMatchObject({
+      producer: movingBefore?.producer,
+      filePath: movingBefore?.filePath,
+      opacity: movingBefore?.opacity,
+      volume: movingBefore?.volume,
+      clip: { x: 0.75, y: 0.25, width: 0.25, height: 0.25 },
+    });
+    expect(mock!.layerState(stationarySlot)).toEqual(stationaryBefore);
+    for (const layer of [10, BAND.end]) {
+      expect(
+        writes.some(
+          (line) => line.startsWith(`CG 1-${String(layer)} UPDATE `) && line.includes('durationMs'),
+        ),
+      ).toBe(true);
+    }
+    expect(r.stackSnapshot()[0]?.framePlacements).toEqual([destination]);
+
+    const beforeOverlap = (await recvLines()).length;
+    expect(
+      await r.setFramePlacements(
+        itemId,
+        [{ frameKey: FRAME.frameKey, rect: stationaryRect }],
+        undefined,
+        transition,
+      ),
+    ).toMatchObject({ accepted: false, errorCode: 'live-source-layer-order' });
+    expect(
+      (await recvLines())
+        .slice(beforeOverlap)
+        .filter((line) => /^(?:CG|MIXER|PLAY|CLEAR) /.test(line)),
+    ).toEqual([]);
+    expect(r.stackSnapshot()[0]?.framePlacements).toEqual([destination]);
+    expect(mock!.layerState(movingSlot)).toEqual(moved);
+    expect(mock!.layerState(stationarySlot)).toEqual(stationaryBefore);
+  },
+);
+
+it('clips crossing foreground artwork only behind a proven opaque resident picture', async () => {
+  const fingerprint = createHash('sha256').update(OPAQUE_MATROSKA_PREFIX).digest('hex');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-crossing-opacity-'));
+  const file = path.join(directory, fingerprint + '.mkv').replaceAll('\\', '/');
+  try {
+    const itemId = 'item-1';
+    const lookId = 'crossing';
+    const from = { x: 0, y: 270, width: 480, height: 270 };
+    const stationary = { ...from, x: 720 };
+    const to = { ...from, x: 1440 };
+    const upperKey = 'el-guest-2';
+    fs.writeFileSync(file, OPAQUE_MATROSKA_PREFIX);
+    const info = template(
+      [
+        { id: 'guest-1', rect: from, operatorFrame: FRAME },
+        { id: 'guest-2', rect: stationary },
+      ],
+      true,
+    );
+    const r = await boot({
+      template: {
+        ...info,
+        liveSources: {
+          ...info.liveSources!,
+          defaultLookId: lookId,
+          looks: [
+            {
+              id: lookId,
+              name: 'Crossing',
+              entered: { mode: 'cut' },
+              rects: { 'guest-1': from, 'guest-2': stationary },
+              platePaintOrder: ['guest-2', 'guest-1'],
+              operatorFrames: { 'guest-1': FRAME },
+              transitionFrames: {
+                'guest-1': {
+                  frameKey: FRAME.frameKey,
+                  elementId: FRAME.frameKey,
+                  artworkId: 'lower',
+                },
+                'guest-2': { frameKey: upperKey, elementId: upperKey, artworkId: 'upper' },
+              },
+            },
+          ],
+        },
+      },
+      catalog: catalog({
+        sources: [
+          catalog().sources[0]!,
+          {
+            id: 'src-b',
+            name: 'Opaque file',
+            format: '1080i5000',
+            origin: 'media',
+            producer: { kind: 'media', file },
+            media: { width: SCENE.width, height: SCENE.height, fingerprint, loop: true },
+          },
+        ],
+      }),
+      html: EFFECT_HTML.replace('</head>', `${CG_LIVE_NATIVE_BORDER_PAGE_MARKER}</head>`),
+      assignments: assign([
+        ['guest-1', 'src-a'],
+        ['guest-2', 'src-b'],
+      ]),
+    });
+    expect(await loadAndTake(r, itemId)).toMatchObject({ accepted: true });
+    await expect.poll(() => r.stackSnapshot()[0]?.onAirFrameTransition).toBe(true);
+    const foreground = { channel: 1, layer: BAND.end };
+    const transition = { motion: 'linear', fade: false, durationMs: 160 } as const;
+    const moveTo = async (rect: typeof from) => {
+      const before = (await recvLines()).length;
+      const placement = { frameKey: FRAME.frameKey, lookId, rect };
+      expect(await r.setFramePlacements(itemId, [placement], undefined, transition)).toEqual({
+        accepted: true,
+      });
+      return (await recvLines())
+        .slice(before)
+        .filter((line) => line.startsWith(`CG ${foreground.channel}-${foreground.layer} UPDATE `))
+        .flatMap((line) => {
+          const phase = nativeBorderControl(line)?.frameTransition;
+          return phase === undefined || phase === null ? [] : [phase];
+        });
+    };
+    expect(await moveTo(to)).toEqual([
+      expect.objectContaining({
+        frames: [expect.objectContaining({ frameKey: FRAME.frameKey, from, to })],
+        plateStack: [
+          { frameKey: FRAME.frameKey },
+          {
+            frameKey: upperKey,
+            cover: { from: stationary, to: stationary, fromOpacity: 1, toOpacity: 1 },
+          },
+        ],
+      }),
+    ]);
+    expect(readCgControl(JSON.parse(mock!.lastCgUpdate(foreground)?.data ?? '{}'))).toMatchObject({
+      frameTransition: null,
+    });
+
+    // Without the seekable matching media file, the same path has no opaque cover.
+    fs.unlinkSync(file);
+    const phases = await moveTo(from);
+    expect(phases).toHaveLength(1);
+    expect(phases[0]?.plateStack).toBeUndefined();
+    expect(readCgControl(JSON.parse(mock!.lastCgUpdate(foreground)?.data ?? '{}'))).toMatchObject({
+      frameTransition: null,
+    });
+  } finally {
+    fs.rmSync(file, { force: true });
+    fs.rmdirSync(directory);
+  }
+});
 
 it.each([false, true])(
   'mirrors same-look frame geometry phases only to a proven resident B seat (refused B: %s)',

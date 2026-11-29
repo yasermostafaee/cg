@@ -25,6 +25,13 @@ A new console or an invalid preference uses Cut with Fade off and a duration of 
 Cut without Fade uses the existing immediate placement path.
 Off-air Update stores only the placement. Existing pages keep Cut until a compatible page is on air.
 
+For an ordinary pair of single-seat pictures whose start and destination clips are disjoint,
+an overlap along the motion may use the existing native layer order. The lower layer passes
+behind the upper layer and both producers stay seated. Endpoint seating still validates authored
+overlap. Masked and linked plates retain the layer-order guard. On a supporting foreground page,
+the existing plate-stack phase clips lower artwork against the verified opaque portion of the
+higher picture. Alpha that cannot be verified keeps its existing artwork treatment.
+
 ## Preset switches
 
 The Bridge verifies the incoming sources and prerolls new seats while hidden. A moving shared

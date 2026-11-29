@@ -123,3 +123,14 @@
       passed on `ca38e1551cb4f261101ea7f0e264c7d1b7e81348`, covering same-paint PVW picture/clip
       updates and the bounded authored-border timing correction for observed `1080i5000` channels.
 - [ ] Capture a real PGM switch with the intended station engine to measure border and input alignment.
+
+## B-469 — Transient overlap during frame placement
+
+- [x] Reproduce the motion refusal with two resident pictures that overlap only along the path.
+- [x] Use the native layers for ordinary transient crossings and preserve endpoint and linked-plate checks.
+- [x] Three AMCP cases verified the animated placement, picture continuity, final-overlap and
+      masked crossing refusals, and foreground clipping limited to a verified opaque source.
+- [x] Windows Edge applied the crossing with Update on air and verified the native Linear command.
+- [x] Isolated CasparCG 2.5.0 Programme snapshots verified the lower picture leaving its initial
+      position, passing behind a stable upper picture and reaching its destination.
+- [ ] Record the carrying Linux Playwright result.
