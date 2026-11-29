@@ -228,6 +228,115 @@ describe('R-110 programme gain service', () => {
     ]);
   });
 
+  it('retries an owned unity mute when Clear settles without a console read', async () => {
+    const initial = snapshot(4, -6, false, false);
+    const pending = snapshot(5, 0, true, true);
+    const confirmed = snapshot(5, 0, false, true);
+    const withGeneration = (result: ReturnType<typeof snapshot>) => ({
+      ...result,
+      state: { ...result.state, application: { ...result.state.application, coreGeneration: 14 } },
+    });
+    const read = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(withGeneration(initial))
+      .mockResolvedValueOnce(withGeneration(confirmed));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(withGeneration(snapshot(6, 0, false, false)));
+    let air: 'on-air' | 'unsettled' | 'off-air' = 'on-air';
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => air,
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('the fixture read failed');
+    expect(
+      await service.set(owner, {
+        channel: 3,
+        gainDb: 0,
+        muted: true,
+        editToken: current.state.editToken,
+      }),
+    ).toMatchObject({ ok: true, state: { gainDb: 0, muted: true, application: 'pending' } });
+    air = 'unsettled';
+    await service.layoutEnded(3, owner);
+    expect(read).toHaveBeenCalledTimes(1);
+    air = 'off-air';
+    service.retryLayoutRestores();
+    await expect
+      .poll(() => write.mock.calls)
+      .toEqual([
+        [{ gainDb: 0, muted: true, expectedRevision: 4 }],
+        [{ muted: false, expectedRevision: 5 }],
+      ]);
+  });
+
+  it('does not claim a mute that Playout owned before an automatic request', async () => {
+    const read = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValue(snapshot(4, 0, false, true));
+    const write = vi.spyOn(PlayoutProgrammeGain.prototype, 'set');
+    let automatic = true;
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => 'on-air',
+      () => automatic,
+    );
+    const owner = new AuthSession();
+    await service.layoutChanged(3, owner);
+    automatic = false;
+    await service.layoutChanged(3, owner);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    'retries an automatic revision conflict and reports applied mute only after confirmation (%s)',
+    async (lands) => {
+      const read = vi
+        .spyOn(PlayoutProgrammeGain.prototype, 'get')
+        .mockResolvedValueOnce(snapshot(4, 0, false, false))
+        .mockResolvedValueOnce(snapshot(5, 0, false, false))
+        .mockResolvedValueOnce(snapshot(lands ? 6 : 5, 0, false, lands));
+      const conflict = { ok: false, status: 409, reason: 'conflict', reconcile: true } as const;
+      const write = vi
+        .spyOn(PlayoutProgrammeGain.prototype, 'set')
+        .mockResolvedValueOnce(conflict)
+        .mockResolvedValueOnce(lands ? snapshot(6, 0, false, true) : conflict);
+      const service = new PlaylistGainService(
+        () => ({ ok: true, target: primary }),
+        () => 'unused',
+        Date.now,
+        () => 'on-air',
+        () => true,
+      );
+      const owner = new AuthSession();
+      await service.layoutChanged(3, owner);
+      const reply = await service.get(owner, 3);
+      expect(reply).toMatchObject({
+        ok: true,
+        state: {
+          muted: lands,
+          ...(lands ? { automaticMute: true } : { automaticMutePending: true }),
+        },
+      });
+      expect(reply).not.toHaveProperty(
+        lands ? 'state.automaticMutePending' : 'state.automaticMute',
+      );
+      expect(read).toHaveBeenCalledTimes(3);
+      expect(write.mock.calls).toEqual([
+        [{ muted: true, expectedRevision: 4 }],
+        [{ muted: true, expectedRevision: 5 }],
+      ]);
+    },
+  );
+
   it.each(['preexisting', 'newer-revision', 'new-owner'] as const)(
     'leaves a %s mute with its existing owner',
     async (scenario) => {

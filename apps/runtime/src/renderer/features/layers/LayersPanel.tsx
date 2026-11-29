@@ -102,6 +102,7 @@ import { ROW_GEOMETRY, minWidthFor, resolveDensity } from './layerTable.js';
 import { StationLayersPanel } from './StationLayersPanel.js';
 import { LiveSourcesPanel } from './LiveSourcesPanel.js';
 import { LivePlateAudioDialog } from './LivePlateAudioDialog.js';
+import { PlaylistMutePolicySection } from './PlaylistMutePolicySection.js';
 import { announcePlateAudio } from './plateAudio.js';
 import {
   declaredFrameRows,
@@ -1479,6 +1480,13 @@ export function LayersPanel({
       <LivePlateAudioDialog
         item={audioItem}
         template={audioTemplate}
+        playlistMutePolicy={
+          <PlaylistMutePolicySection
+            key={audioItem.itemId}
+            item={audioItem}
+            template={audioTemplate}
+          />
+        }
         name={operatorRowName(
           {
             itemId: audioItem.itemId,
@@ -1492,6 +1500,7 @@ export function LayersPanel({
         seatedPlates={rowPlateAudioOf(liveRows, audioItem.itemId)}
         audioLockedOf={(plateId) => liveSourceLocked(audioItem.itemId, plateId)}
         sourceNameOf={(plateId) => audioSourceName(audioItem.itemId, plateId)}
+        playlistChannel={canOperate ? itemChannelOf(audioItem, slots, defaultsChannel) : undefined}
         focusPlateId={plateAudioFor.plateId}
         onApplyVolumes={(volumes) => applyPlateVolumes(audioItem.itemId, volumes)}
         onClose={() => {

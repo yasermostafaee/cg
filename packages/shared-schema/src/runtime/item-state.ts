@@ -128,6 +128,19 @@ export type StackItemPages = z.infer<typeof StackItemPagesSchema>;
 export const StackItemPageAdvanceSchema = z.record(z.string().min(1), z.enum(['auto', 'manual']));
 export type StackItemPageAdvance = z.infer<typeof StackItemPageAdvanceSchema>;
 
+const PlaylistMuteTargetIdSchema = z.string().min(1).max(512);
+export const PlaylistMuteTargetSchema = z.object({
+  kind: z.enum(['preset', 'focus']),
+  id: PlaylistMuteTargetIdSchema,
+});
+export type PlaylistMuteTarget = z.infer<typeof PlaylistMuteTargetSchema>;
+
+export const PlaylistMutePolicySchema = z.object({
+  presetIds: z.array(PlaylistMuteTargetIdSchema).max(128),
+  focusFrameIds: z.array(PlaylistMuteTargetIdSchema).max(128),
+});
+export type PlaylistMutePolicy = z.infer<typeof PlaylistMutePolicySchema>;
+
 export const StackItemStateSchema = z.object({
   itemId: IdSchema,
   templateId: IdSchema,
@@ -155,6 +168,8 @@ export const StackItemStateSchema = z.object({
    * never writes back. ABSENT means every plate is on its template assignment.
    */
   sourceOverride: LiveSourceOverrideSchema.optional(),
+  /** Operator-selected presets and focused plates that mute the original Playlist output. */
+  playlistMutePolicy: PlaylistMutePolicySchema.optional(),
   /**
    * Session BM — the ROW's PER-LOOK input composition, on the OPEN axis beside
    * {@link sourceOverride} and for the identical reason.
@@ -606,6 +621,7 @@ export const RetainedStackItemSchema = z.object({
    * the CLOSED `state` axis changes and no consumer branches differently.
    */
   sourceOverride: LiveSourceOverrideSchema.optional(),
+  playlistMutePolicy: PlaylistMutePolicySchema.optional(),
   /**
    * Session BM — the ROW's PER-LOOK input composition, on the OPEN axis beside
    * {@link sourceOverride} and for the identical reason.
@@ -742,6 +758,7 @@ export function retainedFromStackItem(item: StackItemState): RetainedStackItem {
     ...(item.slot !== undefined && { slot: item.slot }),
     ...(item.position !== undefined && { position: item.position }),
     ...(item.sourceOverride !== undefined && { sourceOverride: item.sourceOverride }),
+    ...(item.playlistMutePolicy !== undefined && { playlistMutePolicy: item.playlistMutePolicy }),
     ...(item.lookSourceOverride !== undefined && { lookSourceOverride: item.lookSourceOverride }),
     ...(item.frozenAssignment !== undefined && { frozenAssignment: item.frozenAssignment }),
     ...(item.foregroundLayer !== undefined && { foregroundLayer: item.foregroundLayer }),

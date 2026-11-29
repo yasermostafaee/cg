@@ -745,7 +745,9 @@ export function LiveSourcesPanel({
                 )}
               </span>
               <span role="cell" className="cg-plate-source">
-                <IsolatedName className="cg-plate-slot">{name}</IsolatedName>
+                <IsolatedName className="cg-plate-slot" title={name} alignWithInterface>
+                  {name}
+                </IsolatedName>
                 {/* The catalogue's name is isolated from the table's writing direction. */}
                 {(row.sourceName ?? row.producer) !== '' && (
                   <bdi

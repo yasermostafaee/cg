@@ -56,6 +56,7 @@ import { LiveSourceSwapDialog } from './LiveSourceSwapDialog.js';
 import { LookPicker, lookOptionsOf } from './LookPicker.js';
 import { lookSwitchBanner, lookSwitchRefusal } from './lookSwitch.js';
 import { LivePlateAudioDialog } from './LivePlateAudioDialog.js';
+import { PlaylistMutePolicySection } from './PlaylistMutePolicySection.js';
 import { announcePlateAudio, audioSummary, type RowPlateAudio } from './plateAudio.js';
 import { rowState, type RowBinding } from './rowState.js';
 import { BackupStatus } from './BackupStatus.js';
@@ -1534,6 +1535,9 @@ export function LayerRow({
         <LivePlateAudioDialog
           item={item}
           template={template}
+          playlistMutePolicy={
+            <PlaylistMutePolicySection key={item.itemId} item={item} template={template} />
+          }
           /*
             Golden rule 11 — the panel's `operatorRowName` when it supplied one; otherwise the
             SAME module's composition against what this row holds (no bank, this one template),
@@ -1551,6 +1555,7 @@ export function LayerRow({
           seatedPlates={seatedPlates}
           audioLockedOf={audioLockedOf}
           sourceNameOf={audioSourceNameOf}
+          playlistChannel={canOperate ? (item.slot?.channel ?? slot.channel) : undefined}
           /*
             `add-multibox-audio` — the MAP door, not the single-plate one. SOLO is a
             cross-plate statement and the bridge holds the row's live-seat lock for the whole

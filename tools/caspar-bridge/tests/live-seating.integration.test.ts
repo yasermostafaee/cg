@@ -5881,6 +5881,86 @@ it.each([
   },
 );
 
+it('cuts frame artwork on both programme passes and restores it if either pass refuses', async () => {
+  const r = await boot({
+    template: template([{ id: 'guest-1', rect: BOX, operatorFrame: FRAME }], true),
+    html: EFFECT_HTML,
+  });
+  const itemId = 'item-1';
+  expect(await loadAndTake(r, itemId)).toMatchObject({ accepted: true });
+  await expect.poll(() => r.stackSnapshot()[0]?.onAirFrameTransition).toBe(true);
+  expect(await r.setFramePlacements(itemId, [MOVED_FRAME])).toEqual({ accepted: true });
+  const expectBothAtMovedPlacement = () => {
+    for (const layer of [10, BAND.end]) {
+      expect(JSON.parse(mock!.lastCgUpdate({ channel: 1, layer })?.data ?? '{}')).toEqual({
+        __cg: { framePlacements: [MOVED_FRAME], frameTransition: null },
+      });
+    }
+  };
+  expectBothAtMovedPlacement();
+
+  const plate = { channel: 1, layer: BAND.start };
+  const previous = mock!.layerState(plate);
+  const normal = defaultHandlers().get('CG')!;
+  let refused = false;
+  mock!.setHandler('CG', (request, context, connection) => {
+    if (!refused && request.raw.startsWith(`CG 1-${BAND.end} UPDATE `)) {
+      refused = true;
+      return { kind: 'err', code: 502, verb: 'CG' };
+    }
+    return normal(request, context, connection);
+  });
+  expect(await r.setFramePlacements(itemId, [], 'all')).toMatchObject({
+    accepted: false,
+    errorCode: 'amcp-502',
+  });
+  expect(refused).toBe(true);
+  expectBothAtMovedPlacement();
+  expect(mock!.layerState(plate)).toEqual(previous);
+  expect(r.stackSnapshot()[0]?.framePlacements).toEqual([MOVED_FRAME]);
+});
+
+it('uses the remaining frame-effect hold for the foreground after a delayed backdrop reply', async () => {
+  const r = await boot({
+    template: template([{ id: 'guest-1', rect: BOX, operatorFrame: FRAME }], true),
+    html: EFFECT_HTML,
+    lookMixerHoldMs: 120,
+  });
+  const itemId = 'item-1';
+  expect(await loadAndTake(r, itemId)).toMatchObject({ accepted: true });
+  await expect.poll(() => r.stackSnapshot()[0]?.onAirFrameTransition).toBe(true);
+  const normal = defaultHandlers().get('CG')!;
+  mock!.setHandler('CG', async (request, context, connection) => {
+    const reply = normal(request, context, connection);
+    if (request.raw.startsWith('CG 1-10 UPDATE ') && request.raw.includes('delayMs')) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 40));
+    }
+    return reply;
+  });
+
+  const before = mock!.receivedCommands().length;
+  expect(
+    await r.setFramePlacements(itemId, [MOVED_FRAME], undefined, {
+      motion: 'linear',
+      fade: false,
+      durationMs: 160,
+    }),
+  ).toEqual({ accepted: true });
+  const writes = mock!.receivedCommands().slice(before);
+  const framePhase = (layer: number) => {
+    const write = writes.find(
+      ({ line }) => line.startsWith(`CG 1-${layer} UPDATE `) && line.includes('delayMs'),
+    );
+    expect(write).toBeDefined();
+    return nativeBorderControl(write!.line)?.frameTransition;
+  };
+  const backdrop = framePhase(10);
+  const foreground = framePhase(BAND.end);
+  expect(backdrop?.delayMs).toBeGreaterThanOrEqual(100);
+  expect(foreground?.delayMs).toBeLessThanOrEqual((backdrop?.delayMs ?? 0) - 30);
+  expect(foreground).toEqual({ ...backdrop, delayMs: foreground?.delayMs });
+});
+
 it.each([false, true])(
   'checks a disjoint frame move behind a resident plate (stationary mask: %s)',
   async (masked) => {
@@ -6000,7 +6080,11 @@ it.each([false, true])(
         undefined,
         transition,
       ),
-    ).toMatchObject({ accepted: false, errorCode: 'live-source-layer-order' });
+    ).toMatchObject({
+      accepted: false,
+      errorCode: 'frame-placement-overlap',
+      message: 'This frame is not allowed to overlap another frame.',
+    });
     expect(
       (await recvLines())
         .slice(beforeOverlap)
@@ -6009,6 +6093,72 @@ it.each([false, true])(
     expect(r.stackSnapshot()[0]?.framePlacements).toEqual([destination]);
     expect(mock!.layerState(movingSlot)).toEqual(moved);
     expect(mock!.layerState(stationarySlot)).toEqual(stationaryBefore);
+  },
+);
+
+it.each([
+  { order: ['guest-1', 'guest-2'], movingDepth: 0, motion: 'linear' },
+  { order: ['guest-2', 'guest-1'], movingDepth: 1, motion: 'cut' },
+] as const)(
+  'keeps resident producers when placement ends at authored depth $movingDepth',
+  async ({ order, movingDepth, motion }) => {
+    const itemId = 'item-1';
+    const from = { x: 0, y: 270, width: 480, height: 270 };
+    const stationaryRect = { ...from, x: 720 };
+    const destination: LiveFramePlacement = {
+      frameKey: FRAME.frameKey,
+      rect: { x: 576, y: 270, width: 576, height: 324 },
+    };
+    const info = template(
+      [
+        { id: 'guest-1', rect: from, operatorFrame: { ...FRAME, allowOverlap: true } },
+        { id: 'guest-2', rect: stationaryRect },
+      ],
+      true,
+    );
+    const r = await boot({
+      template: { ...info, liveSources: { ...info.liveSources!, platePaintOrder: [...order] } },
+      html: EFFECT_HTML,
+      assignments: assign([
+        ['guest-1', 'src-a'],
+        ['guest-2', 'src-b'],
+      ]),
+    });
+    expect(await loadAndTake(r, itemId)).toMatchObject({ accepted: true });
+    await expect.poll(() => r.stackSnapshot()[0]?.onAirFrameTransition).toBe(true);
+
+    const movingSlot = { channel: 1, layer: BAND.start + movingDepth };
+    const stationarySlot = { channel: 1, layer: BAND.start + 1 - movingDepth };
+    const movingBefore = mock!.layerState(movingSlot);
+    const stationaryBefore = mock!.layerState(stationarySlot);
+    expect(movingBefore).toMatchObject({ filePath: 'route://2' });
+    expect(stationaryBefore).toMatchObject({ filePath: 'route://3' });
+    const beforeMove = (await recvLines()).length;
+    expect(
+      await r.setFramePlacements(itemId, [destination], undefined, {
+        motion,
+        fade: false,
+        durationMs: 160,
+      }),
+    ).toEqual({ accepted: true });
+    const writes = (await recvLines()).slice(beforeMove);
+    expect(
+      writes.filter((line) => /^(?:PLAY|CLEAR|CG \S+ ADD|MIXER \S+ VOLUME) /.test(line)),
+    ).toEqual([]);
+    if (motion === 'linear') {
+      expect(
+        writes.some((line) => / CLIP 0\.3 0\.25 0\.3 0\.3 [1-9]\d* linear DEFER$/.test(line)),
+      ).toBe(true);
+    }
+    expect(mock!.layerState(movingSlot)).toMatchObject({
+      producer: movingBefore?.producer,
+      filePath: movingBefore?.filePath,
+      opacity: movingBefore?.opacity,
+      volume: movingBefore?.volume,
+      clip: { x: 0.3, y: 0.25, width: 0.3, height: 0.3 },
+    });
+    expect(mock!.layerState(stationarySlot)).toEqual(stationaryBefore);
+    expect(r.stackSnapshot()[0]?.framePlacements).toEqual([destination]);
   },
 );
 

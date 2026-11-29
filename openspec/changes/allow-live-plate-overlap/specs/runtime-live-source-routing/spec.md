@@ -11,6 +11,8 @@ changing programme.
 An opted-in VCG SHALL require Runtime 1.2.3 or newer. CG Control SHALL require a Bridge
 that advertises `livePlatePaintOrder` before importing or rebuilding a package whose carrier
 declares a plate order. Existing packages without the opt-in SHALL retain their compatibility.
+Packages that opt individual plates into new operator overlaps SHALL require Runtime 1.3.0 or
+newer and SHALL carry the authorized target and authored order even for initially disjoint frames.
 
 #### Scenario: Take a layout with overlapping plates
 

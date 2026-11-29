@@ -740,6 +740,7 @@ it('🔴 every OPEN-AXIS field a published row carries survives retainedFromStac
     slot: { channel: 1, layer: 10, server: 'primary' },
     position: { anchor: 'center', offset: { x: 3, y: 4 } },
     sourceOverride: { 'l-1': 'studio-9' },
+    playlistMutePolicy: { presetIds: ['panel'], focusFrameIds: ['l-1'] },
     plateVolumes: { 'l-1': 1 },
     activeLookId: 'solo',
     lookSourceOverride: { solo: { 'l-1': 'studio-3' } },

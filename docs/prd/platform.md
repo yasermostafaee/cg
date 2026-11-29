@@ -129,29 +129,22 @@ features had no default path to E2E coverage.
   (matches turbo `test:e2e` dependsOn build); E2E lives in `apps/designer/tests/e2e`.
   Change: `openspec/changes/add-designer-e2e-testing/`.
 
-## [!] P-006 — End-user product documentation site (Loopic-style) ⟨priority: low⟩ — blocked: post-feature-stabilization / GTM
+## [~] P-006 — In-app HTML guides for CG Designer and CG Control ⟨priority: high⟩
 
-**What:** A public, end-user-facing documentation site for the CG platform —
-getting-started, building a lower-third/ticker/fullscreen, data fields & bindings,
-preview/playout, export to `.vcg`, and a CasparCG operator guide — in the style of
-Loopic's product docs. Audience is broadcast operators & template authors, NOT
-contributors.
-**Why:** Today's docs are engineer-facing (`CLAUDE.md`, `docs/engines/`, OpenSpec,
-`docs/operator-guide/`). When the product stabilizes and we go to market, end users
-will need approachable, task-oriented docs with screenshots/video — a different
-artifact from the internal architecture docs.
+**What:** Bundle a task-oriented HTML guide with each app. Cover a first lower-third,
+variables, preview and `.vcg` export in Designer, and template loading, preview,
+playout, and live plates in Control.
+**Why:** Designers and operators need instructions they can read on a workstation
+while using the apps, including on stations that lack internet access.
 **Acceptance:**
 
-- WHEN a new operator follows "getting started" THEN they can build, preview, and
-  export a working lower-third without reading any code or internal docs
-- WHEN a feature ships THEN its user-facing behavior has a docs page (mirrors how
-  OpenSpec scenarios + E2E grow with features)
-  **Notes:** TRACKED, NOT BUILT NOW — explicitly deferred until feature set
-  stabilizes and a GTM motion exists (hence `[!]` blocked). Likely a static docs
-  site (e.g. Astro Starlight / VitePress) separate from the engineer docs; reuse
-  `docs/operator-guide/` + `docs/designer-guide/` content as seeds. Internal
-  architecture docs (`docs/engines/`, package READMEs) stay the source of truth for
-  _how it's built_; this is the _how to use it_ layer.
+- WHEN a Designer user opens the guide from Home or Help THEN the bundled HTML
+  opens in place and offers the first lower-third exercise and additional chapters
+- WHEN a Control operator opens the guide from the application header THEN the
+  bundled HTML follows the interface language and offers a preview and playout exercise
+- WHEN a guide reader changes language THEN Persian and Arabic read right to left
+  and English reads left to right
+  **Notes:** `openspec/changes/add-in-app-html-guides/`.
 
 ## [ ] P-007 — Extract domain skills from scattered docs ⟨priority: low⟩
 

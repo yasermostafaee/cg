@@ -15,3 +15,6 @@ Use the same measured channel-frame budget for a separately rehearsed effect.
 Hold linked titles through movement, then restore the destination preset's authored visibility.
 Allow ordinary resident frames to cross during a placement update when their starting and
 settled positions are disjoint, preserving the native layer order.
+Allow an ordinary plate to settle overlapping another when its per-plate permission is enabled
+and the resident seats can represent the authored order. Send the same placement to both
+verified artwork pages and keep animated artwork on the native phase deadline.

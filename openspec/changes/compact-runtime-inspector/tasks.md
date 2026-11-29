@@ -22,6 +22,10 @@
 - [x] Windows Chromium verified independent effects, keyboard focus, staged edits, row switching,
       translated actions, and disclosure state through maximization, floating and redocking.
 - [x] B-468 removes the duplicate rule between collapsed Timing and Position.
+- [x] B-468 follow-up uses the same leading rule and padding for Timing and the other sections.
+- [x] Windows Edge passed all seven Inspector geometry cases, including equal collapsed spacing
+      and a leading divider in all three interface languages.
+- [ ] Verify the follow-up in the carrying Linux run.
 - [x] Windows Edge passed all seven Inspector geometry cases, including Timing and Position
       borders with the English, Persian and Arabic disclosures.
 

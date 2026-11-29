@@ -13,6 +13,7 @@ import { Tag } from '../../ui/Tag.js';
 import { APP_BUILD, APP_VERSION } from '../../appVersion.js';
 import { NewProjectModal } from './NewProjectModal.js';
 import { SaveBeforeSwitchModal } from './SaveBeforeSwitchModal.js';
+import { UserGuideModal } from './UserGuideModal.js';
 import { VersionHistoryModal } from './VersionHistoryModal.js';
 import { COMPANY_SITE, followCompanySite } from './companySite.js';
 import { openProjectFromDisk } from './open-project.js';
@@ -71,6 +72,7 @@ export function LandingView(): JSX.Element {
   const [starters, setStarters] = useState<readonly StarterEntry[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [hoverPreference, setHoverPreference] = useState(readHoverPreviewPreference);
   const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, systemReducesMotion);
   const hoverPreviews = hoverPreference ?? !reducedMotion;
@@ -176,6 +178,9 @@ export function LandingView(): JSX.Element {
           </Tag>
           <Button variant="bare" size="sm" onClick={() => setHistoryOpen(true)}>
             Version history
+          </Button>
+          <Button variant="bare" size="sm" onClick={() => setGuideOpen(true)}>
+            User guide
           </Button>
         </div>
       </div>
@@ -285,6 +290,7 @@ export function LandingView(): JSX.Element {
 
       {modalOpen && <NewProjectModal onClose={() => setModalOpen(false)} />}
       {historyOpen && <VersionHistoryModal onClose={() => setHistoryOpen(false)} />}
+      {guideOpen && <UserGuideModal onClose={() => setGuideOpen(false)} />}
       {pendingSwitch !== null && scene !== null && (
         <SaveBeforeSwitchModal
           scene={scene}

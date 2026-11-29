@@ -2740,6 +2740,22 @@ textarea.cg-field--autogrow {
   margin: 0 0 var(--r-space-3);
 }
 
+.cg-inspector-body > .cg-inspector-section {
+  margin-block: 0;
+  padding-block: var(--r-space-2);
+  border-block-start: 1px solid var(--r-border);
+}
+
+.cg-inspector-body
+  > .cg-inspector-section:has(
+    > :is(h2, .cg-section-caption) .cg-inspector-disclosure[aria-expanded='false']
+  )
+  > :is(h2, .cg-section-caption) {
+  margin-block: 0;
+  padding-block: 0;
+  border-block-end: 0;
+}
+
 .cg-inspector-effects fieldset + fieldset {
   margin-block-start: var(--r-space-2);
 }
@@ -2831,17 +2847,6 @@ textarea.cg-field--autogrow {
   outline-offset: 1px;
 }
 
-.cg-inspector-position {
-  border-block: 1px solid var(--r-border);
-  margin-block: var(--r-space-1) var(--r-space-3);
-}
-
-/* A collapsed Timing heading already separates it from Position. */
-.cg-inspector-section:has(> h2 > .cg-inspector-disclosure[aria-expanded='false'])
-  + .cg-inspector-position {
-  border-block-start-width: 0;
-}
-
 .cg-inspector-position > h2 {
   display: flex;
   align-items: center;
@@ -2849,7 +2854,7 @@ textarea.cg-field--autogrow {
   flex-wrap: wrap;
   gap: 0 var(--r-space-2);
   margin: 0;
-  padding-block: var(--r-space-1);
+  padding-block: 0;
   border: 0;
 }
 
@@ -3954,6 +3959,50 @@ input.cg-field.cg-book-page {
   display: inline-flex;
   align-items: center;
   gap: var(--r-space-2);
+}
+.cg-playlist-audio-inline {
+  display: grid;
+  gap: var(--r-space-2);
+  margin-block: var(--r-space-2);
+  padding: var(--r-space-3);
+  border: 1px solid var(--r-border);
+  border-radius: var(--r-radius-sm);
+}
+.cg-playlist-audio-inline h3,
+.cg-playlist-audio-body p {
+  margin: 0;
+}
+.cg-playlist-audio-body {
+  display: grid;
+  gap: var(--r-space-2);
+}
+.cg-playlist-audio-status,
+.cg-playlist-audio-gain,
+.cg-playlist-audio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--r-space-2);
+}
+.cg-playlist-audio-status {
+  column-gap: var(--r-space-3);
+  color: var(--r-text-secondary);
+}
+.cg-playlist-audio-status > [data-cg-tag] + [data-cg-tag] {
+  border-inline-start: 1px solid var(--r-border);
+  padding-inline-start: var(--r-space-3);
+}
+.cg-playlist-audio-gain label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--r-space-2);
+}
+.cg-playlist-audio-gain input {
+  inline-size: 5.5rem;
+}
+.cg-playlist-audio-range {
+  color: var(--r-text-secondary);
 }
 
 /* ── Checkbox ───────────────────────────────────────────────────────────── */
@@ -5190,9 +5239,10 @@ input[type='checkbox']:disabled:checked {
 }
 
 .cg-plate-table {
-  --cg-plate-columns: var(--r-plate-coord-w) minmax(0, 1fr) minmax(var(--r-plate-col-owner), auto)
-    minmax(var(--r-plate-col-picture), auto) var(--r-plate-col-audio) var(--r-plate-col-gain)
-    var(--r-plate-col-controls);
+  --cg-plate-source-min: 8rem;
+  --cg-plate-columns: var(--r-plate-coord-w) minmax(var(--cg-plate-source-min), 1fr)
+    var(--r-plate-col-owner) var(--r-plate-col-picture) var(--r-plate-col-audio)
+    var(--r-plate-col-gain) var(--r-plate-col-controls);
   overflow: auto;
   min-height: 0;
   font-size: var(--r-plate-cell-text);
@@ -5202,7 +5252,11 @@ input[type='checkbox']:disabled:checked {
   display: grid;
   grid-template-columns: var(--cg-plate-columns);
   align-items: center;
-  min-width: max-content;
+  min-inline-size: calc(
+    var(--r-plate-coord-w) + var(--cg-plate-source-min) + var(--r-plate-col-owner) +
+      var(--r-plate-col-picture) + var(--r-plate-col-audio) + var(--r-plate-col-gain) +
+      var(--r-plate-col-controls)
+  );
 }
 .cg-plate-head {
   position: sticky;
@@ -5260,11 +5314,15 @@ input[type='checkbox']:disabled:checked {
   gap: var(--r-space-2);
 }
 .cg-plate-slot {
+  flex: 0 1 auto;
+  max-inline-size: 45%;
   color: var(--r-text-muted);
   font-size: var(--r-plate-slot-text);
-  white-space: nowrap;
 }
+.cg-plate-slot,
+.cg-plate-owner-name,
 .cg-plate-producer {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5283,6 +5341,8 @@ input[type='checkbox']:disabled:checked {
  * Removed rather than left unused: a dead rule is a rule with no reviewer.
  */
 .cg-plate-owner .cg-btn {
+  max-inline-size: 100%;
+  min-inline-size: 0;
   min-height: var(--r-plate-owner-btn-h);
   font-size: var(--r-plate-owner-text);
 }
@@ -5445,6 +5505,9 @@ input[type='checkbox']:disabled:checked {
   gap: var(--r-space-2);
   min-width: 0;
 }
+.cg-audio-source > div {
+  min-inline-size: 0;
+}
 .cg-audio-index {
   flex: none;
   display: inline-grid;
@@ -5468,6 +5531,7 @@ input[type='checkbox']:disabled:checked {
   margin-top: 3px;
   font-size: var(--r-audio-seat-text);
   color: var(--r-text-secondary);
+  overflow-wrap: anywhere;
 }
 .cg-audio-slider {
   display: grid;

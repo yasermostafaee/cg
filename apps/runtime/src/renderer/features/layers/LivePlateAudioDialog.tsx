@@ -1,5 +1,5 @@
 import { useFeedbackText, useUiText } from '../../i18n/locale.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { PLAYLIST_AUDIO_LOCKED_REASON, type TemplateInfo } from '@cg/shared-ipc';
 import type { StackItemState } from '@cg/shared-schema';
@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button.js';
 import { OperatorNames } from '../../ui/OperatorNames.js';
 import { plateDisplayName, type OperatorRowName } from '../../ui/operatorNaming.js';
 import { lookOptionsOf } from './LookPicker.js';
+import { PlaylistGainEditor } from './PlaylistGainControl.js';
 // The ONE vocabulary, shared with the LIVE PLATES strip and the row's summary — so the
 // dialog's SOLO and the panel's SOLO cannot address different sets, and the dialog's state
 // words cannot disagree with the strip's about whether a guest can be heard.
@@ -103,6 +104,8 @@ export interface LivePlateAudioDialogProps {
    */
   audioLockedOf?: ((plateId: string) => boolean) | undefined;
   sourceNameOf?: ((plateId: string) => string | null) | undefined;
+  playlistChannel?: number | undefined;
+  playlistMutePolicy?: ReactNode;
   /** The plate whose fader takes focus when the dialog opens — the one the operator pointed at. */
   focusPlateId?: string | undefined;
   /**
@@ -134,6 +137,8 @@ export function LivePlateAudioDialog({
   seatedPlates = [],
   audioLockedOf = () => false,
   sourceNameOf,
+  playlistChannel,
+  playlistMutePolicy,
   focusPlateId,
   onApplyVolumes,
   onClose,
@@ -333,6 +338,13 @@ export function LivePlateAudioDialog({
         </span>
         <span className="cg-audio-hint">{localizeUi('Changes apply on release')}</span>
       </div>
+      {playlistChannel !== undefined && (
+        <PlaylistGainEditor
+          channel={playlistChannel}
+          refreshKey={JSON.stringify([item.status, item.activeLookId, item.playlistMutePolicy])}
+        />
+      )}
+      {playlistMutePolicy}
       {/*
         🔴 `PLATES-AUDIO-11` §4 — **THE EXPLANATORY PARAGRAPH IS GONE, AND ITS SAFETY FACT IS
         NOT.** The reference draws no body copy here, and standing prose above a mixer is read

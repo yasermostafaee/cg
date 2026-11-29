@@ -22,8 +22,25 @@ Fade disabled. The effect duration SHALL be configurable from 100 to 1000 ms.
 - **AND** the lower native picture passes behind the upper picture while they intersect
 - **AND** on a supporting page, a verified opaque upper picture also covers the affected
   artwork of the lower frame
-- **AND** masked or linked frame groups and conflicting destination overlaps keep their
+- **AND** masked or linked frame groups keep their
   existing safety checks
+
+#### Scenario: Move an authorized frame to an overlapping destination
+
+- **GIVEN** the authored plate allows operator overlap and the two ordinary pictures have
+  verified resident seats in authored depth order
+- **WHEN** the operator applies an eligible move or resize ending in an overlap
+- **THEN** the frames settle at the new placement with their running sources and authored depth
+- **AND** the Bridge refuses a newly overlapping destination before applying it when the
+  required permission is absent or the resident depth cannot represent that order
+
+#### Scenario: Apply a move when both artwork passes are resident
+
+- **WHEN** an operator applies supported live frame placement to a verified two-pass layout
+- **THEN** the picture, title and other attached artwork settle together
+- **AND** an animated placement sends each page the remaining delay from the native phase start
+- **AND** a refused direct artwork update rolls the affected passes back while the same output
+  remains owned
 
 #### Scenario: Combine Fade and motion
 

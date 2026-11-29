@@ -42,8 +42,8 @@ retains numeric gain control.
 The mute action explicitly changes only the native Playlist audio state through the authorized owner.
 Keep the configured gain when submitting the edit, use the existing revision and owner guards, and
 show a pending state until Playout confirms the change. After an owner change or uncertain reply,
-read that owner's state again before enabling another write. Keep the mute state outside the preset,
-Focus, frame copies and console's local monitor audio controls. Offer the on-air mute action while
+read that owner's state again before enabling another write. The manual mute is independent of the
+automatic preset and Focus policies, frame copies and local monitor audio. Offer the on-air mute action while
 the selected channel has an on-air multi-plate layout. Keep the original numeric Playlist gain
 available independently, including when the plate list is empty.
 
@@ -53,3 +53,23 @@ mute owned by that session. Individual and bulk Stop and Clear share this condit
 layout while another remains on air preserves the mute. Use normal owner and revision checks for the
 restoration, preserving a pre-existing Playout mute. Preset switching and Focus keep the multi-plate
 session active even when they hide the Playlist frame.
+
+## Automatic playlist mute by preset or Focus
+
+Live plate audio can store the automatic mute requests for each named preset and each base frame's
+Focus on the loaded row. The Bridge validates a single toggle against the row's template and the
+acting operator's channel scope, publishes the amended row, and retains the policy alongside its
+other settings. Missing entries are off. With a base frame in Focus, its setting applies in place of
+the preset setting. Preview and unconfirmed changes leave the programme output alone.
+
+The Bridge evaluates the confirmed Take or look change and uses the same serialized Playout owner,
+authorization, target and revision checks as manual mute. The original output is kept muted while
+any confirmed automatic request or the independent manual mute is active. Leaving the last
+automatic target releases a mute acquired by CG Control when no manual request remains. A confirmed
+Stop or Clear releases both requests when the final layout is off air.
+
+When a mute applies together with a gain edit, keep the successful mute revision and carry it
+forward through subsequent authorized gain edits. A pending revision may gain a core generation
+when Playout confirms it. A conflicting known generation, target or revision preserves Playout's
+current state. When the final layout's Stop or Clear is confirmed before the Runtime's off-air state
+settles, retry the owned release on that state change without a console read.

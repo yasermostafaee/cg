@@ -45,3 +45,5 @@ unnumbered, not missing files.
 
 - [Operator guide](operator-guide/) _(M10)_
 - [Designer guide](designer-guide/) _(M10)_
+- [CG Control in-app HTML guide](../apps/runtime/src/renderer/features/shell/user-guide.html)
+- [CG Designer in-app HTML guide](../apps/designer/src/renderer/features/shell/user-guide.html)

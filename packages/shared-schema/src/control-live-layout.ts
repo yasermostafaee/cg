@@ -141,6 +141,7 @@ const ControlLiveLayoutFrameSchema = z.object({
     .optional(),
   fitMode: LiveFitModeSchema.optional(),
   operatorMove: z.boolean().optional(),
+  allowOperatorOverlap: z.boolean().optional(),
   operatorCrop: z.boolean().optional(),
   operatorPlacement: z.union([z.literal('locked'), LiveFrameResizeSchema]).optional(),
   liveMask: LivePlateMaskSchema.optional(),

@@ -33,6 +33,13 @@ the affected plates and preset if it can determine that their layering cannot be
 - **GIVEN** two plates have a valid linked reveal and **Allow live plate overlap** is off
 - **THEN** their overlap remains valid and the reveal keeps its authored windows
 
+#### Scenario: Grant operator overlap to one plate
+
+- **WHEN** the author opens a live plate's CG Control options
+- **THEN** **Allow overlap when moving or resizing** appears beside the Move and Resize permissions
+- **AND** it defaults off and applies only to permitted operator movement and resize
+- **AND** saving and exporting retain this per-plate permission and the authored depth of co-visible plates
+
 ## MODIFIED Requirements
 
 ### Requirement: An element blocking the export is MARKED on the canvas

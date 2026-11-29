@@ -14394,16 +14394,17 @@ can move out of step with native pictures and masks during a grouped switch.
 saved package or a page already on air. The picture, mask and title follow the same mixer
 timing, including each look's title visibility.
 
-## [~] B-468 — Keep one divider under collapsed Timing ⟨priority: low — owner, 2026-11-29⟩ — `openspec/changes/compact-runtime-inspector/`
+## [~] B-468 — Align Inspector section separators and spacing ⟨priority: low — owner, 2026-11-29⟩ — `openspec/changes/compact-runtime-inspector/`
 
 **Repro.** In the Inspector, collapse Timing or use Collapse all sections.
-The Timing heading and the Position section each draw a rule across the same boundary.
+The original heading and section drew two rules. Removing one left extra space before
+Position and no divider above Timing.
 
-**Expected.** One horizontal divider separates collapsed Timing from Position in
-English, Persian and Arabic. Expanding Timing restores the normal section boundaries.
+**Expected.** Each section after the layer summary starts with one divider. Collapsed
+sections have equal vertical spacing in English, Persian and Arabic.
 
-**Regression.** The Inspector browser test measures the divider when collapsing and
-reopening Timing, including after changing the interface direction.
+**Regression.** The Inspector browser test checks section heights and divider widths
+in all three interface languages, including after expanding Timing again.
 
 ## [~] B-469 — Animate an on-air frame past a neighbouring frame ⟨priority: high — owner, 2026-11-29⟩ — `openspec/changes/animate-live-frame-placement/`
 
@@ -14414,7 +14415,19 @@ without an intervening frame works.
 
 **Expected.** Ordinary frames with disjoint endpoints can cross during the selected motion.
 The resident lower picture passes behind the upper one while both inputs keep running.
-Overlapping destinations and linked or masked plates retain their existing ordering checks.
+An ordinary plate explicitly permitted to overlap can also settle over or under a
+neighbour at the authored depth. Other moves, including linked and masked cases, retain
+their applicable ordering checks. The picture and both artwork passes use the same
+placement and shared phase timing.
 
 **Regression.** Verify the native mixer and programme page updates, the settled placement,
 and a conflicting final overlap that must be refused before any writes.
+
+## [~] B-470 — Restore Playlist sound after clearing the last multi-plate layout ⟨priority: high — owner, 2026-11-29⟩ — `openspec/changes/control-playlist-program-audio/`
+
+**Repro.** With a multi-plate layout on Programme, mute Playlist audio, set programme
+gain to 0 dB, and clear the last layout. The original Playlist output can stay muted.
+
+**Expected.** The confirmed end of the last layout releases the mute that CG Control set.
+The original Playlist resumes at 0 dB, and a mute already set outside CG Control stays in effect.
+The operator does not need to reopen the Playlist audio dialog to trigger the release.

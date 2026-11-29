@@ -1751,6 +1751,8 @@ export const VideoPlaceholderElementSchema = ElementBaseSchema.extend({
   operatorPlacement: LiveFrameResizeSchema.optional(),
   /** Absent preserves legacy movement for a frame with an authored resize policy. */
   operatorMove: z.boolean().optional(),
+  /** Allow operator placement to add overlap with another plate. */
+  allowOperatorOverlap: z.boolean().optional(),
   /** Allow CG Control to move and resize this plate's authored mask windows. */
   allowOperatorMaskEdit: z.boolean().optional(),
   /** Whether CG Control can adjust the input crop; absent retains the existing behavior. */

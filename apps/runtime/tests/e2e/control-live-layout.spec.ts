@@ -1886,10 +1886,17 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
     ).toHaveAttribute('aria-pressed', 'true');
     await operatorPermissions.getByRole('button', { name: 'Keep aspect', exact: true }).click();
     const move = operatorPermissions.getByRole('checkbox', { name: 'Move plate', exact: true });
+    const overlap = operatorPermissions.getByRole('checkbox', {
+      name: 'Allow overlap when moving or resizing',
+      exact: true,
+    });
     const operatorCrop = operatorPermissions.getByRole('checkbox', {
       name: 'Crop input',
       exact: true,
     });
+    await expect(move).not.toBeChecked();
+    await expect(overlap).not.toBeChecked();
+    await overlap.check();
     await expect(move).not.toBeChecked();
     await expect(operatorCrop).toBeChecked();
     await operatorCrop.uncheck();
@@ -2069,6 +2076,7 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
       fitMode: 'cover',
       operatorMove: true,
       operatorPlacement: 'proportional',
+      allowOperatorOverlap: true,
       liveMask: { mode: 'inside', rects: [{ x: 0.25, y: 0.25, width: 0.5, height: 0.5 }] },
       allowOperatorMaskEdit: true,
     });
@@ -2100,6 +2108,28 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
       { templateId: listed.templateId },
     );
     const row = layers.locator('[data-layer="59"]');
+    await expect(row).toHaveAttribute('data-item-id', 'panel');
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'AUDIO', exact: true }).click();
+    const plateAudio = page.getByRole('dialog', { name: 'Live plate audio', exact: true });
+    await plateAudio.getByText('Automatic Playlist mute', { exact: true }).click();
+    const mutePreset = plateAudio
+      .getByRole('group', { name: 'Mute on these presets' })
+      .getByRole('checkbox', { name: 'Studio solo', exact: true });
+    const muteFocus = plateAudio
+      .getByRole('group', { name: 'Mute when focusing these plates' })
+      .getByRole('checkbox')
+      .first();
+    await expect(mutePreset).not.toBeChecked();
+    await expect(muteFocus).not.toBeChecked();
+    await mutePreset.click();
+    await expect(mutePreset).toBeChecked();
+    await muteFocus.click();
+    await expect(muteFocus).toBeChecked();
+    expect(
+      runtime.stackSnapshot().find(({ itemId }) => itemId === 'panel')?.playlistMutePolicy,
+    ).toMatchObject({ presetIds: [solo.id], focusFrameIds: [authored.frames[0]!.id] });
+    await plateAudio.locator('[data-modal-role="cancel"]').click();
     await row.getByRole('button', { name: /^ON PVW/ }).click();
     await page.getByRole('button', { name: 'Show monitors' }).click();
     const pvw = page.getByRole('region', { name: 'PREVIEW (PVW)' });

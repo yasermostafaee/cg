@@ -7,8 +7,8 @@ Use the existing field controls and layout tokens. Simple values share a row wit
 where the panel has room. Complex editors use the available field area and keep their labels,
 groups and item controls.
 
-Timing is above Position. The collapsed Timing heading supplies their divider. When Timing
-is expanded, Position retains its own leading boundary. Shared grids align labels above
+Timing is above Position. Each section after the layer summary draws its leading divider
+and uses the same block padding. Collapsed headings share one height. Shared grids align labels above
 the Position, Preset effect and Input effect controls and respond to the width of the Inspector. Preset buttons retain
 space for a second status line. The body is the only scrollport and the commit footer
 sits in its own row.

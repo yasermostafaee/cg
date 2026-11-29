@@ -15,8 +15,7 @@ integrations to validate. They live here so the conversation isn't the only reco
   external distribution. _Owner: project lead — a business decision, not a code task._
 - **Go-to-market (GTM) + on-air reference deployment.** Establish a real reference
   deployment running on air (or a pilot station) as the credibility anchor, and the
-  GTM motion around it. Gates several "post-stabilization" items (e.g. the end-user
-  docs site, P-006). _Strategic; sequence after the feature set stabilizes._
+  GTM motion around it. _Strategic; sequence after the feature set stabilizes._
 
 ## Integrations / validation to scope later
 
@@ -97,8 +96,7 @@ integrations to validate. They live here so the conversation isn't the only reco
 
 ## Already tracked elsewhere (do not duplicate)
 
-- **End-user product documentation site (Loopic-style).** Tracked as **P-006** in
-  [`platform.md`](./platform.md) (blocked: post-feature-stabilization / GTM).
+- **In-app HTML guides.** Tracked as **P-006** in [`platform.md`](./platform.md).
 - **Engine docs + coverage** for the canvas editor and animation subsystem are tracked
   as **D-036 / D-037** in [`designer.md`](./designer.md); the template-runtime pass
   (Item 2 step 1) is already done.

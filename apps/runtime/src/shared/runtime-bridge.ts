@@ -74,6 +74,7 @@ import type {
   SourceNdiTargetsChannel,
   PlaylistGainGetChannel,
   PlaylistGainSetChannel,
+  PlaylistGainSetLayoutMutePolicyChannel,
   LivePreviewStatus,
   LivePreviewStream,
   LockEngageChannel,
@@ -915,6 +916,9 @@ export interface RuntimeBridge {
     set(
       req: ChannelRequest<typeof PlaylistGainSetChannel>,
     ): Promise<ChannelResponse<typeof PlaylistGainSetChannel>>;
+    setLayoutMutePolicy(
+      req: ChannelRequest<typeof PlaylistGainSetLayoutMutePolicyChannel>,
+    ): Promise<ChannelResponse<typeof PlaylistGainSetLayoutMutePolicyChannel>>;
   };
 
   lock: {

@@ -22,15 +22,23 @@ The duration setting is 100–1000 ms. The console stores the selection in brows
 Bounce and Elastic use a bounded sequence of native linear and quadratic tweens. Rebounds stay
 between authored endpoints, so clip dimensions are always valid.
 A new console or an invalid preference uses Cut with Fade off and a duration of 400 ms.
-Cut without Fade uses the existing immediate placement path.
+Cut without Fade uses the immediate placement path and acknowledges the settled pose in both
+verified artwork passes when the resident package supports direct updates.
 Off-air Update stores only the placement. Existing pages keep Cut until a compatible page is on air.
 
 For an ordinary pair of single-seat pictures whose start and destination clips are disjoint,
 an overlap along the motion may use the existing native layer order. The lower layer passes
-behind the upper layer and both producers stay seated. Endpoint seating still validates authored
-overlap. Masked and linked plates retain the layer-order guard. On a supporting foreground page,
+behind the upper layer and both producers stay seated. A new or increased endpoint overlap
+requires the moved ordinary plate's permission and an authored order for that pair. Initial
+seat allocation reserves that order when feasible. A running seat keeps its producer and its
+depth. An incompatible depth refuses before applying the move. Masked and linked plates retain
+their existing layer-order guards. On a supporting foreground page,
 the existing plate-stack phase clips lower artwork against the verified opaque portion of the
 higher picture. Alpha that cannot be verified keeps its existing artwork treatment.
+
+Animated placement in a single-engine programme shares a monotonic start deadline across the
+native mixer and both artwork passes. Each artwork update uses the remaining time after the
+preceding command's acknowledgement.
 
 ## Preset switches
 

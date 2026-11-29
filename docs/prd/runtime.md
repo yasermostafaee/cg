@@ -5148,6 +5148,15 @@ clears. Keep a Playlist output that was already muted by Playout in that state.
   channel THEN the authorized operator can mute and unmute the original Playlist output without
   changing its configured gain, pictures or the audio of other sources. The control remains usable
   with the Playlist frame visible, absent, or superseded by Focus.
+- WHEN opening Live plate audio THEN the same original Playlist gain and mute controls are
+  available alongside the live plate controls. Editable gain shows the accepted range of
+  −60 to +12 dB and identifies 0 dB as unity. A refused edit keeps the current controls usable.
+- WHEN configuring automatic Playlist mute on a layer THEN the operator can enable it for
+  individual presets and focused plates, initially off. Confirmed Focus uses the focused plate's
+  choice. Return uses the preset's choice. A preview or refused switch does not change programme
+  audio. Existing manual or external mute keeps precedence.
+- WHEN the operator sets gain to 0 dB while muting the original Playlist THEN clearing the last
+  eligible layout releases the CG-owned mute and keeps the configured 0 dB gain.
 - WHEN the operator changes a preset or Focus THEN the Playlist output retains its mute state.
 - WHEN Stop or Clear completes for that channel's final on-air multi-plate layout, individually or
   through a bulk action, THEN a mute made by CG Control for those layouts is released and the
@@ -5350,6 +5359,9 @@ Adopting an inherited checkpoint and activating the installed Bridge service rem
 - WHEN an eligible on-air row has a frame placement draft THEN the operator can choose motion, Fade and duration in Position. PVW follows the draft immediately and Update on air runs the chosen effect.
 - WHEN two ordinary frames overlap only in transit during Update on air THEN the selected
   motion runs at their existing native depths. The lower picture passes behind the upper.
+- WHEN moving or resizing an ordinary frame with **Allow overlap when moving or resizing**
+  THEN it may settle overlapping another frame at the authored programme depth. This
+  permission is off by default and preserves the existing Move and Resize requirements.
 - WHEN Fade is enabled with Cut THEN the frame fades out, switches geometry, then fades in. WHEN Fade is enabled with motion THEN opacity dips while the frame moves.
 - WHEN the effect runs THEN the seated image, mask and attached artwork follow the same placement and the input and its audio continue. Stop, Clear and emergency silence retain priority.
 - WHEN a running template lacks effect support THEN regular frame placement remains available under its existing guards.
@@ -5392,6 +5404,9 @@ Adopting an inherited checkpoint and activating the installed Bridge service rem
 - WHEN the operator styles titles THEN the layout-wide style applies to every frame and individual frames may override it. Box dimensions, padding, alignment, vertical offset, text color, background, stroke, shadows, corner radius and wrap save with the layout. Imported fonts are packaged in the VCG.
 - WHEN choosing Digits under Title style Advanced THEN Persian, Latin or Arabic-Indic digits appear in authored titles, the exported VCG, and dynamic title updates.
 - WHEN opening Advanced plate controls THEN Plate appearance contains the authored fit, aspect ratio, border and mask. Operator permissions in CG Control contains access to moving, resizing and editing the mask. The editor uses Plate consistently with Designer.
+- WHEN giving the operator permission for an ordinary plate THEN Advanced plate controls
+  also offers **Allow overlap when moving or resizing** beside Move and Resize. Saving
+  and reopening retains that plate's selection.
 - WHEN selecting a saved live layout in Templates THEN Export .vcg saves its verified package as a file. Using Import a .vcg restores the layout, embedded assets and editor access.
 - WHEN setting a plate border THEN the operator can set its color and width. Width zero hides the border. The rectangular border has the same thickness on all edges, follows the plate through presets and Focus, and saves with the VCG. The editor shows its selection outline outside the authored border.
 - WHEN a selected plate touches another plate or the canvas edge THEN the selection outline remains visible on every side without changing picture order.

@@ -1,6 +1,7 @@
 import { useUiText } from '../../i18n/locale.js';
 import { useEngineName } from '../../ui/engineWording.js';
-import { LayoutTemplate, Monitor, MonitorOff, ScrollText, Settings } from 'lucide-react';
+import { BookOpen, LayoutTemplate, Monitor, MonitorOff, ScrollText, Settings } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../../ui/Button.js';
 import { Icon } from '../../ui/Icon.js';
 import { ApasaiMark } from '../../ui/ApasaiMark.js';
@@ -10,6 +11,7 @@ import { EveryChannelPanic } from '../layers/EveryChannelPanic.js';
 import { useRehearse } from '../../hooks/useRehearse.js';
 import type { ShellLayout } from '../../hooks/useShellLayout.js';
 import { useFloatingWorkspace } from '../workspace/floatingWorkspace.js';
+import { UserGuideModal } from './UserGuideModal.js';
 
 const singleMonitorLabels = {
   pgm: { show: 'Show PGM monitor', hide: 'Hide PGM monitor' },
@@ -75,6 +77,7 @@ export function AppHeader({
   channelSignals,
 }: Props): JSX.Element {
   const localizeUi = useUiText();
+  const [guideOpen, setGuideOpen] = useState(false);
   const engine = useEngineName();
   const rehearsals = useRehearse();
   const floatingMonitors = useFloatingWorkspace()?.placements;
@@ -249,6 +252,14 @@ export function AppHeader({
         <Icon icon={ScrollText} />
         {localizeUi('LOG')}
       </Button>
+      <Button
+        onClick={() => setGuideOpen(true)}
+        aria-label={localizeUi('User guide')}
+        title={localizeUi('User guide')}
+      >
+        <Icon icon={BookOpen} />
+      </Button>
+      {guideOpen && <UserGuideModal onClose={() => setGuideOpen(false)} />}
     </header>
   );
 }

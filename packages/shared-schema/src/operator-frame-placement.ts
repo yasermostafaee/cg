@@ -67,6 +67,7 @@ function collectFrameTargets(
       artworkKey,
       resize: element.operatorPlacement ?? 'move-only',
       ...(element.operatorMove === false && { move: false }),
+      ...(element.allowOperatorOverlap === true && { allowOverlap: true }),
     });
   }
   return targets;

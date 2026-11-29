@@ -412,7 +412,7 @@ export function collectLookCarrier(scene: Scene): {
   const lookByInstance = new Map(group.looks.map((l) => [l.instanceId, l] as const));
   const ownerOf = (flat: FlatElement) =>
     flat.ancestry.map(({ id }) => lookByInstance.get(id)).find((look) => look !== undefined);
-  const painted = allowsLivePlateOverlap(scene) ? flattenElements(scene, 'paint') : [];
+  const allowsAuthoredOverlap = allowsLivePlateOverlap(scene);
   /*
     🔴 `B-188` — THE SOURCE LIST IS DERIVED, AND THIS IS ITS ONE DEFINITION'S ONE CALL SITE.
 
@@ -485,6 +485,10 @@ export function collectLookCarrier(scene: Scene): {
 
   const flattened = flattenElements(scene, 'document');
   const operatorFrames = collectOperatorFrameTargets(scene, flattened);
+  const painted =
+    allowsAuthoredOverlap || [...operatorFrames.values()].some(({ allowOverlap }) => allowOverlap)
+      ? flattenElements(scene, 'paint')
+      : [];
   const presetFrames = collectPresetFrameTargets(scene, flattened);
   const byKey = new Map(flattened.map(({ key, element }) => [key, element]));
   // The same composition rendered in different presets reuses the authored element object.
@@ -659,13 +663,19 @@ export function collectLookCarrier(scene: Scene): {
     looks: group.looks.map((l) => {
       const rects = rectsByLook.get(l.id) ?? {};
       const reveals = revealsByLook.get(l.id) ?? {};
+      const frames = operatorFramesByLook.get(l.id);
+      const needsPaintOrder =
+        allowsAuthoredOverlap ||
+        Object.values(frames ?? {}).some(({ allowOverlap }) => allowOverlap);
       const paintOrder = plateIdsInPaintOrder(
-        painted.filter((flat) => {
-          const owner = ownerOf(flat);
-          return owner === undefined || owner === l;
-        }),
+        needsPaintOrder
+          ? painted.filter((flat) => {
+              const owner = ownerOf(flat);
+              return owner === undefined || owner === l;
+            })
+          : [],
       );
-      const order = relevantPlateOrder(paintOrder, rects, reveals, operatorFramesByLook.has(l.id));
+      const order = relevantPlateOrder(paintOrder, rects, reveals, frames !== undefined);
       const departureGroups = transitionGroupsByLook.get(l.id);
       const targets = Object.fromEntries(
         Object.entries(l.presetFocus?.targets ?? {}).filter(([plate, target]) => {
@@ -699,7 +709,7 @@ export function collectLookCarrier(scene: Scene): {
         }),
         rects,
         ...(order !== undefined && { platePaintOrder: order }),
-        ...(operatorFramesByLook.has(l.id) && { operatorFrames: operatorFramesByLook.get(l.id) }),
+        ...(frames !== undefined && { operatorFrames: frames }),
         ...(transitionFramesByLook.has(l.id) && {
           transitionFrames: transitionFramesByLook.get(l.id),
           transitionPaintOrder: paintOrder,
@@ -743,7 +753,9 @@ export function buildTemplateLiveSources(authored: Scene): {
   const sources = lookCarrier?.sources ?? collectLiveSources(scene);
   const arrangements = collectArrangements(scene);
   const order =
-    lookCarrier === null && allowsLivePlateOverlap(scene)
+    lookCarrier === null &&
+    (allowsLivePlateOverlap(scene) ||
+      sources.some(({ operatorFrame }) => operatorFrame?.allowOverlap))
       ? relevantPlateOrder(
           plateIdsInPaintOrder(flattenElements(scene, 'paint')),
           Object.fromEntries(sources.map(({ sourceId, rect }) => [sourceId, rect])),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IdSchema, PlaylistMuteTargetSchema, StackItemStateSchema } from '@cg/shared-schema';
 import { defineChannel } from '../channel.js';
 
 export const PLAYLIST_GAIN_MIN_DB = -60;
@@ -11,6 +12,9 @@ const editToken = z.string().uuid();
 const state = z.object({
   gainDb,
   muted: z.boolean().optional(),
+  automaticMute: z.boolean().optional(),
+  automaticMutePending: z.literal(true).optional(),
+  manualMute: z.boolean().optional(),
   layoutOnAir: z.boolean().optional(),
   restorePending: z.boolean().optional(),
   application: z.enum(['pending', 'ramping', 'applied']),
@@ -55,4 +59,17 @@ export const PlaylistGainSetChannel = defineChannel(
     })
     .refine((request) => request.gainDb !== undefined || request.muted !== undefined),
   reply,
+);
+
+export const PlaylistGainSetLayoutMutePolicyChannel = defineChannel(
+  'playlistGain.setLayoutMutePolicy',
+  z.object({
+    itemId: IdSchema,
+    target: PlaylistMuteTargetSchema,
+    muted: z.boolean(),
+  }),
+  z.discriminatedUnion('ok', [
+    z.object({ ok: z.literal(true), item: StackItemStateSchema }),
+    z.object({ ok: z.literal(false), reason }),
+  ]),
 );

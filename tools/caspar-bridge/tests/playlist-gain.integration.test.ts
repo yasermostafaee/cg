@@ -5,6 +5,7 @@ import {
   LOCK_ENGAGED_REFUSAL,
   PlaylistGainGetChannel,
   PlaylistGainSetChannel,
+  PlaylistGainSetLayoutMutePolicyChannel,
   authzChannelRefusal,
 } from '@cg/shared-ipc';
 import { createBridge } from '../src/bridge.js';
@@ -17,6 +18,7 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   const calls: { method?: string | undefined; url?: string | undefined; body: string }[] = [];
   const actor = { authorization: '' };
   const programme = { revision: 4, gainDb: 0, muted: false };
+  let pendingWrite = false;
   const playout = track(
     await startFakePlayout({
       programmeGain: async (req, res) => {
@@ -32,20 +34,27 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
           url: req.url,
           body,
         });
+        const pending = req.method === 'PUT' && pendingWrite;
         if (req.method === 'PUT') {
+          pendingWrite = false;
           const { gainDb, muted } = JSON.parse(body) as { gainDb?: number; muted?: boolean };
           if (gainDb !== undefined) programme.gainDb = gainDb;
           if (muted !== undefined) programme.muted = muted;
           programme.revision += 1;
         }
         const { revision } = programme;
-        res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+        res.writeHead(pending ? 202 : 200, { 'Content-Type': 'application/json' }).end(
           JSON.stringify({
             contractVersion: 1,
             channelCode: 'fake-programme',
             ...programme,
             target: { casparChannel: 1, layer: 7 },
-            application: { desiredRevision: revision, appliedRevision: revision, state: 'applied' },
+            application: {
+              desiredRevision: revision,
+              appliedRevision: pending ? null : revision,
+              state: pending ? 'pending' : 'applied',
+              ...(!pending && { coreGeneration: 2 }),
+            },
           }),
         );
       },
@@ -147,6 +156,10 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
 
   const runtime = bridge.runtime;
   await runtime.whenServerHealthy(HEALTH_MS);
+  const left = { x: 0, y: 0, width: 960, height: 540 };
+  const right = { ...left, x: 960 };
+  const cut = { mode: 'cut' as const, authored: true as const };
+  const noMotion = { motion: 'cut' as const, fade: false, durationMs: 160 };
   expect(
     runtime.templateImport(
       {
@@ -160,15 +173,33 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
             {
               sourceId: 'studio',
               elementId: 'plate-studio',
-              rect: { x: 0, y: 0, width: 960, height: 540 },
+              rect: left,
               dynamic: false,
             },
             {
               sourceId: 'guest',
               elementId: 'plate-guest',
-              rect: { x: 960, y: 0, width: 960, height: 540 },
+              rect: right,
               dynamic: false,
             },
+          ],
+          defaultLookId: 'duo',
+          looks: [
+            {
+              id: 'duo',
+              name: 'Two plates',
+              entered: cut,
+              rects: { studio: left, guest: right },
+              presetFocus: {
+                targets: { studio: 'solo-studio', guest: 'solo-guest' },
+                effects: {
+                  focus: noMotion,
+                  switch: { mode: 'cut', direction: 'left', durationMs: 160 },
+                },
+              },
+            },
+            { id: 'solo-studio', name: 'Studio Focus', entered: cut, rects: { studio: left } },
+            { id: 'solo-guest', name: 'Guest Focus', entered: cut, rects: { guest: left } },
           ],
         },
       },
@@ -188,6 +219,8 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   for (const [verb, body, success] of clearVerbs) {
     expect(await runtime.take('layout-row')).toMatchObject({ accepted: true });
     const beforeMute = programme.revision;
+    const bundled = verb === 'stack.out';
+    const level = bundled ? 0 : programme.gainDb;
     const read = PlaylistGainGetChannel.response.parse(
       (
         await operator.ask(`${verb}-get`, get, {
@@ -200,43 +233,128 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
       state: { muted: false, layoutOnAir: true, usage: 'unused' },
     });
     if (!read.ok) throw new Error('expected an edit ticket from the live layout');
-    expect(
+    pendingWrite = bundled;
+    const muted = PlaylistGainSetChannel.response.parse(
       (
         await operator.ask(`${verb}-mute`, set, {
           channel: 1,
           editToken: read.state.editToken,
+          ...(bundled && { gainDb: 0 }),
           muted: true,
         })
       ).payload,
-    ).toMatchObject({
+    );
+    expect(muted).toMatchObject({
       ok: true,
-      state: { gainDb: -6, muted: true, application: 'applied' },
+      state: { gainDb: level, muted: true, application: bundled ? 'pending' : 'applied' },
     });
+    if (!muted.ok) throw new Error('expected to mute the programme');
+    let gainEdits = 0;
+    if (bundled) {
+      let editToken = muted.state.editToken;
+      for (const gainDb of [-3, 0]) {
+        const response = PlaylistGainSetChannel.response.parse(
+          (await operator.ask(`gain-while-muted-${gainDb}`, set, { channel: 1, gainDb, editToken }))
+            .payload,
+        );
+        expect(response).toMatchObject({ ok: true, state: { gainDb, muted: true } });
+        if (!response.ok) throw new Error('expected to retain the mute during a gain edit');
+        editToken = response.state.editToken;
+        gainEdits += 1;
+      }
+    }
     expect((await operator.ask(`${verb}-off-air`, verb, body)).payload).toMatchObject(success);
     // The restore lands even when the gain controls are closed and the UI does not reread.
     await expect
       .poll(() => ({ ...programme }))
       .toEqual({
-        gainDb: -6,
+        gainDb: level,
         muted: false,
-        revision: beforeMute + 2,
+        revision: beforeMute + 2 + gainEdits,
       });
     expect(
       calls
         .filter(({ method }) => method === 'PUT')
-        .slice(-2)
+        .slice(-2 - gainEdits)
         .map(({ body }) => JSON.parse(body)),
     ).toEqual([
-      { muted: true, expectedRevision: beforeMute },
-      { muted: false, expectedRevision: beforeMute + 1 },
+      { ...(bundled && { gainDb: 0 }), muted: true, expectedRevision: beforeMute },
+      ...(bundled
+        ? [
+            { gainDb: -3, expectedRevision: beforeMute + 1 },
+            { gainDb: 0, expectedRevision: beforeMute + 2 },
+          ]
+        : []),
+      { muted: false, expectedRevision: beforeMute + 1 + gainEdits },
     ]);
   }
+  const policyChannel = PlaylistGainSetLayoutMutePolicyChannel.name;
+  const setPolicy = (kind: 'preset' | 'focus', id: string, muted: boolean) =>
+    operator.ask(`policy-${kind}-${id}-${muted}`, policyChannel, {
+      itemId: 'layout-row',
+      target: { kind, id },
+      muted,
+    });
+  expect((await setPolicy('preset', 'solo-guest', true)).payload).toEqual({
+    ok: false,
+    reason: 'invalid-request',
+  });
+  expect((await setPolicy('preset', 'duo', true)).payload).toMatchObject({ ok: true });
+  expect((await setPolicy('focus', 'guest', true)).payload).toMatchObject({
+    ok: true,
+    item: { playlistMutePolicy: { presetIds: ['duo'], focusFrameIds: ['guest'] } },
+  });
+  expect(programme.muted).toBe(false);
+  const autoWritesBefore = calls.filter(({ method }) => method === 'PUT').length;
+  expect(
+    (await operator.ask('auto-take', 'stack.take', { itemId: 'layout-row' })).payload,
+  ).toMatchObject({ accepted: true });
+  await expect.poll(() => programme.muted).toBe(true);
+  let switches = 0;
+  const show = (lookId: string) =>
+    operator.ask(`show-${++switches}-${lookId}`, 'stack.set-active-look', {
+      itemId: 'layout-row',
+      lookId,
+      transition: noMotion,
+    });
+  expect((await show('solo-studio')).payload).toMatchObject({ ok: true });
+  await expect.poll(() => programme.muted).toBe(false);
+  expect((await show('solo-guest')).payload).toMatchObject({ ok: true });
+  await expect.poll(() => programme.muted).toBe(true);
+  expect((await setPolicy('focus', 'guest', false)).payload).toMatchObject({ ok: true });
+  await expect.poll(() => programme.muted).toBe(false);
+  expect((await show('duo')).payload).toMatchObject({ ok: true });
+  await expect.poll(() => programme.muted).toBe(true);
+
+  const read = PlaylistGainGetChannel.response.parse(
+    (await operator.ask('automatic-get', get, { channel: 1 })).payload,
+  );
+  expect(read).toMatchObject({ ok: true, state: { automaticMute: true, manualMute: false } });
+  if (!read.ok) throw new Error('expected to read the automatic mute');
+  expect(
+    (
+      await operator.ask('also-manual', set, {
+        channel: 1,
+        editToken: read.state.editToken,
+        muted: true,
+      })
+    ).payload,
+  ).toMatchObject({ ok: true, state: { muted: true, automaticMute: true, manualMute: true } });
+  expect((await show('solo-studio')).payload).toMatchObject({ ok: true });
+  expect(programme.muted).toBe(true);
+  expect(
+    (await operator.ask('clear-manual', 'stack.out', { itemId: 'layout-row' })).payload,
+  ).toMatchObject({ accepted: true });
+  await expect.poll(() => programme.muted).toBe(false);
+  expect(programme.gainDb).toBe(0);
+  expect(calls.filter(({ method }) => method === 'PUT').length - autoWritesBefore).toBe(6);
+
   expect((await operator.ask('lock', 'lock.engage', { pin: '1234' })).error).toBeUndefined();
   expect((await operator.ask('locked', get, { channel: 1 })).error).toBe(LOCK_ENGAGED_REFUSAL);
   expect(new Set(calls.map(({ url }) => url))).toEqual(
     new Set(['/api/v1/channels/fake-programme/programme-gain']),
   );
   const writes = calls.filter(({ method }) => method === 'PUT');
-  expect(writes).toHaveLength(1 + clearVerbs.length * 2);
+  expect(writes).toHaveLength(1 + clearVerbs.length * 2 + 2 + 6);
   expect(writes[0]?.body).toBe(JSON.stringify({ gainDb: -6, expectedRevision: 4 }));
 });

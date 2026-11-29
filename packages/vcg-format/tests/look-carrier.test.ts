@@ -710,6 +710,16 @@ describe('buildTemplateLiveSources — the assembly, and the coexistence control
     expect(
       buildTemplateLiveSources(layout([left, { ...right, operatorMove: true }])).platePaintOrder,
     ).toEqual(['left', 'right']);
+    const restricted = { ...layout([left, right]), allowLivePlateOverlap: false };
+    const operatorGrant = {
+      ...layout([left, { ...right, operatorMove: true, allowOperatorOverlap: true }]),
+      allowLivePlateOverlap: false,
+    };
+    expect(buildTemplateLiveSources(restricted).platePaintOrder).toBeUndefined();
+    const authorized = buildTemplateLiveSources(operatorGrant);
+    expect(authorized.platePaintOrder).toEqual(['left', 'right']);
+    expect(authorized.sources[1]?.operatorFrame?.allowOverlap).toBe(true);
+    expect(requiredRuntimeVersionForScene(operatorGrant)).toBe('1.3.0');
   });
 
   it('carries the own-plate mask and authored order in each preset of a nested layout', () => {

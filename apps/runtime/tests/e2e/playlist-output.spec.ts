@@ -34,15 +34,83 @@ const UNAVAILABLE_PLAYLIST = {
   playlistOf: { ...PLAYLIST.playlistOf, casparChannel: 2 },
 } as const;
 
+const LONG_MEDIA = {
+  id: 'm-layout-long-name',
+  name: `نسخهٔ نهایی برای پخش · ${'Documentary Release Master '.repeat(12)}(نسخهٔ 1080i)`,
+  clip: 'D:/Media Library/documentary-master.mp4',
+  type: 'video',
+  width: 1920,
+  height: 1080,
+  durationMs: 90_000,
+};
+
 test.use({
   playoutSources: {
     ...E2E_PLAYOUT,
+    media: [...(E2E_PLAYOUT.media ?? []), LONG_MEDIA],
+    bound: [...(E2E_PLAYOUT.bound ?? []), LONG_MEDIA.id],
     inputs: {
       ...E2E_PLAYOUT.inputs,
       inputs: [...E2E_PLAYOUT.inputs.inputs, PLAYLIST, UNAVAILABLE_PLAYLIST],
     },
   },
 });
+
+for (const [language, livePlates, close] of [
+  ['en', 'Live plates', 'Close'],
+  ['fa', 'قاب‌های زنده', 'بستن'],
+  ['ar', 'الإطارات الحية', 'إغلاق'],
+] as const) {
+  test(`Live Plates keeps audio controls aligned with a long mixed source name in ${language}`, async ({
+    app,
+  }) => {
+    const page = app.page;
+    await page.setViewportSize({ width: 1240, height: 800 });
+    const assigned = await page.evaluate(async (mediaId) => {
+      const row = (await window.cg.stack.snapshot()).find(
+        ({ itemId }) => itemId === 'item-irib-news',
+      );
+      if (row === undefined) throw new Error('Missing seeded row');
+      return window.cg.sources.setAssignments({
+        assignments: [
+          { templateId: row.templateId, plateId: 'guest-1', sourceId: `md-${mediaId}` },
+        ],
+      });
+    }, LONG_MEDIA.id);
+    expect(assigned).toMatchObject({ ok: true });
+    if (language !== 'en') {
+      await app.openStationSetupAt('General');
+      await page.locator('#cg-interface-language').selectOption(language);
+      await page.getByRole('dialog').getByRole('button', { name: close, exact: true }).click();
+    }
+    await page.getByRole('tab', { name: livePlates, exact: true }).click();
+    const table = page.locator('.cg-plate-table');
+    const row = table.locator('[data-live-layer="1-60"]');
+    const source = row.locator('.cg-plate-producer');
+    await expect(source).toHaveAttribute('title', LONG_MEDIA.name);
+    await expect(source).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(table).toHaveCSS('direction', language === 'en' ? 'ltr' : 'rtl');
+    expect(await source.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    expect(
+      await table.evaluate((element) => {
+        const head = element.querySelector('.cg-plate-head [role="columnheader"]:last-child');
+        const verbs = element.querySelector('[data-live-layer="1-60"] .cg-plate-verbs');
+        const solo = verbs?.querySelector('button:last-child');
+        if (head === null || verbs === null || solo == null) return false;
+        const tableBox = element.getBoundingClientRect();
+        const headBox = head.getBoundingClientRect();
+        const verbBox = verbs.getBoundingClientRect();
+        const soloBox = solo.getBoundingClientRect();
+        return (
+          Math.abs(headBox.x - verbBox.x) <= 1 &&
+          soloBox.left >= tableBox.left &&
+          soloBox.right <= tableBox.right &&
+          element.scrollWidth <= element.clientWidth + 1
+        );
+      }),
+    ).toBe(true);
+  });
+}
 
 test('Station setup lists playlist outputs before other inputs', async ({ app }) => {
   await app.openStationSetupAt('Live sources');

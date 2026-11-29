@@ -22,7 +22,11 @@ const resizeOptions = ['locked', 'proportional', 'free'] as const;
 type PlatePatch = Partial<
   Pick<
     VideoPlaceholderElement,
-    'fitMode' | 'operatorMove' | 'operatorPlacement' | 'allowOperatorMaskEdit'
+    | 'fitMode'
+    | 'operatorMove'
+    | 'operatorPlacement'
+    | 'allowOperatorOverlap'
+    | 'allowOperatorMaskEdit'
   >
 >;
 
@@ -75,6 +79,8 @@ export function LivePlateControlSection({
   const resize = commonChoice(plates.map((plate) => plate.operatorPlacement ?? 'locked'));
   const allAllowMove = plates.every(allowsMove);
   const someAllowMove = plates.some(allowsMove);
+  const allAllowOverlap = plates.every((plate) => plate.allowOperatorOverlap === true);
+  const someAllowOverlap = plates.some((plate) => plate.allowOperatorOverlap === true);
   const allAllowMaskEdit = plates.every((plate) => plate.allowOperatorMaskEdit === true);
   const someAllowMaskEdit = plates.some((plate) => plate.allowOperatorMaskEdit === true);
   const composition = useDesignerSelector(({ scene }) =>
@@ -144,6 +150,12 @@ export function LivePlateControlSection({
             };
           });
         }}
+      />
+      <CheckRow
+        label="Allow overlap when moving or resizing"
+        checked={allAllowOverlap}
+        indeterminate={someAllowOverlap && !allAllowOverlap}
+        onChange={(allow) => onCommit(() => ({ allowOperatorOverlap: allow ? true : undefined }))}
       />
       <CheckRow
         label="Allow mask editing in CG Control"

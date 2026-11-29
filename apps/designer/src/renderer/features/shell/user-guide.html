@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>راهنمای CG Designer</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, 'Segoe UI', Tahoma, Arial, sans-serif;
+        background: #121824;
+        color: #eaf0f9;
+        line-height: 1.7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+      }
+      .guide {
+        max-inline-size: 65rem;
+        margin-inline: auto;
+        padding: clamp(1rem, 4vw, 3.25rem);
+      }
+      .languages {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        margin-block-end: 1.4rem;
+      }
+      button {
+        border: 1px solid #465872;
+        border-radius: 0.37rem;
+        background: #202b3d;
+        color: #eaf0f9;
+        font: inherit;
+        padding: 0.2rem 0.75rem;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #224161;
+        border-color: #8ccaff;
+      }
+      a {
+        color: #a1d4ff;
+        text-underline-offset: 0.2em;
+      }
+      :focus-visible {
+        outline: 2px solid #a1d4ff;
+        outline-offset: 3px;
+      }
+      h1,
+      h2 {
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(1.55rem, 4vw, 2.45rem);
+        margin: 0;
+      }
+      h2 {
+        font-size: clamp(1.12rem, 3vw, 1.42rem);
+        margin: 0 0 0.58rem;
+      }
+      p,
+      li {
+        max-inline-size: 76ch;
+      }
+      p {
+        margin: 0.5rem 0 0.8rem;
+      }
+      .lead {
+        margin-block-start: 0.68rem;
+        color: #b9c6d8;
+      }
+      .chapters {
+        border-block: 1px solid #38475d;
+        padding-block: 0.6rem;
+        margin-block: 1.35rem;
+      }
+      section {
+        margin-block: 0.8rem;
+        padding: clamp(0.8rem, 2.5vw, 1.35rem);
+        border: 1px solid #38475d;
+        border-radius: 0.5rem;
+        background: #192231;
+        scroll-margin-block-start: 0.75rem;
+      }
+      section:target {
+        border-color: #8ccaff;
+      }
+      ol,
+      ul {
+        padding-inline-start: 1.5rem;
+        margin-block: 0.45rem 0.3rem;
+      }
+      li + li {
+        margin-block-start: 0.45rem;
+      }
+      code,
+      kbd {
+        font-size: 0.95em;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      @media print {
+        :root {
+          color-scheme: light;
+          background: white;
+          color: black;
+        }
+        .guide {
+          max-inline-size: none;
+          padding: 0;
+        }
+        .languages {
+          display: none;
+        }
+        section {
+          background: white;
+          border-color: #aaa;
+          break-inside: avoid;
+        }
+        a,
+        .lead {
+          color: #222;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="guide">
+      <nav class="languages" aria-label="زبان راهنما">
+        <button type="button" data-language="fa" lang="fa" dir="rtl" aria-pressed="true">
+          فارسی
+        </button>
+        <button type="button" data-language="en" lang="en" dir="ltr" aria-pressed="false">
+          English
+        </button>
+        <button type="button" data-language="ar" lang="ar" dir="rtl" aria-pressed="false">
+          العربية
+        </button>
+      </nav>
+      <article lang="fa" dir="rtl">
+        <header>
+          <h1>راهنمای CG Designer</h1>
+          <p class="lead">
+            یک قالب گرافیکی بسازید، با دادهٔ نمونه آن را پیش‌نمایش کنید و برای CG Control خروجی
+            بگیرید.
+          </p>
+        </header>
+        <nav class="chapters" aria-label="فصل‌های راهنما">
+          <ul>
+            <li><a href="#fa-start">تمرین اول، ساخت عنوان معرفی</a></li>
+            <li><a href="#fa-composition">بوم، کامپوزیشن و تایم‌لاین</a></li>
+            <li><a href="#fa-variables">متغیرها و متن قابل ویرایش</a></li>
+            <li><a href="#fa-plates">قاب‌های زنده و پریست‌ها</a></li>
+            <li><a href="#fa-export">ذخیره و بررسی خروجی</a></li>
+          </ul>
+        </nav>
+        <section id="fa-start">
+          <h2>تمرین اول، ساخت عنوان معرفی</h2>
+          <ol>
+            <li>
+              در صفحهٔ شروع، نمونهٔ <strong>عنوان معرفی</strong> را انتخاب کنید. این پروژهٔ آماده یک
+              جای شروع برای تمرین است.
+            </li>
+            <li>
+              در تایم‌لاین لایهٔ نام را انتخاب کنید. متن را با دوبار کلیک روی آن در بوم یا از بخش
+              متن در پنل ویژگی‌ها تغییر دهید. برای متن فارسی جهت و ترازبندی را روی بوم بررسی کنید.
+            </li>
+            <li>
+              بالای بوم <bdi dir="ltr">Preview</bdi> را باز کنید. ورودی، بخش میانی و خروج را با
+              کنترل‌های پیش‌نمایش ببینید. نامی کوتاه و نامی طولانی را آزمایش کنید.
+            </li>
+            <li>
+              پنجرهٔ پیش‌نمایش را ببندید و فایل پروژه را ذخیره کنید. در همان نوار بالای بوم
+              <bdi dir="ltr">Export (.vcg)</bdi> را بزنید. این فایل را در تمرین اول راهنمای CG
+              Control استفاده کنید.
+            </li>
+          </ol>
+        </section>
+        <section id="fa-composition">
+          <h2>بوم، کامپوزیشن و تایم‌لاین</h2>
+          <p>
+            کامپوزیشن فعال را از پنل کامپوزیشن‌ها انتخاب کنید. بوم اندازه و ترتیب نمایش عناصر آن را
+            نشان می‌دهد. برای پروژهٔ چندکامپوزیشنی، پیش از پیش‌نمایش یا خروجی مطمئن شوید کامپوزیشن
+            موردنظر باز است.
+          </p>
+          <p>
+            با انتخاب لایه در تایم‌لاین می‌توانید ویژگی‌های همان عنصر را تغییر دهید. نشانگر زمان را
+            روی فریم موردنظر ببرید و نتیجهٔ ورود و خروج را جداگانه نگاه کنید. برای کنترل متن و لوگو
+            نزدیک لبه‌ها، محدودهٔ امن را در پیش‌نمایش روشن کنید.
+          </p>
+        </section>
+        <section id="fa-variables">
+          <h2>متغیرها و متن قابل ویرایش</h2>
+          <ol>
+            <li>
+              در تب <bdi dir="ltr">Variables</bdi> یک فیلد متنی اضافه کنید. شناسه را ثابت و عنوانی
+              را که اپراتور می‌بیند واضح انتخاب کنید.
+            </li>
+            <li>
+              گزینهٔ <bdi dir="ltr">Bind from canvas</bdi> همان فیلد را بزنید و عنصر متن را روی بوم
+              انتخاب کنید. اگر فیلد ورودی به متن وصل شده باشد، کنترل اتصال به
+              <bdi dir="ltr">Unbind</bdi> تغییر می‌کند.
+            </li>
+            <li>
+              در <bdi dir="ltr">Preview</bdi> یک مقدار دیگر وارد کنید. بررسی کنید همان عنصر تغییر
+              کند و نام فیلد برای اپراتور قابل تشخیص باشد.
+            </li>
+          </ol>
+        </section>
+        <section id="fa-plates">
+          <h2>قاب‌های زنده و پریست‌ها</h2>
+          <p>
+            قاب زنده جای تصویر یک ورودی روی آنتن است. برای یک ترکیب چندقابه می‌توانید از نمونهٔ
+            <strong>چهارقاب</strong> شروع کنید. در پریست‌ها عضوها و اندازهٔ هر قاب را تعیین کنید و
+            کنار هم قرار گرفتن آن‌ها را در پیش‌نمایش ببینید.
+          </p>
+          <p>
+            در بخش <bdi dir="ltr">CG Control</bdi> پنل ویژگی‌های قاب، دسترسی حرکت، تغییر اندازه، برش
+            و ویرایش ماسک را برای اپراتور مشخص کنید. هر پریست و بازگشت از فوکوس را بررسی کنید تا
+            ترتیب و خوانایی قاب‌ها مشخص باشد.
+          </p>
+        </section>
+        <section id="fa-export">
+          <h2>ذخیره و بررسی خروجی</h2>
+          <p>
+            فایل پروژه را برای ویرایش‌های بعدی نگه دارید. برای ورود قالب به اپراتوری،
+            <bdi dir="ltr">Export (.vcg)</bdi> را از نوار کامپوزیشن بزنید. پس از اصلاح پروژه، از
+            همان کامپوزیشن دوباره خروجی بگیرید.
+          </p>
+          <p>
+            اگر خروجی غیرفعال است یا پیام خطا دارد، موارد پنل مشکلات را بررسی کنید. پس از ورود فایل
+            به CG Control ابتدا قالب، متن، فونت و تصویر را در <bdi dir="ltr">PVW</bdi> بازبینی کنید.
+          </p>
+        </section>
+      </article>
+      <article lang="en" dir="ltr" hidden>
+        <header>
+          <h1>CG Designer user guide</h1>
+          <p class="lead">
+            Build a broadcast graphic, rehearse it with sample values, and export it for CG Control.
+          </p>
+        </header>
+        <nav class="chapters" aria-label="Guide chapters">
+          <ul>
+            <li><a href="#en-start">First lower-third exercise</a></li>
+            <li><a href="#en-composition">Canvas, compositions and timeline</a></li>
+            <li><a href="#en-variables">Variables and operator-editable text</a></li>
+            <li><a href="#en-plates">Live plates and presets</a></li>
+            <li><a href="#en-export">Save and check the export</a></li>
+          </ul>
+        </nav>
+        <section id="en-start">
+          <h2>First lower-third exercise</h2>
+          <ol>
+            <li>
+              On Home, open the starter named
+              <bdi lang="fa" dir="rtl">عنوان معرفی</bdi> (lower-third) to start from a working
+              project.
+            </li>
+            <li>
+              Select the name layer in the timeline. Double-click its text on the canvas or use the
+              text inspector to enter a new name. Check the direction and alignment for
+              right-to-left text.
+            </li>
+            <li>
+              Open <strong>Preview</strong> above the canvas. Use its transport to inspect the
+              entrance, hold and exit. Try a short name and a long one.
+            </li>
+            <li>
+              Close the preview and save the project. Choose <strong>Export (.vcg)</strong> above
+              the canvas. Use that file in the first exercise in the CG Control guide.
+            </li>
+          </ol>
+        </section>
+        <section id="en-composition">
+          <h2>Canvas, compositions and timeline</h2>
+          <p>
+            Choose the active composition from the composition panel. The canvas shows the stage
+            size and visual order for that composition. Before preview or export, check which
+            composition is open.
+          </p>
+          <p>
+            Select a layer in the timeline to edit its properties. Move the playhead to inspect a
+            specific frame and verify the entrance and exit separately. Turn on safe areas in
+            preview to check text and logos close to the edges.
+          </p>
+        </section>
+        <section id="en-variables">
+          <h2>Variables and operator-editable text</h2>
+          <ol>
+            <li>
+              Add a text field in <strong>Variables</strong>. Keep its key stable and give it a
+              title an operator will recognize.
+            </li>
+            <li>
+              Choose <strong>Bind from canvas</strong> on the field, then pick the text element on
+              the canvas. The binding control changes to <strong>Unbind</strong> once connected.
+            </li>
+            <li>
+              Open <strong>Preview</strong> and enter a different value. Check that it updates the
+              intended text and that the field title is clear.
+            </li>
+          </ol>
+        </section>
+        <section id="en-plates">
+          <h2>Live plates and presets</h2>
+          <p>
+            A live plate is the aperture for a programme input. Start with
+            <bdi lang="fa" dir="rtl">چهارقاب</bdi> (four plates) to practise building a multi-plate
+            layout. Choose each preset's plates and their sizes, then rehearse the arrangement.
+          </p>
+          <p>
+            In the plate inspector's <strong>CG Control</strong> section, set which placement, crop
+            and mask adjustments the operator can make. Check each preset and its return from Focus
+            for stacking and legibility.
+          </p>
+        </section>
+        <section id="en-export">
+          <h2>Save and check the export</h2>
+          <p>
+            Keep the project file for future editing. From the composition toolbar, use
+            <strong>Export (.vcg)</strong> to produce the operator's package. Export the same
+            composition again after a revision.
+          </p>
+          <p>
+            If export is unavailable or reports an error, review the Issues panel. After loading the
+            file in CG Control, check its template, text, fonts and pictures in PVW before playout.
+          </p>
+        </section>
+      </article>
+      <article lang="ar" dir="rtl" hidden>
+        <header>
+          <h1>دليل CG Designer</h1>
+          <p class="lead">صمّم قالبًا للبث، وعاينه بقيم تجريبية، ثم صدّره إلى CG Control.</p>
+        </header>
+        <nav class="chapters" aria-label="فصول الدليل">
+          <ul>
+            <li><a href="#ar-start">التمرين الأول، إنشاء شريط تعريفي</a></li>
+            <li><a href="#ar-composition">مساحة العمل والتكوين والخط الزمني</a></li>
+            <li><a href="#ar-variables">المتغيرات والنص القابل للتحرير</a></li>
+            <li><a href="#ar-plates">الإطارات الحية والإعدادات المسبقة</a></li>
+            <li><a href="#ar-export">حفظ المشروع وفحص الملف المصدّر</a></li>
+          </ul>
+        </nav>
+        <section id="ar-start">
+          <h2>التمرين الأول، إنشاء شريط تعريفي</h2>
+          <ol>
+            <li>
+              من الصفحة الرئيسية افتح القالب التجريبي
+              <bdi lang="fa" dir="rtl">عنوان معرفی</bdi> (شريط تعريفي) للبدء من مشروع جاهز.
+            </li>
+            <li>
+              حدّد طبقة الاسم في الخط الزمني. انقر نقرًا مزدوجًا على النص في مساحة العمل أو استخدم
+              لوحة خصائص النص لإدخال اسم جديد. تحقّق من اتجاه النص ومحاذاته.
+            </li>
+            <li>
+              افتح <bdi dir="ltr">Preview</bdi> فوق مساحة العمل. استخدم أزرار المعاينة لمراجعة
+              الدخول والثبات والخروج. جرّب اسمًا قصيرًا وآخر طويلًا.
+            </li>
+            <li>
+              أغلق المعاينة واحفظ المشروع. اضغط <bdi dir="ltr">Export (.vcg)</bdi> فوق مساحة العمل.
+              استخدم الملف في التمرين الأول من دليل CG Control.
+            </li>
+          </ol>
+        </section>
+        <section id="ar-composition">
+          <h2>مساحة العمل والتكوين والخط الزمني</h2>
+          <p>
+            اختر التكوين النشط من لوحة التكوينات. تعرض مساحة العمل مقاس التكوين وترتيب عناصره. تأكّد
+            من التكوين المفتوح قبل المعاينة أو التصدير.
+          </p>
+          <p>
+            حدّد طبقة في الخط الزمني لتحرير خصائصها. حرّك مؤشر التشغيل للتحقّق من إطار معيّن، وراجع
+            الدخول والخروج كلًا على حدة. اعرض المناطق الآمنة في المعاينة للتحقّق من النصوص والشعارات
+            القريبة من الحواف.
+          </p>
+        </section>
+        <section id="ar-variables">
+          <h2>المتغيرات والنص القابل للتحرير</h2>
+          <ol>
+            <li>
+              أضف حقلًا نصيًا في <bdi dir="ltr">Variables</bdi>. احتفظ بمفتاح ثابت واختر عنوانًا
+              واضحًا للمشغّل.
+            </li>
+            <li>
+              اضغط <bdi dir="ltr">Bind from canvas</bdi> للحقل ثم حدّد عنصر النص في مساحة العمل. بعد
+              الربط يظهر <bdi dir="ltr">Unbind</bdi> بدلًا منه.
+            </li>
+            <li>
+              افتح <bdi dir="ltr">Preview</bdi> وأدخل قيمة مختلفة. تأكّد من تحديث النص المقصود ومن
+              وضوح عنوان الحقل.
+            </li>
+          </ol>
+        </section>
+        <section id="ar-plates">
+          <h2>الإطارات الحية والإعدادات المسبقة</h2>
+          <p>
+            الإطار الحي هو المساحة المخصّصة لصورة أحد مداخل البث. ابدأ بالقالب
+            <bdi lang="fa" dir="rtl">چهارقاب</bdi> (أربعة إطارات) للتدرّب على تخطيط متعدد الإطارات.
+            اختر الإطارات وأحجامها لكل إعداد مسبق ثم راجع التخطيط في المعاينة.
+          </p>
+          <p>
+            في قسم <bdi dir="ltr">CG Control</bdi> من خصائص الإطار، حدّد ما يمكن للمشغّل تحريره في
+            الموضع والحجم والاقتصاص والقناع. تحقّق من ترتيب الصور ووضوح النصوص في كل إعداد مسبق وعند
+            العودة من التركيز.
+          </p>
+        </section>
+        <section id="ar-export">
+          <h2>حفظ المشروع وفحص الملف المصدّر</h2>
+          <p>
+            احتفظ بملف المشروع لتعديله لاحقًا. استخدم <bdi dir="ltr">Export (.vcg)</bdi> في شريط
+            التكوين لإنتاج الحزمة التي سيحمّلها المشغّل. أعد تصدير التكوين نفسه بعد أي تعديل.
+          </p>
+          <p>
+            إذا تعذّر التصدير أو ظهر خطأ، راجع لوحة المشكلات. بعد تحميل الملف في CG Control، تحقّق
+            من القالب والنص والخطوط والصور في <bdi dir="ltr">PVW</bdi> قبل البث.
+          </p>
+        </section>
+      </article>
+    </main>
+    <script>
+      const sections = Array.from(document.querySelectorAll('article[lang]'));
+      const buttons = Array.from(document.querySelectorAll('[data-language]'));
+      const directoryNames = { en: 'Guide language', fa: 'زبان راهنما', ar: 'لغة الدليل' };
+      const languageSelector = document.querySelector('.languages');
+
+      function showGuide(lang, scrollToStart) {
+        const selected = sections.find((article) => article.lang === lang) ?? sections[0];
+        for (const article of sections) article.hidden = article !== selected;
+        for (const button of buttons) {
+          button.setAttribute('aria-pressed', String(button.dataset.language === selected.lang));
+        }
+        document.documentElement.lang = selected.lang;
+        document.documentElement.dir = selected.dir;
+        languageSelector.setAttribute('aria-label', directoryNames[selected.lang]);
+        document.title = selected.querySelector('h1').textContent;
+        if (scrollToStart) window.scrollTo(0, 0);
+      }
+
+      const language = new URLSearchParams(window.location.search).get('lang');
+      showGuide(language, false);
+      for (const button of buttons) {
+        button.addEventListener('click', () => showGuide(button.dataset.language, true));
+      }
+      const initialChapter = document.getElementById(window.location.hash.slice(1));
+      if (initialChapter !== null) requestAnimationFrame(() => initialChapter.scrollIntoView());
+    </script>
+  </body>
+</html>

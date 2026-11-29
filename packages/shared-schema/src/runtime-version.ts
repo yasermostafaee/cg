@@ -57,13 +57,14 @@ import { REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.2.11 applies input fit and crop overrides for shared plates in each preset.
  * 1.2.12 applies an authored output reference independently of composition dimensions.
  * 1.2.13 adds the Upcoming Programs scene element.
- * 1.3.0 accepts CG Control layouts with more than four authored plates.
+ * 1.3.0 accepts CG Control layouts with more than four plates and carries operator overlap grants.
  */
 export const CG_RUNTIME_VERSION = '1.3.0';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
 const SIX_PLATE_LAYOUT_RUNTIME_VERSION = '1.3.0';
+const OPERATOR_OVERLAP_RUNTIME_VERSION = '1.3.0';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -84,6 +85,12 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) => element.type === 'video-placeholder' && element.allowOperatorOverlap === true,
+    )
+  )
+    return OPERATOR_OVERLAP_RUNTIME_VERSION;
   if (hasElement((element) => element.type === 'upcomingPrograms'))
     return UPCOMING_PROGRAMS_RUNTIME_VERSION;
 

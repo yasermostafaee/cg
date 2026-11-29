@@ -91,6 +91,8 @@ import type {
   LivePlateVolumes,
   LiveSourceDeclaration,
   LiveSourceOverride,
+  PlaylistMutePolicy,
+  PlaylistMuteTarget,
   Position,
   RetainedStackItem,
   StackItemPageAdvance,
@@ -99,6 +101,7 @@ import type {
   TakeRefusal,
 } from '@cg/shared-schema';
 import {
+  PlaylistMutePolicySchema,
   isOnAirStatus,
   isRetainedOnAir,
   operatorFieldUpdateRefusal,
@@ -660,6 +663,7 @@ interface ResidentGeometryChange {
   readonly plan: LiveSeatingPlan;
   readonly update: FieldValues;
   readonly rollback: FieldValues;
+  readonly addressForeground?: true;
   readonly record: () => void;
   readonly effect?: LiveFrameEffect;
 }
@@ -947,6 +951,68 @@ function allowedFramePlacement(
   return authored !== undefined && framePlacementFits(placement, authored, resize, move !== false);
 }
 
+function framePlacementOverlapAllowed(
+  carrier: TemplateLiveSources,
+  layout: TemplateInfo['controlLiveLayout'],
+  prior: readonly LiveFramePlacement[],
+  next: readonly LiveFramePlacement[],
+  edits: readonly LiveFramePlacement[],
+): boolean {
+  const stage = { x: 0, y: 0, ...carrier.resolution };
+  const area = (a: NormalizedRect, b: NormalizedRect): number => {
+    const intersection = intersectNormalizedRects(a, b);
+    const visible = intersection === null ? null : intersectNormalizedRects(intersection, stage);
+    return visible === null ? 0 : visible.width * visible.height;
+  };
+  const overlayOn = new Map(
+    layout?.frames.map(({ id, overlay }) => [id, overlay?.frameId] as const),
+  );
+  for (const lookId of new Set(edits.map((edit) => edit.lookId))) {
+    const targets = lookOperatorFrames(carrier, lookId);
+    const authored = lookPlateRects(carrier, lookId);
+    const from = framePlacementRects(carrier, lookId, prior);
+    const to = framePlacementRects(carrier, lookId, next);
+    const order = new Set(lookPlatePaintOrder(carrier, lookId));
+    const reveals = lookPlateReveals(carrier, lookId);
+    const editKeys = new Set(
+      edits.filter((edit) => edit.lookId === lookId).map(({ frameKey }) => frameKey),
+    );
+    for (const [plateId, target] of Object.entries(targets)) {
+      if (!editKeys.has(target.frameKey)) continue;
+      const fromRect = from[plateId];
+      const toRect = to[plateId];
+      const authoredRect = authored[plateId];
+      if (
+        fromRect === undefined ||
+        toRect === undefined ||
+        authoredRect === undefined ||
+        sameMixerRect(fromRect, toRect, 1e-6)
+      )
+        continue;
+      for (const [otherId, otherTo] of Object.entries(to)) {
+        const otherFrom = from[otherId];
+        const otherAuthored = authored[otherId];
+        if (
+          plateId === otherId ||
+          otherFrom === undefined ||
+          otherAuthored === undefined ||
+          reveals[plateId]?.targetSourceId === otherId ||
+          reveals[otherId]?.targetSourceId === plateId ||
+          overlayOn.get(plateId) === otherId ||
+          overlayOn.get(otherId) === plateId
+        )
+          continue;
+        const authoredArea = area(authoredRect, otherAuthored);
+        const priorArea = area(fromRect, otherFrom);
+        if (area(toRect, otherTo) <= Math.max(authoredArea, priorArea) + 1e-6) continue;
+        if (target.allowOverlap !== true || !order.has(plateId) || !order.has(otherId))
+          return false;
+      }
+    }
+  }
+  return true;
+}
+
 function allowedMaskPlacement(carrier: TemplateLiveSources, placement: LiveMaskPlacement): boolean {
   const { lookId, plateId, kind, index, authored } = placement;
   if (
@@ -989,13 +1055,20 @@ function liveOverlapLayerOrder(input: {
   readonly bindings: LookBindingPlan;
   readonly seated: readonly { seatId: string }[];
   readonly extrasByPlate: ReadonlyMap<string, readonly string[]>;
-}): LiveLayerOrder[] {
+  readonly reserveOperatorOrder: boolean;
+}): {
+  order: LiveLayerOrder[];
+  operatorOrder: LiveLayerOrder[];
+  activeOperatorOrder: LiveLayerOrder[];
+} {
   const { carrier, framePlacements, bindings, seated, extrasByPlate } = input;
   const activeId = activeLookOf(carrier, input.lookId)?.id;
   const lookIds = carrier.looks?.length ? carrier.looks.map(({ id }) => id) : [undefined];
   const indexBySeat = new Map(seated.map(({ seatId }, index) => [seatId, index]));
   const stage = { x: 0, y: 0, ...carrier.resolution };
   const order: LiveLayerOrder[] = [];
+  const operatorOrder: LiveLayerOrder[] = [];
+  const activeOperatorOrder: LiveLayerOrder[] = [];
 
   for (const lookId of lookIds) {
     const paintOrder = lookPlatePaintOrder(carrier, lookId);
@@ -1003,6 +1076,7 @@ function liveOverlapLayerOrder(input: {
     const frames = framesOfLook(bindings, lookId);
     const rects = framePlacementRects(carrier, lookId, framePlacements);
     const reveals = lookPlateReveals(carrier, lookId);
+    const targets = input.reserveOperatorOrder ? lookOperatorFrames(carrier, lookId) : {};
     const plates = paintOrder.flatMap((plateId) => {
       const frame = frames.get(plateId);
       const authoredRect = rects[plateId];
@@ -1033,6 +1107,15 @@ function liveOverlapLayerOrder(input: {
           !revealFromUpper &&
           intersectNormalizedRects(lower.rect, upper.rect) === null
         ) {
+          if (
+            lower.topSeat !== upper.main &&
+            (targets[lower.plateId]?.allowOverlap === true ||
+              targets[upper.plateId]?.allowOverlap === true)
+          ) {
+            const pair: LiveLayerOrder = [lower.topSeat, upper.main];
+            operatorOrder.push(pair);
+            if (lookId === activeId) activeOperatorOrder.push(pair);
+          }
           continue;
         }
         // A linked reveal always sits over its target. Its copies belong with the upper plate,
@@ -1042,7 +1125,7 @@ function liveOverlapLayerOrder(input: {
       }
     }
   }
-  return order;
+  return { order, operatorOrder, activeOperatorOrder };
 }
 
 function sameMixerRect(a: NormalizedRect, b: NormalizedRect | null, tolerance = 0): boolean {
@@ -2198,6 +2281,7 @@ interface ManagedPaging {
 export class CasparRuntime {
   readonly stackChanged = new Emitter<readonly StackItemState[]>();
   readonly #multiPlateOutputEnded = new Emitter<number>();
+  readonly #multiPlateOutputChanged = new Emitter<number>();
   /** `DESKTOP-APPS-01-D` j — the strays Station setup shows changed. */
   readonly straysChanged = new Emitter<readonly StationStray[]>();
   readonly healthChanged = new Emitter<ConnectionHealth>();
@@ -2622,6 +2706,8 @@ export class CasparRuntime {
    * set that succeeded, carried by every take (`#takeControl`), published and retained.
    */
   readonly #soundMutes = new Map<string, boolean>();
+  readonly #playlistMutePolicies = new Map<string, PlaylistMutePolicy>();
+  readonly #confirmedPlaylistLooks = new Map<string, string>();
   /**
    * `R-100` — the page each of a row's page lists is on (field id → 0-based index). Written only
    * by a turn that succeeded (or a state-only one); published and retained like `#passTimings`.
@@ -4332,6 +4418,7 @@ export class CasparRuntime {
       const pageAdvance = this.#pageAdvance.get(item.itemId);
       // `RUN-NEXT-VERSION-02` Q9 — the row's template-sound mute: the toggle beside its speaker reads it.
       const soundMuted = this.#soundMutes.get(item.itemId);
+      const playlistMutePolicy = this.#playlistMutePolicies.get(item.itemId);
       /*
         🔴 `B-228` — THE BRIDGE'S OWN ANSWER TO "may this be removed", SAID OUT LOUD.
 
@@ -4399,6 +4486,7 @@ export class CasparRuntime {
         pageAdvance === undefined &&
         // `RUN-NEXT-VERSION-02` Q9 — and the sound mute, for the same reason, on the day it was added.
         soundMuted === undefined &&
+        playlistMutePolicy === undefined &&
         !removeExempt &&
         takeRefusal === undefined &&
         !backupUnmirrored &&
@@ -4430,6 +4518,7 @@ export class CasparRuntime {
         ...(pageRewinds !== undefined && { pageRewinds: [...pageRewinds] }),
         ...(pageAdvance !== undefined && { pageAdvance }),
         ...(soundMuted !== undefined && { soundMuted }),
+        ...(playlistMutePolicy !== undefined && { playlistMutePolicy }),
         ...(removeExempt && { removeExempt: true }),
         ...(backupUnmirrored && { backupUnmirrored: true }),
         ...(backupNoCopy.length > 0 && { backupNoCopy }),
@@ -5317,7 +5406,14 @@ export class CasparRuntime {
       */
       if (item.activeLookId !== undefined) {
         this.#activeLooks.set(item.itemId, item.activeLookId);
-        if (!isRetainedOnAir(restoredState)) this.#recoverInactiveOverlayFocus(item.itemId);
+        if (isRetainedOnAir(restoredState)) {
+          this.#confirmedPlaylistLooks.set(item.itemId, item.activeLookId);
+        } else {
+          this.#recoverInactiveOverlayFocus(item.itemId);
+        }
+      }
+      if (item.playlistMutePolicy !== undefined) {
+        this.#playlistMutePolicies.set(item.itemId, item.playlistMutePolicy);
       }
       /*
         🔴 `TIMING-WIRE-22` (d) — THE PASS TIMING, re-applied HERE for the same reason as its
@@ -5554,6 +5650,8 @@ export class CasparRuntime {
     this.#activeLooks.delete(itemId);
     this.#passTimings.delete(itemId);
     this.#soundMutes.delete(itemId);
+    this.#playlistMutePolicies.delete(itemId);
+    this.#confirmedPlaylistLooks.delete(itemId);
     this.#pendingRestore.delete(itemId);
     this.#restoreBlocked.delete(itemId);
     this.#takeRefusals.delete(itemId);
@@ -6255,8 +6353,8 @@ export class CasparRuntime {
             return { accepted: true };
           }
           const version = this.#templates.versionOn(slot.channel, item.templateId);
-          const carrier =
-            version === null ? undefined : this.#templates.infoOf(version)?.liveSources;
+          const template = version === null ? null : this.#templates.infoOf(version);
+          const carrier = template?.liveSources;
           if (
             version === null ||
             carrier === undefined ||
@@ -6284,15 +6382,29 @@ export class CasparRuntime {
             };
           }
           // Independent operator edits merge against the latest applied row inside the lock.
+          const retained =
+            reset === 'all' || this.#framePlacementsPendingReset.has(itemId) ? [] : priorPlacements;
           const merged = new Map<string, LiveFramePlacement>();
-          if (reset !== 'all' && !this.#framePlacementsPendingReset.has(itemId)) {
-            for (const prior of priorPlacements) {
-              if (allowedFramePlacement(carrier, prior))
-                merged.set(framePlacementKey(prior), prior);
-            }
+          for (const prior of retained) {
+            if (allowedFramePlacement(carrier, prior)) merged.set(framePlacementKey(prior), prior);
           }
           for (const [key, placement] of edits) merged.set(key, placement);
           const next = [...merged.values()];
+          if (
+            !framePlacementOverlapAllowed(
+              carrier,
+              template?.controlLiveLayout,
+              retained,
+              next,
+              placements,
+            )
+          ) {
+            return {
+              accepted: false,
+              errorCode: 'frame-placement-overlap',
+              message: 'This frame is not allowed to overlap another frame.',
+            };
+          }
           if (programmeHeld) {
             return this.#applyFramePlacementOnAir(item, next, transition);
           }
@@ -6641,6 +6753,10 @@ export class CasparRuntime {
         effect = { transition: requestedTransition, frames, plateIds };
       }
     }
+    const addressForeground = this.#hasFramePlacementMarker(
+      page.version,
+      CG_LIVE_FRAME_TRANSITION_PAGE_MARKER,
+    );
     return this.#applyResidentGeometry(item, page, {
       kind: 'frame-placement',
       plan: this.#planLiveSeating(
@@ -6654,13 +6770,14 @@ export class CasparRuntime {
       ),
       update: withCgControl(
         {},
-        { framePlacements: placements, ...(effect && { frameTransition: null }) },
+        { framePlacements: placements, ...(addressForeground && { frameTransition: null }) },
       ),
       rollback: withCgControl(
         {},
-        { framePlacements: prior, ...(effect && { frameTransition: null }) },
+        { framePlacements: prior, ...(addressForeground && { frameTransition: null }) },
       ),
       record: () => this.#recordFramePlacements(itemId, placements),
+      ...(addressForeground && { addressForeground: true }),
       ...(effect !== undefined && { effect }),
     });
   }
@@ -6854,11 +6971,10 @@ export class CasparRuntime {
     const connectionChanged = () => {
       if (!stillOwnsOutput()) cancel.abort();
     };
-    const updatePages = async (fields: FieldValues, rollback = false) => {
-      // Each pass must acknowledge the effect. A bed acknowledgement alone doesn't
-      // confirm the corresponding write to the foreground artwork.
+    const updatePages = async (fields: FieldValues | (() => FieldValues), rollback = false) => {
+      // Current frame-placement pages acknowledge each pass, including cuts.
       const slots =
-        effect !== undefined && foreground !== undefined ? [page.slot, foreground] : [page.slot];
+        edit.addressForeground && foreground !== undefined ? [page.slot, foreground] : [page.slot];
       let failure:
         | { ok: boolean; onPrimary: boolean; errorCode?: string; command?: string }
         | undefined;
@@ -6866,7 +6982,7 @@ export class CasparRuntime {
         if (!stillOwnsOutput(!rollback) || (!rollback && cancel.signal.aborted))
           return { ok: false, onPrimary: false, errorCode: 'not-live' };
         const sent = await this.#send(
-          this.#builder.update(slot, fields),
+          this.#builder.update(slot, typeof fields === 'function' ? fields() : fields),
           this.#nextSeq(),
           'urgent',
           {
@@ -6957,8 +7073,15 @@ export class CasparRuntime {
           },
           tell: async (phase) => {
             pageAttempted = true;
-            const sent = await updatePages(withCgControl({}, { frameTransition: phase }));
-            return { ...sent, ok: sent.ok && sent.onPrimary };
+            const startsAt = performance.now() + (phase.delayMs ?? 0);
+            const sent = await updatePages(() => {
+              const frameTransition =
+                phase.delayMs === undefined
+                  ? phase
+                  : { ...phase, delayMs: remainingFramePhaseDelay(startsAt) };
+              return withCgControl({}, { frameTransition });
+            });
+            return { ...sent, ok: sent.ok && sent.onPrimary, startsAt };
           },
         });
         if (!executed.ok) refusal = executed;
@@ -7001,6 +7124,7 @@ export class CasparRuntime {
           changes,
           stillOwnsOutput,
           edit.rollback,
+          edit.addressForeground,
         );
       }
       if (refusal === undefined && stillOwnsOutput()) {
@@ -9135,6 +9259,7 @@ export class CasparRuntime {
         : await this.#send(this.#builder.mixerOpacity(slot, 1), this.#nextSeq(), 'urgent');
     if (visibility !== undefined && !visibility.ok)
       this.#reconciler.applyAck(seq, false, visibility.errorCode ?? 'amcp-error');
+    const shownLookId = this.activeLookId(itemId);
     const { ok, onPrimary, errorCode, command } =
       visibility !== undefined && !visibility.ok
         ? visibility
@@ -9202,7 +9327,16 @@ export class CasparRuntime {
     }
     // `B-191` — the take LANDED, and the one thing that may still be wrong about it is said
     // rather than swallowed: the pictures are on the recorded look, the holes are not.
-    if (lookTellFailed === undefined) return { accepted: true };
+    if (lookTellFailed === undefined) {
+      if (
+        onPrimary &&
+        this.#reconciler.get(itemId)?.lastIntentSeq === seq &&
+        this.activeLookId(itemId) === shownLookId
+      ) {
+        this.#notePlaylistLook(itemId, slot.channel, shownLookId);
+      }
+      return { accepted: true };
+    }
     // `B-309` — the look by the name its author gave it, in its own isolate; its id goes to the log.
     process.stderr.write(
       `[caspar-bridge] ${itemId}: on air, but the look tell for look "${lookTellFailed}" was refused\n`,
@@ -9780,6 +9914,7 @@ export class CasparRuntime {
     changes: ReadonlyMap<LiveLayerRecord, LivePlatePlacement['fit']>,
     ownsOutput: () => boolean,
     rollback?: FieldValues,
+    addressForeground = false,
   ): Promise<void> {
     const peer = this.#residentMirror(page);
     if (peer === undefined || peer.unsettledPreset) return;
@@ -9795,6 +9930,8 @@ export class CasparRuntime {
       verified() && this.#hasResidentSeatMirror(page, record);
     const send = (line: string) =>
       this.#send(line, this.#nextSeq(), 'urgent', { pageReplica: page });
+    const slots =
+      addressForeground && foreground !== undefined ? [page.slot, foreground] : [page.slot];
     const touched: LiveLayerRecord[] = [];
     const restore = async (pageAttempted: boolean): Promise<void> => {
       for (const record of touched) {
@@ -9803,8 +9940,11 @@ export class CasparRuntime {
           await send(line);
         }
       }
-      if (pageAttempted && rollback !== undefined && verified()) {
-        await send(this.#builder.update(page.slot, rollback));
+      if (pageAttempted && rollback !== undefined) {
+        for (const slot of slots) {
+          if (!verified()) break;
+          await send(this.#builder.update(slot, rollback));
+        }
       }
       if (ownsOutput() && this.#residentMirror(page) === peer) peer.unsettledPreset = payload;
     };
@@ -9818,12 +9958,18 @@ export class CasparRuntime {
         }
       }
     }
-    if (!verified()) {
-      await restore(false);
-      return;
+    let pageAttempted = false;
+    for (const slot of slots) {
+      if (!verified()) {
+        await restore(pageAttempted);
+        return;
+      }
+      pageAttempted = true;
+      if (!(await send(this.#builder.update(slot, payload))).ok) {
+        await restore(true);
+        return;
+      }
     }
-    // The paired foreground receives ordinary updates from its own background page.
-    if (!(await send(this.#builder.update(page.slot, payload))).ok) await restore(true);
   }
 
   async #updateLivePosition(
@@ -11727,12 +11873,111 @@ export class CasparRuntime {
     return this.#multiPlateOutputEnded.subscribe(handler);
   }
 
+  onMultiPlateOutputChanged(handler: (channel: number) => void): () => void {
+    return this.#multiPlateOutputChanged.subscribe(handler);
+  }
+
+  setPlaylistMutePolicy(
+    itemId: string,
+    target: PlaylistMuteTarget,
+    muted: boolean,
+  ): Promise<{ ok: true; item: StackItemState } | { ok: false; reason: 'invalid-request' }> {
+    return this.#withLiveSeatLock(itemId, async () => {
+      const item = this.#reconciler.get(itemId);
+      const slot = this.#slots.get(itemId);
+      if (
+        item === null ||
+        slot === undefined ||
+        this.#multiBoxCountForItem(slot.channel, item) <= 1
+      )
+        return { ok: false, reason: 'invalid-request' };
+      const template = this.#templateOfItem(itemId, item.templateId);
+      const carrier = template?.liveSources;
+      const layout = template?.controlLiveLayout;
+      const exists = carrier?.looks?.some(({ id }) => {
+        if (controlLiveLayoutLegacyOverlayFocus(layout, id) !== undefined) return false;
+        const focus = templateFocusTarget(carrier, layout, id);
+        return target.kind === 'preset'
+          ? focus === undefined && id === target.id
+          : focus?.frameId === target.id;
+      });
+      if (!exists) return { ok: false, reason: 'invalid-request' };
+      const saved = this.#playlistMutePolicies.get(itemId) ?? { presetIds: [], focusFrameIds: [] };
+      const key = target.kind === 'preset' ? 'presetIds' : 'focusFrameIds';
+      const selected = new Set(saved[key]);
+      if (muted) selected.add(target.id);
+      else selected.delete(target.id);
+      const policy = { ...saved, [key]: [...selected] };
+      if (!PlaylistMutePolicySchema.safeParse(policy).success)
+        return { ok: false, reason: 'invalid-request' };
+      if (policy.presetIds.length > 0 || policy.focusFrameIds.length > 0)
+        this.#playlistMutePolicies.set(itemId, policy);
+      else this.#playlistMutePolicies.delete(itemId);
+      this.#markDirty(itemId);
+      if (
+        this.#confirmedPlaylistLooks.has(itemId) &&
+        this.multiPlateAirState(slot.channel) === 'on-air'
+      )
+        this.#multiPlateOutputChanged.emit(slot.channel);
+      const published = this.#published().find((row) => row.itemId === itemId) ?? item;
+      return { ok: true, item: published };
+    });
+  }
+
+  multiPlatePlaylistMute(channel: number): boolean | undefined {
+    const air = this.multiPlateAirState(channel);
+    if (air !== 'on-air') return air === 'off-air' ? false : undefined;
+    let unsettled = false;
+    for (const [itemId, policy] of this.#playlistMutePolicies) {
+      const item = this.#reconciler.get(itemId);
+      if (
+        item === null ||
+        this.#slots.get(itemId)?.channel !== channel ||
+        this.#multiBoxCountForItem(channel, item) <= 1 ||
+        !isOnAirStatus(item)
+      )
+        continue;
+      const lookId = this.#confirmedPlaylistLooks.get(itemId);
+      if (lookId === undefined || item.pending) {
+        unsettled = true;
+        continue;
+      }
+      const held = this.#templates.heldVersion(itemId);
+      const template =
+        held === undefined
+          ? this.#templateOfItem(itemId, item.templateId)
+          : this.#templates.infoOf(held);
+      const focus = templateFocusTarget(template?.liveSources, template?.controlLiveLayout, lookId);
+      if (
+        focus === undefined
+          ? policy.presetIds.includes(lookId)
+          : policy.focusFrameIds.includes(focus.frameId)
+      )
+        return true;
+    }
+    return unsettled ? undefined : false;
+  }
+
+  #notePlaylistLook(itemId: string, channel: number, lookId: string | undefined): void {
+    const item = this.#reconciler.get(itemId);
+    if (
+      lookId === undefined ||
+      item === null ||
+      !isOnAirStatus(item) ||
+      this.#multiBoxCountForItem(channel, item) <= 1
+    )
+      return;
+    this.#confirmedPlaylistLooks.set(itemId, lookId);
+    if (this.#playlistMutePolicies.has(itemId)) this.#multiPlateOutputChanged.emit(channel);
+  }
+
   #noteMultiPlateEnd(itemId: string, slot: CommandSlot, seq: number, generation: number): void {
     if (
       this.#amcpGeneration === generation &&
       this.#slots.get(itemId) === slot &&
       this.#reconciler.get(itemId)?.lastIntentSeq === seq
     ) {
+      this.#confirmedPlaylistLooks.delete(itemId);
       this.#multiPlateOutputEnded.emit(slot.channel);
     }
   }
@@ -12614,38 +12859,51 @@ export class CasparRuntime {
         !occupiedForeground.has(layer) &&
         layer !== currentForegroundLayer);
 
-    const order = liveOverlapLayerOrder({
+    const coldTake = (this.#liveLayers.get(itemId)?.length ?? 0) === 0;
+    const { order, operatorOrder, activeOperatorOrder } = liveOverlapLayerOrder({
       carrier,
       lookId,
       framePlacements,
       bindings,
       seated,
       extrasByPlate,
+      reserveOperatorOrder: coldTake || preferred.some((layer) => layer === undefined),
     });
-    // Existing or adopted producers keep their coordinates. This preference is only
-    // admitted before an item owns any live seat, and hard authored order always wins.
-    const softOrder =
-      (this.#liveLayers.get(itemId)?.length ?? 0) === 0
-        ? presetDepartureLayerOrder({
-            carrier,
-            bindings,
-            seated,
-            framePlacements,
-            extrasByPlate,
-            normalLookIds:
-              template.controlLiveLayout === undefined
-                ? undefined
-                : new Set(template.controlLiveLayout.presets.map(({ id }) => id)),
-          })
-        : [];
+    // Existing producers keep their coordinates. Preset departure hints only apply
+    // before an item owns any live seat, and hard authored order always wins.
+    const softOrder = coldTake
+      ? presetDepartureLayerOrder({
+          carrier,
+          bindings,
+          seated,
+          framePlacements,
+          extrasByPlate,
+          normalLookIds:
+            template.controlLiveLayout === undefined
+              ? undefined
+              : new Set(template.controlLiveLayout.presets.map(({ id }) => id)),
+        })
+      : [];
+    let allocatedOrder = order;
     let orderUnavailable = false;
     const allocate = (isAvailable: (layer: number) => boolean): number[] | null => {
       const input = { range, preferred, isAvailable };
       const ordinary = allocateLiveLayers(input);
       if (ordinary === null) return null;
-      if (softOrder.length > 0) {
-        const preferredDeparture = allocateOrderedLiveLayers(input, [...order, ...softOrder]);
-        if (preferredDeparture !== null) return preferredDeparture;
+      // Prioritise future authorised overlaps. If presets disagree, reserve the
+      // active preset's order if possible. Existing authored overlaps always win.
+      const preferences =
+        operatorOrder.length === 0
+          ? [softOrder]
+          : [[...operatorOrder, ...softOrder], operatorOrder, activeOperatorOrder, softOrder];
+      for (const preference of preferences) {
+        if (preference.length === 0) continue;
+        const preferredOrder = [...order, ...preference];
+        const ordered = allocateOrderedLiveLayers(input, preferredOrder);
+        if (ordered !== null) {
+          allocatedOrder = preference === softOrder ? order : preferredOrder;
+          return ordered;
+        }
       }
       if (order.length === 0) return ordinary;
       const ordered = allocateOrderedLiveLayers(input, order);
@@ -12762,7 +13020,6 @@ export class CasparRuntime {
       const focusSeats = seatsFor(focusPlates);
       const band = { start: range.start, end: foregroundLayer - 1 };
       const coldLayers = layers;
-      const depthOrder = [...order, ...softOrder];
       const noGaps = new Set<number>();
       const spaced = (
         edges: number,
@@ -12777,7 +13034,7 @@ export class CasparRuntime {
           edges,
           fallbackSeats,
           plateBySeat,
-          depthOrder,
+          allocatedOrder,
           artworkSeats,
         );
       const focusPlan =
@@ -20175,6 +20432,7 @@ export class CasparRuntime {
         }
         // `LOOK-SWITCH-01` — a switch that LANDED withdraws the line a refused one left.
         this.#retireTakeRefusal(itemId);
+        this.#notePlaylistLook(itemId, slot.channel, lookId);
         return { ok: true };
       }
       /*
@@ -26160,6 +26418,8 @@ export class CasparRuntime {
     // re-used itemId must enter its template's AUTHORED default, never the look some
     // earlier row happened to leave behind.
     this.#activeLooks.delete(itemId);
+    this.#playlistMutePolicies.delete(itemId);
+    this.#confirmedPlaylistLooks.delete(itemId);
     // `C-028` — and its plate fits, by that same rule. A re-used itemId carrying the
     // PREVIOUS template's aspects would tell its page to punch holes for a picture that is
     // not there: the stale-mask failure `clearLiveSourceMask` exists for, arriving from the

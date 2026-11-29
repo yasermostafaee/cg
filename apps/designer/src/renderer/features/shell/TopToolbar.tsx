@@ -17,6 +17,7 @@ import { AboutModal } from './AboutModal.js';
 import { NewProjectModal } from './NewProjectModal.js';
 import { SaveBeforeSwitchModal } from './SaveBeforeSwitchModal.js';
 import { ShortcutsModal } from './ShortcutsModal.js';
+import { UserGuideModal } from './UserGuideModal.js';
 import { VersionHistoryModal } from './VersionHistoryModal.js';
 import { openCompanySite } from './companySite.js';
 import { openProjectFromDisk } from './open-project.js';
@@ -54,6 +55,7 @@ export function TopToolbar({ scene, projectPath, fullscreen = null }: Props): JS
   // `D-161` — Help → About.
   const [aboutOpen, setAboutOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [guide, setGuide] = useState<'contents' | 'tutorial' | null>(null);
   const [newModalOpen, setNewModalOpen] = useState(false);
   // Queues a switch action (Close / New / Open) when there's already a
   // scene loaded — the SaveBeforeSwitchModal runs first and only then
@@ -498,7 +500,13 @@ export function TopToolbar({ scene, projectPath, fullscreen = null }: Props): JS
           </Button>
           {openMenu === 'help' && (
             <div className={s.dropdown} role="menu">
-              <FileMenuItem label="Start Tutorial" disabled onClick={() => undefined} />
+              <FileMenuItem
+                label="Start Tutorial"
+                onClick={() => {
+                  setOpenMenu(null);
+                  setGuide('tutorial');
+                }}
+              />
               <FileMenuItem
                 label="Keyboard Shortcuts"
                 onClick={() => {
@@ -506,7 +514,13 @@ export function TopToolbar({ scene, projectPath, fullscreen = null }: Props): JS
                   setShortcutsOpen(true);
                 }}
               />
-              <FileMenuItem label="Documentation" disabled onClick={() => undefined} />
+              <FileMenuItem
+                label="Documentation"
+                onClick={() => {
+                  setOpenMenu(null);
+                  setGuide('contents');
+                }}
+              />
               <FileMenuItem
                 label="APASAI website"
                 onClick={() => {
@@ -587,6 +601,9 @@ export function TopToolbar({ scene, projectPath, fullscreen = null }: Props): JS
       {delimitersOpen && <DesignerDelimitersModal onClose={() => setDelimitersOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {historyOpen && <VersionHistoryModal onClose={() => setHistoryOpen(false)} />}
+      {guide !== null && (
+        <UserGuideModal tutorial={guide === 'tutorial'} onClose={() => setGuide(null)} />
+      )}
       {newModalOpen && <NewProjectModal onClose={() => setNewModalOpen(false)} />}
       {projectDefaultsOpen && (
         <NewProjectModal defaultsOnly onClose={() => setProjectDefaultsOpen(false)} />

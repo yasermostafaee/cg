@@ -293,7 +293,7 @@ const BRIDGE_SURFACE: {
     pgmReturn: ['feedUrl', 'audioUrl', 'status', 'onStatusChanged', 'topology'],
     livePreview: ['start', 'status', 'stop', 'url'],
     sourcePreviews: ['audioLevels', 'mediaOpen', 'mediaClose', 'ndiTargets', 'pvw', 'thumbnails'],
-    playlistGain: ['get', 'set'],
+    playlistGain: ['get', 'set', 'setLayoutMutePolicy'],
     // R-028 part B — `fixedLayers` was MISSING from this guard (recorded as a
     // part-A seam): `tests/**` is not typechecked, so the mapped type above
     // never caught the omission and any mock↔bridge divergence in the fixed

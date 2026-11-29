@@ -24,6 +24,7 @@ import { amcpRefusalWords } from './amcpRefusal.js';
 
 const MESSAGES: Readonly<Record<string, string>> = {
   'unknown-item': 'That item is no longer on the stack.',
+  'frame-placement-overlap': 'This frame is not allowed to overlap another frame.',
   'unknown-template': 'That template is not registered with the bridge — re-import it.',
   'amcp-send-failed': 'The command never reached CasparCG — check the server link.',
   /*

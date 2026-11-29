@@ -634,6 +634,20 @@
       "features": [
         {
           "title": {
+            "fa": "راهنمای استفاده",
+            "en": "User guides",
+            "ar": "أدلة الاستخدام"
+          },
+          "items": [
+            {
+              "fa": "راهنمای HTML هر دو برنامه از داخل برنامه و بدون اینترنت قابل خواندن است. راهنما به زبان فارسی، انگلیسی و عربی ارائه می‌شود.",
+              "en": "CG Designer and CG Control include in-app HTML guides in English, Persian and Arabic, available offline.",
+              "ar": "يتضمن CG Designer وCG Control أدلة HTML داخل التطبيق بالعربية والفارسية والإنجليزية تعمل دون اتصال بالإنترنت."
+            }
+          ]
+        },
+        {
+          "title": {
             "fa": "تاریخچهٔ نسخه‌ها",
             "en": "Version history",
             "ar": "سجل الإصدارات"
@@ -672,6 +686,11 @@
               "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
               "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
               "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
+            },
+            {
+              "fa": "در مجوزهای هر قاب می‌توان اجازهٔ هم‌پوشانی هنگام جابه‌جایی یا تغییر اندازه را فعال کرد. موقعیت روی آنتن از ترتیب قاب‌ها در قالب پیروی می‌کند.",
+              "en": "Each plate has an optional operator permission to finish a move or resize overlapping another plate. Programme uses the template's plate order.",
+              "ar": "يمكن السماح للمشغّل لكل إطار بإنهاء نقله أو تغيير حجمه بحيث يتداخل مع إطار آخر. يتبع خرج البرنامج ترتيب الإطارات في القالب."
             }
           ]
         },
@@ -691,6 +710,11 @@
               "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
               "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
               "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
+            },
+            {
+              "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
+              "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
+              "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
             }
           ]
         }
@@ -704,9 +728,14 @@
           },
           "items": [
             {
-              "fa": "در پنل ویژگی‌ها، وقتی زمان‌بندی بسته است، یک خط آن را از بخش موقعیت جدا می‌کند.",
-              "en": "In the Inspector, one divider separates collapsed Timing from Position.",
-              "ar": "في لوحة الخصائص، يفصل خط واحد بين قسم التوقيت المطوي وقسم الموضع."
+              "fa": "در پنل ویژگی‌ها، بالای زمان‌بندی و دیگر بخش‌ها یک خط جداکننده دیده می‌شود و فاصلهٔ بخش‌های بسته یکسان است.",
+              "en": "Inspector dividers now include the line above Timing, with consistent spacing between collapsed sections.",
+              "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
+            },
+            {
+              "fa": "نام بلند منبع ستون‌های فهرست قاب‌های زنده را جابه‌جا نمی‌کند. کنترل صدای فهرست پخش بازهٔ مجاز ۶۰− تا ۱۲+ دسی‌بل را نشان می‌دهد و پس از خطای ورود مقدار هم قابل استفاده می‌ماند.",
+              "en": "Long source names stay within the Live plates column. Playlist gain shows its supported −60 to +12 dB range and remains editable when a write is refused.",
+              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. يعرض تحكم مستوى صوت قائمة التشغيل نطاقه المدعوم من ‎−60 إلى ‎+12 ديسيبل، ويبقى قابلاً للتعديل إذا رُفض التغيير."
             }
           ]
         },
@@ -721,6 +750,25 @@
               "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
               "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
               "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
+            },
+            {
+              "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
+              "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
+              "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "بازگشت صدای فهرست پخش",
+            "en": "Playlist audio restoration",
+            "ar": "استعادة صوت قائمة التشغيل"
+          },
+          "items": [
+            {
+              "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
+              "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
+              "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
             }
           ]
         }

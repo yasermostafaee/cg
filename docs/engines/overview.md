@@ -266,6 +266,12 @@ to each eligible preset. The retained page redraws the active preset's SVG clip 
 fallback node from the same normalized placements Bridge uses for the mixer. The foreground pass
 reserves the editable plate's full extent when classifying higher artwork.
 
+An authored plate can allow an operator move or resize to settle over another ordinary plate.
+The carrier preserves that permission and the authored depth even when the preset starts with
+separate pictures. The Bridge keeps verified producers seated and validates new overlaps before
+writing to Programme. On supported pages both artwork passes acknowledge immediate placement,
+and animated moves share a native mixer phase deadline with the artwork.
+
 CG Control's live layout compiler packages its layout, frame and preset definitions, and embedded
 background as a regular VCG scene and asset bundle. The catalogue retains the source package
 revision for editing and duplication. Each preset gives Focus a stable origin. The PVW frame

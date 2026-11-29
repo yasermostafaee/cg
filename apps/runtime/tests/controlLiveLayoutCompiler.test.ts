@@ -863,6 +863,7 @@ describe('CG Control authored live layouts', () => {
             fitMode: 'cover',
             operatorMove: false,
             operatorPlacement: 'proportional',
+            allowOperatorOverlap: true,
             liveMask,
             allowOperatorMaskEdit: true,
           };
@@ -891,6 +892,7 @@ describe('CG Control authored live layouts', () => {
             artworkKey: expect.stringMatching(/\/instance-frame-left$/),
             resize: 'proportional',
             move: false,
+            allowOverlap: true,
           },
         },
       });

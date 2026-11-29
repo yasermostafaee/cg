@@ -6968,6 +6968,10 @@ overlap in Designer and in output, including nested frames and each preset.
   If the order cannot be represented or safely changed with the available producer layers,
   preflight or Bridge refuses with the affected preset and a precise reason.
 - WHEN output is refused THEN the current programme remains in force.
+- WHEN the author enables **Allow overlap when moving or resizing** for an ordinary
+  live plate under **CG Control** THEN its permitted movement or resize may create an
+  overlapping destination in CG Control. This per-plate setting defaults off and
+  the composition continues to control overlap in the authored design.
 
 ## [~] D-214 — Set a shared frame title's visibility per preset ⟨priority: high — owner, 2026-11-14⟩ — `openspec/changes/set-instance-title-visibility/`
 

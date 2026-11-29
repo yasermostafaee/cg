@@ -215,6 +215,20 @@ test('R-008 — the Inspector header toggles every section without losing a laye
       );
     }
   };
+  const expectCollapsedSpacing = async (panel: Locator) => {
+    const sections = panel.locator('.cg-inspector-body > .cg-inspector-section');
+    const metrics = await sections.evaluateAll((rows) =>
+      rows.map((row) => ({
+        divider: getComputedStyle(row).borderBlockStartWidth,
+        height: row.getBoundingClientRect().height,
+      })),
+    );
+    expect(metrics.length).toBeGreaterThanOrEqual(3);
+    for (const { divider, height } of metrics) {
+      expect(divider).toBe('1px');
+      expect(height).toBeCloseTo(metrics[0]!.height, 1);
+    }
+  };
   const readApplied = () =>
     page.evaluate(
       async (id) => (await window.cg.stack.snapshot()).find((row) => row.templateId === id),
@@ -228,9 +242,9 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await collapse.press('Space');
   await expect(expand).toBeFocused();
   await expectOpen(false);
-  await expect(timingHeading).toHaveCSS('border-block-end-width', '1px');
-  await expect(positionSection).toHaveCSS('border-block-start-width', '0px');
-  await expect(positionSection).toHaveCSS('border-block-end-width', '1px');
+  await expect(timingHeading).toHaveCSS('border-block-end-width', '0px');
+  await expect(positionSection).toHaveCSS('border-block-end-width', '0px');
+  await expectCollapsedSpacing(inspector);
   await expect(offset).toBeHidden();
   await expect(firstItem).toBeHidden();
   await expect(inspector.locator('[data-inspector-heading]')).toBeVisible();
@@ -276,16 +290,14 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await expect(
     persian.getByRole('button', { name: 'باز کردن همهٔ بخش‌ها', exact: true }),
   ).toBeFocused();
-  await expect(persian.locator('.cg-inspector-position')).toHaveCSS(
-    'border-block-start-width',
-    '0px',
-  );
+  await expectCollapsedSpacing(persian);
 
   await page.getByRole('button', { name: 'باز کردن تنظیمات ایستگاه', exact: true }).click();
   await settings.getByRole('tab', { name: 'عمومی', exact: true }).click();
   await settings.locator('#cg-interface-language').selectOption('ar');
   await settings.getByRole('button', { name: 'إغلاق', exact: true }).last().click();
   const arabic = page.getByRole('complementary', { name: 'لوحة الخصائص', exact: true });
+  await expectCollapsedSpacing(arabic);
   await arabic.getByRole('button', { name: 'توسيع جميع الأقسام', exact: true }).press('Enter');
   await expect(arabic.getByRole('button', { name: 'طيّ جميع الأقسام', exact: true })).toBeFocused();
   await expect(arabic.locator('.cg-inspector-position')).toHaveCSS(

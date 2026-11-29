@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>راهنمای CG Control</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, 'Segoe UI', Tahoma, Arial, sans-serif;
+        background: #121824;
+        color: #eaf0f9;
+        line-height: 1.7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+      }
+      .guide {
+        max-inline-size: 65rem;
+        margin-inline: auto;
+        padding: clamp(1rem, 4vw, 3.25rem);
+      }
+      .languages {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        margin-block-end: 1.4rem;
+      }
+      button {
+        border: 1px solid #465872;
+        border-radius: 0.37rem;
+        background: #202b3d;
+        color: #eaf0f9;
+        font: inherit;
+        padding: 0.2rem 0.75rem;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #224161;
+        border-color: #8ccaff;
+      }
+      a {
+        color: #a1d4ff;
+        text-underline-offset: 0.2em;
+      }
+      :focus-visible {
+        outline: 2px solid #a1d4ff;
+        outline-offset: 3px;
+      }
+      h1,
+      h2 {
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(1.55rem, 4vw, 2.45rem);
+        margin: 0;
+      }
+      h2 {
+        font-size: clamp(1.12rem, 3vw, 1.42rem);
+        margin: 0 0 0.58rem;
+      }
+      p,
+      li {
+        max-inline-size: 76ch;
+      }
+      p {
+        margin: 0.5rem 0 0.8rem;
+      }
+      .lead {
+        margin-block-start: 0.68rem;
+        color: #b9c6d8;
+      }
+      .chapters {
+        border-block: 1px solid #38475d;
+        padding-block: 0.6rem;
+        margin-block: 1.35rem;
+      }
+      section {
+        margin-block: 0.8rem;
+        padding: clamp(0.8rem, 2.5vw, 1.35rem);
+        border: 1px solid #38475d;
+        border-radius: 0.5rem;
+        background: #192231;
+        scroll-margin-block-start: 0.75rem;
+      }
+      section:target {
+        border-color: #8ccaff;
+      }
+      ol,
+      ul {
+        padding-inline-start: 1.5rem;
+        margin-block: 0.45rem 0.3rem;
+      }
+      li + li {
+        margin-block-start: 0.45rem;
+      }
+      code,
+      kbd {
+        font-size: 0.95em;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      @media print {
+        :root {
+          color-scheme: light;
+          background: white;
+          color: black;
+        }
+        .guide {
+          max-inline-size: none;
+          padding: 0;
+        }
+        .languages {
+          display: none;
+        }
+        section {
+          background: white;
+          border-color: #aaa;
+          break-inside: avoid;
+        }
+        a,
+        .lead {
+          color: #222;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="guide">
+      <nav class="languages" aria-label="زبان راهنما">
+        <button type="button" data-language="fa" lang="fa" dir="rtl" aria-pressed="true">
+          فارسی
+        </button>
+        <button type="button" data-language="en" lang="en" dir="ltr" aria-pressed="false">
+          English
+        </button>
+        <button type="button" data-language="ar" lang="ar" dir="rtl" aria-pressed="false">
+          العربية
+        </button>
+      </nav>
+      <article lang="fa" dir="rtl">
+        <header>
+          <h1>راهنمای CG Control</h1>
+          <p class="lead">
+            قالب‌ها را برای پخش آماده کنید، در پیش‌نمایش تمرین کنید و خروجی واقعی کانال را زیر نظر
+            بگیرید.
+          </p>
+        </header>
+        <nav class="chapters" aria-label="فهرست فصل‌ها">
+          <ul>
+            <li><a href="#fa-start">تمرین اول با یک قالب گرافیکی</a></li>
+            <li><a href="#fa-monitors">پیش‌نمایش و خروجی برنامه</a></li>
+            <li><a href="#fa-plates">چند قاب و فوکوس</a></li>
+            <li><a href="#fa-audio">شنیدن صدا و کنترل صدای پخش</a></li>
+            <li><a href="#fa-station">آماده‌سازی ایستگاه و رفع مشکل</a></li>
+          </ul>
+        </nav>
+        <section id="fa-start">
+          <h2>تمرین اول با یک قالب گرافیکی</h2>
+          <p>
+            برای این تمرین از کانال آزمایشی و یک لایهٔ خالی استفاده کنید. فایل
+            <code dir="ltr">.vcg</code> را از CG Designer بگیرید یا یکی از قالب‌های موجود ایستگاه را
+            انتخاب کنید.
+          </p>
+          <ol>
+            <li>
+              روی «بارگذاری» در ردیف لایه کلیک کنید. در پنجره، قالب را انتخاب کنید یا با «وارد کردن
+              فایل VCG» آن را از رایانه وارد کنید. بارگذاری را تأیید کنید.
+            </li>
+            <li>
+              ردیف را انتخاب کنید. متن نمونه را در بخش «ویژگی‌ها» تغییر دهید و «به‌روزرسانی» را
+              بزنید.
+            </li>
+            <li>
+              اگر مانیتورها پنهان‌اند، «نمایش مانیتورها» را بزنید. «نمایش در PVW» را روی ردیف فعال
+              کنید. برای تمرین ورود و خروج، از «پخش» و «توقف» داخل مانیتور پیش‌نمایش استفاده کنید.
+            </li>
+            <li>
+              در کانال آزمایشی، روی «پخش» خود ردیف کلیک کنید و تصویر را در
+              <bdi dir="ltr">PGM</bdi> بررسی کنید. «توقف» خروج قالب را اجرا می‌کند. «پاک کردن»
+              گرافیک را فوراً از خروجی برمی‌دارد.
+            </li>
+          </ol>
+        </section>
+        <section id="fa-monitors">
+          <h2>پیش‌نمایش و خروجی برنامه</h2>
+          <p>
+            <bdi dir="ltr">PVW</bdi> فضای تمرین همین کنسول است. می‌توانید چند ردیف را به پیش‌نمایش
+            اضافه کنید و متن، حرکت و نمایش هم‌زمان آن‌ها را ببینید. کنترل‌های داخل مانیتور پیش‌نمایش
+            در همان مانیتور عمل می‌کنند.
+          </p>
+          <p>
+            <bdi dir="ltr">PGM</bdi> تصویر برگشتی کانال برنامه را نمایش می‌دهد. برای دیدن خروجی
+            صحیح، کانال و سرور فعال را با اطلاعات ایستگاه تطبیق دهید. اگر تصویر برگشتی برقرار نیست،
+            وضعیت اتصال و سرور نشان‌داده‌شده در مانیتور را بررسی کنید. «به‌روزرسانی روی آنتن» مقدار
+            جدید را روی گرافیک در حال پخش اعمال می‌کند.
+          </p>
+        </section>
+        <section id="fa-plates">
+          <h2>چند قاب و فوکوس</h2>
+          <ol>
+            <li>
+              در یک «لایهٔ زنده» قالب چیدمان چندقابی را بارگذاری کنید. منبع‌های هر قاب را بررسی
+              کنید. ورودی زنده و فایل رسانه از زبانه‌های جدا انتخاب می‌شوند.
+            </li>
+            <li>
+              برای دیدن ترکیب‌ها در <bdi dir="ltr">PVW</bdi>، پریست و فوکوس را در کنترل‌های
+              پیش‌نمایش امتحان کنید. پریست تعیین می‌کند کدام قاب‌ها دیده شوند و چگونه کنار هم قرار
+              بگیرند. فوکوس قاب پایهٔ انتخاب‌شده را بزرگ می‌کند. کنترل بازگشت، ترکیب پریست را دوباره
+              نشان می‌دهد.
+            </li>
+            <li>
+              پریست را در ردیف لایه آماده کنید و پخش را آغاز کنید. پس از پخش، انتخاب پریست یا فوکوس
+              در کنترل‌های <bdi dir="ltr">PGM</bdi> روی خروجی اعمال می‌شود. رنگ وضعیت کنار نام پریست
+              نشان می‌دهد کدام ترکیب روی آنتن است.
+            </li>
+          </ol>
+          <p>
+            اختیار جابه‌جایی یا تغییر اندازهٔ قاب در پخش را طراح چیدمان تعیین می‌کند. اگر گزینه‌ای
+            در کنسول در دسترس نیست، مجوز قاب را در چیدمان بررسی کنید.
+          </p>
+        </section>
+        <section id="fa-audio">
+          <h2>شنیدن صدا و کنترل صدای پخش</h2>
+          <p>
+            آیکون بلندگوی مانیتور، شنیدن صدا در همین کنسول را کنترل می‌کند. برای تنظیم صدای روی
+            آنتنِ یک قاب، پنجرهٔ «صدای قاب‌های زنده» همان لایه را باز کنید. نام قاب و منبع را پیش از
+            تغییر بررسی کنید.
+          </p>
+          <p>
+            برای تنظیم دستی صدای فهرست پخش، بخش «صدای فهرست پخش» را در پنجرهٔ «صدای قاب‌های زنده»
+            باز کنید. می‌توانید صدای اصلی فهرست پخش را قطع کنید یا سطح آن را در بازهٔ
+            <bdi dir="ltr">−60</bdi> تا <bdi dir="ltr">+12</bdi> دسی‌بل تنظیم کنید.
+            <bdi dir="ltr">0 dB</bdi> یعنی پخش با سطح اصلی صدا.
+          </p>
+          <p>
+            برای قطع خودکار صدا، در «صدای قاب‌های زنده» پریست یا فوکوسِ موردنظر را انتخاب کنید و
+            گزینهٔ قطع خودکار را فعال کنید. با رفتن به آن پریست یا فوکوس، صدای فهرست پخش قطع می‌شود.
+            بعد از توقف یا پاک کردن آخرین چیدمان چندقابه، صدا با سطح تنظیم‌شده برمی‌گردد. نتیجه را
+            روی خروجی برنامه بررسی کنید.
+          </p>
+        </section>
+        <section id="fa-station">
+          <h2>آماده‌سازی ایستگاه و رفع مشکل</h2>
+          <ul>
+            <li>
+              در «تنظیمات ایستگاه»، کانال برنامه و وضعیت اتصال سرورها را بررسی کنید. در ایستگاه دو
+              سروره، برچسب‌های <bdi dir="ltr">A</bdi> و <bdi dir="ltr">B</bdi> سرور هر سیگنال را
+              مشخص می‌کنند.
+            </li>
+            <li>
+              چنانچه یک ورودی در انتخاب منبع «در دسترس نیست»، نام منبع و وضعیت سرور را در «منابع
+              زنده» بررسی کنید. برای فایل رسانه، وجود فایل روی سرور پخش را بررسی کنید.
+            </li>
+            <li>
+              در بخش «عمومی» می‌توانید زبان رابط کاربری و زبان پیام‌های عملیات را تنظیم کنید. برای
+              جست‌وجوی خطا، «گزارش» را از نوار بالای کنسول باز کنید.
+            </li>
+          </ul>
+        </section>
+      </article>
+      <article lang="en" dir="ltr" hidden>
+        <header>
+          <h1>CG Control user guide</h1>
+          <p class="lead">
+            Prepare graphics, rehearse in Preview, and verify the channel’s Programme output.
+          </p>
+        </header>
+        <nav class="chapters" aria-label="Chapters">
+          <ul>
+            <li><a href="#en-start">First exercise with a graphic</a></li>
+            <li><a href="#en-monitors">Preview and Programme</a></li>
+            <li><a href="#en-plates">Multi-plate presets and Focus</a></li>
+            <li><a href="#en-audio">Monitor sound and output sound</a></li>
+            <li><a href="#en-station">Station setup and troubleshooting</a></li>
+          </ul>
+        </nav>
+        <section id="en-start">
+          <h2>First exercise with a graphic</h2>
+          <p>
+            Use a test channel and an empty layer for this exercise. Export a <code>.vcg</code> file
+            from CG Designer or choose an existing station template.
+          </p>
+          <ol>
+            <li>
+              Click <strong>Load</strong> on an empty row. Choose a template, or use
+              <strong>Import a .vcg</strong> to bring in the file. Confirm the load.
+            </li>
+            <li>
+              Select the layer row. Change the sample text in the Inspector and click
+              <strong>Update</strong>.
+            </li>
+            <li>
+              Use <strong>Show monitors</strong> if the monitors are hidden. Enable
+              <strong>ON PVW</strong> on the row. Use <strong>Play</strong> and
+              <strong>Stop</strong> in the Preview monitor to rehearse the graphic’s entrance and
+              exit.
+            </li>
+            <li>
+              On the test channel, click <strong>Play</strong> on the row and verify the graphic in
+              Programme. <strong>Stop</strong> runs the graphic’s exit.
+              <strong>Clear</strong> removes the graphic from output immediately.
+            </li>
+          </ol>
+        </section>
+        <section id="en-monitors">
+          <h2>Preview and Programme</h2>
+          <p>
+            Preview (PVW) is the rehearsal space for this console. Add multiple rows to Preview to
+            check their text, motion, and combined appearance. The Preview monitor’s transport
+            applies to that monitor.
+          </p>
+          <p>
+            Programme (PGM) displays the return from the selected programme channel. Check the
+            channel and active server against the station details. If the return is missing, check
+            the connection and the server shown on the monitor.
+            <strong>Update on air</strong> applies the new value to the live graphic.
+          </p>
+        </section>
+        <section id="en-plates">
+          <h2>Multi-plate presets and Focus</h2>
+          <ol>
+            <li>
+              Load a multi-plate layout onto a live layer. Check the source assigned to each plate.
+              The source picker has separate tabs for live inputs and media files.
+            </li>
+            <li>
+              Rehearse with the Preview preset and Focus controls. A preset determines which plates
+              are visible and how they are arranged. Focus enlarges the selected base plate. Use the
+              return control to restore the preset view.
+            </li>
+            <li>
+              Select a starting preset on the layer row and start playback. Once the layer is on
+              air, the Programme preset and Focus controls change the output. The status on the
+              preset shows which layout is on air.
+            </li>
+          </ol>
+          <p>
+            The layout author sets permissions for moving or resizing plates on air. Check the
+            plate’s authoring settings when a control is unavailable in the console.
+          </p>
+        </section>
+        <section id="en-audio">
+          <h2>Monitor sound and output sound</h2>
+          <p>
+            The monitor speaker controls listening at this console. To adjust the on-air sound of a
+            plate, open <strong>Live plate audio</strong> on that layer. Check the plate name and
+            source before editing.
+          </p>
+          <p>
+            Open <strong>Playlist audio</strong> in <strong>Live plate audio</strong> to adjust the
+            main playlist manually. You can mute it or set its gain from −60 to +12 dB. At
+            <strong>0 dB</strong>, the playlist plays at its original level.
+          </p>
+          <p>
+            For automatic muting, select a preset or Focus target in
+            <strong>Live plate audio</strong>
+            and enable automatic mute for that view. Programme mutes the playlist when you switch to
+            that view. The playlist returns at its configured level when the final multi-plate
+            layout stops or is cleared. Verify the sound on the Programme return.
+          </p>
+        </section>
+        <section id="en-station">
+          <h2>Station setup and troubleshooting</h2>
+          <ul>
+            <li>
+              Open <strong>Station setup</strong> and check the programme channel and server
+              connection. At a dual-server station, the A and B labels identify the server for each
+              signal.
+            </li>
+            <li>
+              If the source picker shows an input as unavailable, check its name and server status
+              in <strong>Live sources</strong>. For media, verify that the file is present on the
+              playout server.
+            </li>
+            <li>
+              Use <strong>General</strong> to set the interface and action feedback languages. Open
+              <strong>Log</strong> in the header to investigate an error.
+            </li>
+          </ul>
+        </section>
+      </article>
+      <article lang="ar" dir="rtl" hidden>
+        <header>
+          <h1>دليل استخدام CG Control</h1>
+          <p class="lead">جهّز القوالب، وجرّبها في المعاينة، وتحقق من خرج قناة البث.</p>
+        </header>
+        <nav class="chapters" aria-label="الفصول">
+          <ul>
+            <li><a href="#ar-start">التمرين الأول على قالب رسومي</a></li>
+            <li><a href="#ar-monitors">المعاينة وخرج البث</a></li>
+            <li><a href="#ar-plates">تخطيطات الإطارات المتعددة والتركيز</a></li>
+            <li><a href="#ar-audio">صوت المراقبة وصوت البث</a></li>
+            <li><a href="#ar-station">إعداد المحطة ومعالجة المشكلات</a></li>
+          </ul>
+        </nav>
+        <section id="ar-start">
+          <h2>التمرين الأول على قالب رسومي</h2>
+          <p>
+            استخدم قناة اختبار وطبقة فارغة. صدّر ملف <code dir="ltr">.vcg</code> من CG Designer أو
+            اختر قالبًا موجودًا في المحطة.
+          </p>
+          <ol>
+            <li>
+              اضغط «تحميل» في صف فارغ. اختر قالبًا، أو اضغط «استيراد ملف VCG» لجلب الملف. أكّد
+              التحميل.
+            </li>
+            <li>حدّد صف الطبقة. غيّر النص التجريبي في لوحة الخصائص واضغط «تحديث».</li>
+            <li>
+              إذا كانت الشاشات مخفية، اضغط «إظهار الشاشات». فعّل العرض في
+              <bdi dir="ltr">PVW</bdi> على الصف. استخدم «تشغيل» و«إيقاف» داخل شاشة المعاينة لتجربة
+              دخول العنصر الرسومي وخروجه.
+            </li>
+            <li>
+              في قناة الاختبار، اضغط «تشغيل» في الصف وتحقق من ظهور العنصر في شاشة البث. ينفّذ
+              «إيقاف» حركة الخروج. يزيل «مسح» العنصر الرسومي فورًا من الخرج.
+            </li>
+          </ol>
+        </section>
+        <section id="ar-monitors">
+          <h2>المعاينة وخرج البث</h2>
+          <p>
+            المعاينة <bdi dir="ltr">PVW</bdi> مساحة للتجربة في هذه الوحدة. يمكنك إضافة عدة صفوف
+            للتحقق من النص والحركة وشكل العناصر مجتمعة. تعمل أزرار التشغيل داخل شاشة المعاينة على
+            تلك الشاشة.
+          </p>
+          <p>
+            تعرض شاشة البث <bdi dir="ltr">PGM</bdi> إشارة المراقبة العائدة من القناة المحددة. طابق
+            القناة والخادم النشط مع بيانات المحطة. إذا غابت الإشارة، تحقق من الاتصال ومن الخادم
+            الظاهر على الشاشة. يطبّق «تحديث على البث» القيمة الجديدة على العنصر المعروض حاليًا.
+          </p>
+        </section>
+        <section id="ar-plates">
+          <h2>تخطيطات الإطارات المتعددة والتركيز</h2>
+          <ol>
+            <li>
+              حمّل تخطيطًا متعدد الإطارات على طبقة حية. تحقّق من مصدر كل إطار. توجد علامتا تبويب
+              منفصلتان للمدخلات الحية وملفات الوسائط في نافذة اختيار المصدر.
+            </li>
+            <li>
+              جرّب الإعدادات المسبقة والتركيز في المعاينة. يحدد الإعداد المسبق الإطارات الظاهرة
+              وترتيبها. يكبّر التركيز الإطار الأساسي المحدد. استخدم زر الرجوع لاستعادة عرض الإعداد
+              المسبق.
+            </li>
+            <li>
+              حدّد إعداد البداية في صف الطبقة وشغّلها. بعد بدء البث، تؤثر أزرار الإعدادات المسبقة
+              والتركيز الخاصة بالبث في الخرج. تبيّن الحالة بجوار اسم الإعداد التخطيط المعروض على
+              البث.
+            </li>
+          </ol>
+          <p>
+            يحدد مصمم التخطيط صلاحيات تحريك الإطار أو تغيير حجمه أثناء البث. راجع إعدادات الإطار في
+            التخطيط إذا لم يظهر أحد أزرار التحكم في الوحدة.
+          </p>
+        </section>
+        <section id="ar-audio">
+          <h2>صوت المراقبة وصوت البث</h2>
+          <p>
+            تتحكم أيقونة مكبّر الصوت على الشاشة في الاستماع من هذه الوحدة. لضبط صوت إطار على البث،
+            افتح «صوت الإطارات الحية» في الطبقة. تحقّق من اسم الإطار ومصدره قبل التعديل.
+          </p>
+          <p>
+            للضبط اليدوي، افتح «صوت قائمة التشغيل» في نافذة «صوت الإطارات الحية». يمكنك كتم صوت
+            قائمة التشغيل الرئيسية أو ضبط مستواه بين <bdi dir="ltr">−60</bdi> و<bdi dir="ltr"
+              >+12</bdi
+            >
+            ديسيبل. عند <bdi dir="ltr">0 dB</bdi>، يُشغّل الصوت بمستواه الأصلي.
+          </p>
+          <p>
+            للكتم التلقائي، اختر الإعداد المسبق أو الإطار الذي تريد التركيز عليه في نافذة «صوت
+            الإطارات الحية»، ثم فعّل الكتم التلقائي لهذا العرض. يُكتم صوت قائمة التشغيل عند الانتقال
+            إليه على البث. يعود الصوت إلى مستواه المضبوط عند إيقاف آخر تخطيط متعدد الإطارات أو مسحه.
+            تحقّق من الصوت في إشارة البث العائدة.
+          </p>
+        </section>
+        <section id="ar-station">
+          <h2>إعداد المحطة ومعالجة المشكلات</h2>
+          <ul>
+            <li>
+              افتح «إعداد المحطة» وتحقّق من قناة البث واتصال الخوادم. في محطة بخادمين، يحدد الرمزان
+              <bdi dir="ltr">A</bdi> و<bdi dir="ltr">B</bdi> خادم كل إشارة.
+            </li>
+            <li>
+              إذا ظهر مدخل غير متاح في نافذة اختيار المصدر، تحقق من اسمه وحالة الخادم في «المصادر
+              الحية». للوسائط، تحقّق من وجود الملف على خادم البث.
+            </li>
+            <li>
+              اضبط لغة الواجهة ولغة رسائل العمليات من قسم «عام». افتح «السجل» من الشريط العلوي للبحث
+              عن تفاصيل الخطأ.
+            </li>
+          </ul>
+        </section>
+      </article>
+    </main>
+    <script>
+      const sections = Array.from(document.querySelectorAll('article[lang]'));
+      const buttons = Array.from(document.querySelectorAll('[data-language]'));
+      const directoryNames = { en: 'Guide language', fa: 'زبان راهنما', ar: 'لغة الدليل' };
+      const languageSelector = document.querySelector('.languages');
+
+      function showGuide(lang, scrollToStart) {
+        const selected = sections.find((article) => article.lang === lang) ?? sections[0];
+        for (const article of sections) article.hidden = article !== selected;
+        for (const button of buttons) {
+          button.setAttribute('aria-pressed', String(button.dataset.language === selected.lang));
+        }
+        document.documentElement.lang = selected.lang;
+        document.documentElement.dir = selected.dir;
+        languageSelector.setAttribute('aria-label', directoryNames[selected.lang]);
+        document.title = selected.querySelector('h1').textContent;
+        if (scrollToStart) window.scrollTo(0, 0);
+      }
+
+      const language = new URLSearchParams(window.location.search).get('lang');
+      showGuide(language, false);
+      for (const button of buttons) {
+        button.addEventListener('click', () => showGuide(button.dataset.language, true));
+      }
+      const initialChapter = document.getElementById(window.location.hash.slice(1));
+      if (initialChapter !== null) requestAnimationFrame(() => initialChapter.scrollIntoView());
+    </script>
+  </body>
+</html>

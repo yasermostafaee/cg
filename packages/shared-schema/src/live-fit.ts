@@ -59,6 +59,8 @@ export const LiveFrameTargetSchema = z.object({
   resize: z.enum(['move-only', 'proportional', 'free']),
   /** Absent permits moving the frame, including for legacy targets. */
   move: z.literal(false).optional(),
+  /** Only an explicit grant permits adding overlap during placement. */
+  allowOverlap: z.literal(true).optional(),
 });
 export type LiveFrameTarget = z.infer<typeof LiveFrameTargetSchema>;
 

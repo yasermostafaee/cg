@@ -38,11 +38,12 @@ SHALL remain available independently of multi-plate playback.
 - **AND** frame pictures, the mute state of the duplicated Playlist route, and the audio of other
   programme sources remain unchanged
 
-#### Scenario: Change the active look and unmute
+#### Scenario: Change the active look while manually muted
 
 - **WHEN** the operator selects a different preset, enters Focus, or leaves Focus **THEN** the
   Playlist programme mute state remains in effect
 - **WHEN** the operator unmutes the Playlist output **THEN** it resumes at its configured gain
+  unless the active automatic policy also requests mute
 
 #### Scenario: Stop or clear the last multi-plate layout
 
@@ -60,3 +61,27 @@ SHALL remain available independently of multi-plate playback.
 - **WHEN** the owner reports numeric gain without a supported mute state **THEN** numeric gain
   remains available and CG Control shows that mute is unavailable
 - **AND** CG Bridge sends no mute request or substitute gain write for that action
+
+### Requirement: Playlist automatic mute SHALL follow the confirmed preset or Focus
+
+An operator authorized for the channel SHALL be able to save an independent automatic Playlist mute
+for each named preset and each focusable base frame of the row. The Bridge SHALL store it with the
+row and publish changes to operators authorized for the same channel. Disabled or absent settings
+SHALL request no automatic mute. The focused frame's setting SHALL apply while that frame is in Focus.
+
+#### Scenario: Apply a configured preset or focused base frame
+
+- **WHEN** a configured target enters programme after a confirmed Take or look switch **THEN** the
+  Bridge SHALL request mute from the verified owning Playout using the acting operator's authorization
+- **WHEN** the operator rehearses the target in Preview or the programme switch is refused **THEN**
+  the original Playlist mute SHALL remain unchanged
+- **WHEN** the layout enters a target that does not request mute **THEN** its CG-owned automatic
+  mute SHALL release once no other confirmed request or manual request requires it
+
+#### Scenario: Clear after setting gain to unity and muting
+
+- **WHEN** the operator sets gain to 0 dB and mutes the original Playlist during the multi-plate
+  layout **AND** Clear is confirmed for the final layout **THEN** a mute acquired by CG Control
+  SHALL release at 0 dB without a further read from the console
+- **AND** subsequent authorized gain edits SHALL preserve ownership of that mute while it is active
+- **AND** a pre-existing or superseding Playout-owned mute SHALL remain in effect

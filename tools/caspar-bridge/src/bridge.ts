@@ -108,6 +108,7 @@ import {
   parsePlayoutMediaPage,
   PlaylistGainGetChannel,
   PlaylistGainSetChannel,
+  PlaylistGainSetLayoutMutePolicyChannel,
   playoutInputIdOf,
   playoutMediaIdOf,
   sourceSeatable,
@@ -4220,9 +4221,16 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
     },
     Date.now,
     (channel) => runtime.multiPlateAirState(channel),
+    (channel) => runtime.multiPlatePlaylistMute(channel),
   );
   const stopPlaylistGainWatch = runtime.onMultiPlateOutputEnded((channel) => {
     void playlistGain.layoutEnded(channel, currentAuthSession());
+  });
+  const stopAutomaticPlaylistGainWatch = runtime.onMultiPlateOutputChanged((channel) => {
+    void playlistGain.layoutChanged(channel, currentAuthSession());
+  });
+  const stopPlaylistGainRetryWatch = runtime.stackChanged.subscribe(() => {
+    playlistGain.retryLayoutRestores();
   });
   const routes = buildRoutes(runtime, {
     issueTicket: (grant) => tickets.issue(grant),
@@ -5029,6 +5037,8 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
     },
     async close() {
       stopPlaylistGainWatch();
+      stopAutomaticPlaylistGainWatch();
+      stopPlaylistGainRetryWatch();
       for (const client of wss.clients) client.terminate();
       await livePreview.dispose();
       await sourcePreviews.dispose();
@@ -6737,6 +6747,13 @@ export function buildRoutes(
           ok: false as const,
           reason: 'unavailable' as const,
         },
+    ),
+    route(
+      PlaylistGainSetLayoutMutePolicyChannel,
+      'operator',
+      'operator',
+      (req: ChannelRequest<typeof PlaylistGainSetLayoutMutePolicyChannel>) =>
+        b.setPlaylistMutePolicy(req.itemId, req.target, req.muted),
     ),
     /*
       🔴 `CENTRAL-BRIDGE-01` (D9) — the picture is fetched by the console's `<img>`, which carries no

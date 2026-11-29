@@ -134,3 +134,13 @@
 - [x] Isolated CasparCG 2.5.0 Programme snapshots verified the lower picture leaving its initial
       position, passing behind a stable upper picture and reaching its destination.
 - [ ] Record the carrying Linux Playwright result.
+
+## Operator overlap and artwork follow-up
+
+- [x] Carry the per-plate permission and authored depth into programme placement.
+- [x] Validate newly introduced overlap before any writes and preserve working resident sources.
+- [x] The native Bridge tests verified eligible settled overlaps at both authored depths.
+- [x] Acknowledge Cut placement in both artwork passes and share the clock for animated phases.
+- [x] Bridge tests covered Cut rollback and a delayed backdrop reply. Windows Edge verified
+      the operator-overlap permission in Designer and CG Control and an animated PVW crossing.
+- [ ] Verify overlap and title motion on the target programme output.

@@ -40,3 +40,16 @@
       channel stops or clears. The authenticated loopback tests exercised Stop, Clear, Stop All
       and Clear All without a further UI read. Service tests covered a remaining layout,
       an in-flight mute and a pre-existing Playout mute.
+
+## 5. Per-row automatic mute and Clear at unity
+
+- [x] 5.1 Store per-preset and per-focused-frame requests on the authoritative row with default off.
+- [x] 5.2 Reconcile only confirmed on-air targets through the existing authorized playlist gain path.
+- [x] 5.3 Preserve independently requested manual and external mutes, and retain the CG-owned revision
+      through confirmed gain changes and pending-to-applied acknowledgements.
+- [x] 5.4 Authenticated Bridge loopback covered configured Take, Focus, policy edits on air,
+      manual coexistence, and Stop/Clear and bulk verbs at the configured gain. The service suite
+      also covered a pending write confirmed later and a Clear that settles later.
+- [ ] 5.5 Verify gain at unity and both automatic and manual restoration with native Playout audio.
+- [x] 5.6 Windows Edge covered row policy controls, gain bounds, preserved controls after a
+      rejected edit, and table alignment with long mixed-direction names in all interface languages.

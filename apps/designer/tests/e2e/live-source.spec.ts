@@ -577,6 +577,13 @@ test.describe('Live Source (D-137 phase 1)', () => {
     await app.setInspectorNumber('Y position', 700);
     await resize.selectOption('free');
     await expect(allowMove).not.toBeChecked();
+    const operatorOverlap = app.inspector.getByRole('checkbox', {
+      name: 'Allow overlap when moving or resizing',
+      exact: true,
+    });
+    await expect(operatorOverlap).not.toBeChecked();
+    await operatorOverlap.check();
+    await expect(allowMove).not.toBeChecked();
     const idOf = (source: string) =>
       holes(app)
         .filter({ hasText: source })
@@ -615,6 +622,9 @@ test.describe('Live Source (D-137 phase 1)', () => {
       'indeterminate',
       true,
     );
+    await expect(
+      multiControls.getByRole('checkbox', { name: 'Allow overlap when moving or resizing' }),
+    ).toHaveJSProperty('indeterminate', true);
     await multiControls.getByRole('combobox', { name: 'Fit', exact: true }).selectOption('cover');
     await expect(app.multiInspector.getByRole('checkbox', { name: autoLayoutName })).toHaveCount(0);
 
@@ -633,7 +643,7 @@ test.describe('Live Source (D-137 phase 1)', () => {
     const { scene, manifest } = await unpack(await readFile(await download.path()));
     expect(scene.allowLivePlateOverlap).toBe(true);
     expect(scene.allowOperatorAutoLayout).toBeUndefined();
-    expect(manifest.compatibility.minRuntimeVersion).toBe('1.2.3');
+    expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.0');
     const carrier = buildTemplateLiveSources(scene);
     expect(carrier.platePaintOrder).toEqual(['front', 'back']);
     expect(carrier.allowOperatorAutoLayout).toBeUndefined();
@@ -641,7 +651,8 @@ test.describe('Live Source (D-137 phase 1)', () => {
     const permission = (id: string) =>
       carrier.sources.find((source) => source.sourceId === id)?.operatorFrame;
     expect(permission('back')).toMatchObject({ resize: 'move-only' });
-    expect(permission('front')).toMatchObject({ resize: 'free', move: false });
+    expect(permission('back')).not.toHaveProperty('allowOverlap');
+    expect(permission('front')).toMatchObject({ resize: 'free', move: false, allowOverlap: true });
 
     await app.deselect();
     await allow.uncheck();

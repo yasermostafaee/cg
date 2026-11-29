@@ -486,6 +486,14 @@ export function LiveLayoutEditorFrameOptions({
             ))}
           </div>
         </div>
+        <label htmlFor={id + '-overlap'} className="cg-live-layout-frame-option-check">
+          <Checkbox
+            id={id + '-overlap'}
+            checked={frame.allowOperatorOverlap === true}
+            onChange={(allowOperatorOverlap) => onChange({ allowOperatorOverlap })}
+          />
+          {localizeUi('Allow overlap when moving or resizing')}
+        </label>
         <label
           htmlFor={id + '-crop'}
           className="cg-live-layout-frame-option-check"
