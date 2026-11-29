@@ -1,3 +1,4 @@
+import { guideAssets } from '../../tools/release/src/guide-assets.mjs';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
@@ -25,7 +26,7 @@ const { plugin: buildStampPlugin, stamp: buildStamp } = createBuildStamp(
 );
 
 export default defineConfig({
-  plugins: [vanillaExtractPlugin(), react(), buildStampPlugin],
+  plugins: [guideAssets('designer'), vanillaExtractPlugin(), react(), buildStampPlugin],
   // D-128 — the ffmpeg.wasm wrapper spawns its class worker via
   // `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`.
   // esbuild dep pre-bundling would relocate the module into `.vite/deps/` and

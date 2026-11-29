@@ -1,3 +1,4 @@
+import { guideAssets } from '../../tools/release/src/guide-assets.mjs';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig, type Plugin } from 'vite';
@@ -126,6 +127,7 @@ const consoleHostPlugins: Plugin[] =
 
 export default defineConfig({
   plugins: [
+    guideAssets('control'),
     vanillaExtractPlugin(),
     react(),
     buildStampPlugin,

@@ -1,4 +1,3 @@
-import guideUrl from './user-guide.html?url';
 import { Modal, ModalButton } from './Modal.js';
 
 export function UserGuideModal({
@@ -16,10 +15,10 @@ export function UserGuideModal({
       footer={<ModalButton onClick={onClose}>Close</ModalButton>}
     >
       <iframe
-        src={`${guideUrl}?lang=en${tutorial ? '#en-start' : ''}`}
+        src={`${import.meta.env.BASE_URL}user-guide/designer/index.html?lang=en${tutorial ? '#en-start' : ''}`}
         title="CG Designer user guide"
         aria-label="CG Designer user guide"
-        sandbox="allow-scripts"
+        sandbox="allow-scripts allow-downloads"
         style={{ display: 'block', width: '100%', flex: 1, minHeight: 0, border: 0 }}
       />
     </Modal>

@@ -1,7 +1,10 @@
 ## Implementation
 
-- [x] Write standalone HTML guides for Designer and Control in English, Persian and Arabic.
-- [x] Add the Designer Home and Help entry points and the Control header entry point.
-- [x] Verify the built guides in both apps, including navigation and right-to-left reading.
-      The focused Designer and Control Playwright specs passed on Windows with Edge.
+- [x] Supply searchable offline HTML manuals with chapter and section navigation, local images, and English, Persian and Arabic content.
+- [x] Expose the Designer manual from Home and Help, its first exercise from Start Tutorial, and the Control manual from the console header in the interface language.
+- [x] Document Designer elements, their properties and context menus, keyframes and timing, Steps, Rules, Preview and export. Include the video-backed Crawl, a graphic separator and a delimited headline file.
+- [x] Trace file-backed Repeater and weather Sequence examples from Designer to the operator. Verify the practice workbooks, CSV and JSON against the corresponding application readers.
+- [x] Document Control layer actions, multi-plate authoring, preset and focus operation, on-air permissions, source ownership, audio, station setup and recovery.
+- [x] Exercise the in-app readers on Windows using the built products. The focused Edge tests cover navigation, search, RTL, language switching, real images, local fonts, interactive illustrations and a workbook download in each app.
+- [x] Read every chapter from disk in all three languages and check image loading. Check the offline library and the narrow-screen reading layout.
 - [ ] Record Linux Playwright verification for the carrying commit.

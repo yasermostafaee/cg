@@ -1,0 +1,65 @@
+.library {
+  max-width: 75rem;
+  margin: auto;
+  padding: clamp(1.15rem, 4vw, 3rem);
+}
+.library h1 {
+  font-size: clamp(1.65rem, 3vw, 2.6rem);
+  margin: 0 0 1.3rem;
+}
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(23rem, 100%), 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+}
+.book {
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: #fff;
+  overflow: hidden;
+}
+.cover {
+  display: block;
+  background: #19252f;
+  text-align: center;
+  padding: 0.6rem 0.65rem 0;
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 15rem;
+  object-fit: contain;
+}
+.book-body {
+  padding: 1.15rem 1.45rem 1.5rem;
+}
+.book h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  text-align: start;
+}
+.book p {
+  max-width: 40ch;
+}
+.book h3 {
+  margin: 1.3rem 0 0.55rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 1rem;
+  font-size: 1rem;
+}
+.enter {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  border-radius: 0.3rem;
+  padding: 0.35rem 0.95rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+.book ul {
+  padding-inline-start: 1.1rem;
+}
+.book li {
+  margin-block: 0.25rem;
+}

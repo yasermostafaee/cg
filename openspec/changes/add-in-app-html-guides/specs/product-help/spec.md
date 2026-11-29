@@ -29,3 +29,26 @@ reading direction appropriate to the selected language.
 - **THEN** headings, chapters, and navigation appear in that language and read right to left
 - **WHEN** the reader chooses English
 - **THEN** headings, chapters, and navigation appear in English and read left to right
+
+### Requirement: Both manuals provide an illustrated feature reference
+
+The manuals SHALL document the shipped authoring and operating workflows with localized procedures, property or command explanations, examples and expected outcomes. Readers SHALL be able to find a control by searching chapter content and inspect local illustrations from an offline workstation.
+
+#### Scenario: Author a graphic from the Designer manual
+
+- **WHEN** the designer consults animation, Steps, Rules, dynamic fields or an element family
+- **THEN** the chapter explains the controls and how to verify an authored result
+- **AND** the reader can inspect a real product screenshot or scrub a labelled instructional illustration where appropriate
+
+#### Scenario: Look up an operator workflow
+
+- **WHEN** the operator searches for a control or opens a multi-plate, audio or station topic
+- **THEN** the chapter gives the procedure and its effect on preview or output in the selected language
+- **AND** changing the language preserves the current chapter
+
+#### Scenario: Rehearse file-backed graphics offline
+
+- **WHEN** a reader follows the Repeater or weather Sequence exercise
+- **THEN** the manual supplies an editable example and identifies where to import or connect it, how the rows map to the template, and when a saved edit appears in Preview or on air
+- **WHEN** the reader builds a Crawl
+- **THEN** the guide illustrates both the delimiter used to split incoming headlines and the visible separator placed between those headlines, including a separator image

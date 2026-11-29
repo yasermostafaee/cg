@@ -21,12 +21,30 @@ test('the bundled Control guide starts in the interface language and can be read
   const html = guide.locator('html');
   await expect(html).toHaveAttribute('lang', 'fa');
   await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect
+    .poll(() =>
+      html.evaluate(async () => (await document.fonts.load('16px Vazirmatn', 'راهنما')).length),
+    )
+    .toBeGreaterThan(0);
   await expect(guide.getByRole('heading', { name: 'تمرین اول با یک قالب گرافیکی' })).toBeVisible();
-  await guide.getByRole('link', { name: 'چند قاب و فوکوس', exact: true }).click();
-  await expect(guide.locator('section:target')).toHaveAttribute('id', 'fa-plates');
+  if (!(await guide.locator('#find').isVisible())) await guide.locator('#mobile-topics').click();
+  await guide.getByLabel('جست‌وجو در راهنما').fill('فوکوس');
+  await guide.locator('a[href="#fa-preset-focus"]').first().click();
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'fa-preset-focus');
+  await expect.poll(() => html.evaluate(() => location.hash)).toBe('#fa-preset-focus');
+  await guide.locator('.shot').first().click();
+  await expect
+    .poll(() =>
+      guide.locator('#lightbox img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(100);
+  await guide.getByRole('button', { name: 'بستن تصویر' }).click();
+  await guide.getByRole('slider').fill('100');
+  await expect(guide.locator('.motion output')).toContainText('فوکوس');
 
   await guide.getByRole('button', { name: 'العربية', exact: true }).click();
   await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'ar-preset-focus');
   await expect(html).toHaveAttribute('dir', 'rtl');
   await expect(guide.getByRole('heading', { name: 'دليل استخدام CG Control' })).toBeVisible();
 
@@ -34,6 +52,14 @@ test('the bundled Control guide starts in the interface language and can be read
   await expect(html).toHaveAttribute('lang', 'en');
   await expect(html).toHaveAttribute('dir', 'ltr');
   await expect(guide.getByRole('heading', { name: 'CG Control user guide' })).toBeVisible();
+  if (!(await guide.locator('#find').isVisible())) await guide.locator('#mobile-topics').click();
+  await guide.locator('#find').fill('teams.xlsx');
+  await guide.locator('#topics a[href="#en-refresh-file-data"]').click();
+  const downloadPromise = page.waitForEvent('download');
+  await guide.locator('a[download][href$="teams.xlsx"]').first().click();
+  const sample = await downloadPromise;
+  expect(sample.suggestedFilename()).toBe('teams.xlsx');
+  expect(await sample.failure()).toBeNull();
   await dialog.getByRole('button', { name: 'بستن', exact: true }).last().click();
   await expect(dialog).toHaveCount(0);
   await expect(help).toBeVisible();

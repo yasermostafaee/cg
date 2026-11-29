@@ -1,6 +1,5 @@
 import { useLanguages, useUiText } from '../../i18n/locale.js';
 import { Modal, ModalAction } from '../../ui/Modal.js';
-import guideUrl from './user-guide.html?url';
 
 export function UserGuideModal({ onClose }: { onClose: () => void }): JSX.Element {
   const localizeUi = useUiText();
@@ -18,9 +17,9 @@ export function UserGuideModal({ onClose }: { onClose: () => void }): JSX.Elemen
       }
     >
       <iframe
-        src={`${guideUrl}?lang=${language}`}
+        src={`${import.meta.env.BASE_URL}user-guide/control/index.html?lang=${language}`}
         title={title}
-        sandbox="allow-scripts"
+        sandbox="allow-scripts allow-downloads"
         style={{ display: 'block', width: '100%', flex: 1, minHeight: 0, border: 0 }}
       />
     </Modal>

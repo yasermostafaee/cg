@@ -16,16 +16,48 @@ test('the bundled Designer guide opens from Home, Help, and Start Tutorial', asy
   await guide.getByRole('button', { name: 'فارسی', exact: true }).click();
   await expect(html).toHaveAttribute('lang', 'fa');
   await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect
+    .poll(() =>
+      html.evaluate(async () => (await document.fonts.load('16px Vazirmatn', 'راهنما')).length),
+    )
+    .toBeGreaterThan(0);
   await expect(guide.getByRole('heading', { name: 'راهنمای CG Designer' })).toBeVisible();
-  await guide.getByRole('link', { name: 'متغیرها و متن قابل ویرایش', exact: true }).click();
-  await expect(guide.locator('section:target')).toHaveAttribute('id', 'fa-variables');
+  if (!(await guide.locator('#find').isVisible())) await guide.locator('#mobile-topics').click();
+  await guide.getByLabel('جست‌وجو در راهنما').fill('پیش نمایش');
+  await expect(guide.locator('#topics a[href="#fa-preview"]')).toBeVisible();
+  await guide.getByLabel('جست‌وجو در راهنما').fill('keyframes');
+  await guide.locator('a[href="#fa-keyframes"]').first().click();
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'fa-keyframes');
+  await expect.poll(() => html.evaluate(() => location.hash)).toBe('#fa-keyframes');
+  const photo = guide.locator('.shot').first();
+  await photo.click();
+  await expect(
+    guide.getByRole('dialog', { name: 'بزرگ‌نمایی تصویر' }).locator('img'),
+  ).toHaveJSProperty('complete', true);
+  await expect
+    .poll(() =>
+      guide.locator('#lightbox img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(100);
+  await guide.getByRole('button', { name: 'بستن تصویر' }).click();
+  await guide.getByRole('slider').fill('100');
+  await expect(guide.locator('.motion output')).toContainText('25');
   expect(await html.evaluate((root) => root.scrollWidth)).toBe(
     await html.evaluate((root) => root.clientWidth),
   );
 
   await guide.getByRole('button', { name: 'العربية', exact: true }).click();
   await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'ar-keyframes');
   await expect(guide.getByRole('heading', { name: 'دليل CG Designer' })).toBeVisible();
+  if (!(await guide.locator('#find').isVisible())) await guide.locator('#mobile-topics').click();
+  await guide.locator('#find').fill('teams.xlsx');
+  await guide.locator('#topics a[href="#ar-repeater-file"]').click();
+  const downloadPromise = page.waitForEvent('download');
+  await guide.locator('a[download][href$="teams.xlsx"]').first().click();
+  const sample = await downloadPromise;
+  expect(sample.suggestedFilename()).toBe('teams.xlsx');
+  expect(await sample.failure()).toBeNull();
   const close = dialog.getByRole('button', { name: 'Close', exact: true }).last();
   await close.click();
   await expect(dialog).toHaveCount(0);
@@ -39,6 +71,6 @@ test('the bundled Designer guide opens from Home, Help, and Start Tutorial', asy
 
   await page.getByRole('button', { name: 'Help', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Start Tutorial', exact: true }).click();
-  await expect(guide.locator('section:target')).toHaveAttribute('id', 'en-start');
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'en-start');
   await expect(guide.getByRole('heading', { name: 'First lower-third exercise' })).toBeInViewport();
 });

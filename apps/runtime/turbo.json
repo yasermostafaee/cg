@@ -2,7 +2,15 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/release/index.html"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/docs/release/index.html",
+        "$TURBO_ROOT$/docs/user-guide/*.*",
+        "$TURBO_ROOT$/docs/user-guide/type/**",
+        "$TURBO_ROOT$/docs/user-guide/examples/**",
+        "$TURBO_ROOT$/docs/user-guide/control/**",
+        "$TURBO_ROOT$/tools/release/src/guide-assets.mjs"
+      ]
     }
   }
 }

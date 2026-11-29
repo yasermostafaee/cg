@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' file:; img-src 'self' file:; style-src 'self' file:; font-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="stylesheet" href="../type/fonts.css" />
+    <title>راهنمای CG Designer</title>
+    <link rel="icon" href="product.png" />
+    <link rel="stylesheet" href="../reader.css" />
+    <script defer src="../chapters.js"></script>
+    <script defer src="first-exercise.js"></script>
+    <script defer src="designer-reference.js"></script>
+    <script defer src="designer-animation.js"></script>
+    <script defer src="crawl-controls.js"></script>
+    <script defer src="illustrations.js"></script>
+    <script defer src="../demonstrations.js"></script>
+    <script defer src="../reader.js"></script>
+  </head>
+  <body data-product="designer">
+    <header class="mast">
+      <div>
+        <img class="product-mark" src="product.png" width="34" height="34" alt="" /><strong
+          dir="ltr"
+          >APASAI</strong
+        ><span class="brand-rule"></span>
+        <h1></h1>
+      </div>
+      <nav id="languages" aria-label="زبان راهنما">
+        <button lang="en" dir="ltr" data-lang="en">English</button
+        ><button lang="fa" dir="rtl" data-lang="fa">فارسی</button
+        ><button lang="ar" dir="rtl" data-lang="ar">العربية</button>
+      </nav>
+    </header>
+    <div class="layout">
+      <aside id="directory">
+        <label for="find" id="search-label"></label
+        ><input id="find" type="search" autocomplete="off" />
+        <nav id="topics"></nav>
+      </aside>
+      <main id="reading">
+        <section id="current"></section>
+        <nav id="adjacent"></nav>
+      </main>
+    </div>
+    <dialog id="lightbox">
+      <button id="close-photo"></button>
+      <figure>
+        <img alt="" />
+        <figcaption></figcaption>
+      </figure>
+    </dialog>
+  </body>
+</html>

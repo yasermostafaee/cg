@@ -131,9 +131,7 @@ features had no default path to E2E coverage.
 
 ## [~] P-006 — In-app HTML guides for CG Designer and CG Control ⟨priority: high⟩
 
-**What:** Bundle a task-oriented HTML guide with each app. Cover a first lower-third,
-variables, preview and `.vcg` export in Designer, and template loading, preview,
-playout, and live plates in Control.
+**What:** Ship a searchable, illustrated offline reference for each application. Cover the editor, every element family, properties, timeline and animation, bindings and data, Steps and Rules, preview, export, operator layers and commands, multi-plate workflow, station setup and recovery. Include real product screenshots and interactive diagrams for concepts that depend on time or movement.
 **Why:** Designers and operators need instructions they can read on a workstation
 while using the apps, including on stations that lack internet access.
 **Acceptance:**
@@ -144,6 +142,9 @@ while using the apps, including on stations that lack internet access.
   bundled HTML follows the interface language and offers a preview and playout exercise
 - WHEN a guide reader changes language THEN Persian and Arabic read right to left
   and English reads left to right
+- WHEN a reader opens a feature chapter THEN it explains where to find the control, how to use it, and how to check the result
+- WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
+- WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched
   **Notes:** `openspec/changes/add-in-app-html-guides/`.
 
 ## [ ] P-007 — Extract domain skills from scattered docs ⟨priority: low⟩

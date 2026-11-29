@@ -640,9 +640,9 @@
           },
           "items": [
             {
-              "fa": "راهنمای HTML هر دو برنامه از داخل برنامه و بدون اینترنت قابل خواندن است. راهنما به زبان فارسی، انگلیسی و عربی ارائه می‌شود.",
-              "en": "CG Designer and CG Control include in-app HTML guides in English, Persian and Arabic, available offline.",
-              "ar": "يتضمن CG Designer وCG Control أدلة HTML داخل التطبيق بالعربية والفارسية والإنجليزية تعمل دون اتصال بالإنترنت."
+              "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
+              "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
+              "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
             }
           ]
         },
