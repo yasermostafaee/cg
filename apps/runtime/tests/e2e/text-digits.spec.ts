@@ -167,7 +167,9 @@ test('a Persian list cell typed `12` shows `۱۲`, and the CG UPDATE carries `۱
 test('a Keyboard field follows the shell’s signal: `1` typed on latin, `2` on persian, reads `1۲` on screen and on the wire', async ({
   page,
 }) => {
-  type KeyboardProbe = { keyboardProbe: { active: string; lastRead: string } };
+  interface KeyboardProbe {
+    keyboardProbe: { active: string; lastRead: string };
+  }
   await page.addInitScript(() => {
     const w = window as unknown as KeyboardProbe & { __TAURI_INTERNALS__: unknown };
     w.keyboardProbe = { active: 'latin', lastRead: '' };
