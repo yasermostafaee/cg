@@ -733,6 +733,16 @@
               "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
             },
             {
+              "fa": "در CG Control، نوار ابزار لایه‌ها فضای کمتری می‌گیرد. در پنل ویژگی‌ها با عرض معمول، چهار دکمهٔ پریست در یک ردیف جا می‌شوند.",
+              "en": "The Layers toolbar leaves more room for layer rows. Four preset buttons now fit on one row in the Inspector at its usual width.",
+              "ar": "يشغل شريط أدوات الطبقات مساحة أقل، فتظهر صفوف أكثر. وعند عرض لوحة الخصائص المعتاد، تتّسع لِأربعة أزرار إعدادات مسبقة في صف واحد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها، فیلدهایی که نمایش ارقامشان تابع زبان صفحه‌کلید است، هنگام تغییر زبان صفحه‌کلید ارقام جدید را با همان زبان وارد می‌کنند.",
+              "en": "Inspector fields set to follow the keyboard now use the active keyboard's digits as you type, including after switching input languages.",
+              "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
+            },
+            {
               "fa": "نام بلند منبع ستون‌های فهرست قاب‌های زنده را جابه‌جا نمی‌کند. کنترل صدای فهرست پخش بازهٔ مجاز ۶۰− تا ۱۲+ دسی‌بل را نشان می‌دهد و پس از خطای ورود مقدار هم قابل استفاده می‌ماند.",
               "en": "Long source names stay within the Live plates column. Playlist gain shows its supported −60 to +12 dB range and remains editable when a write is refused.",
               "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. يعرض تحكم مستوى صوت قائمة التشغيل نطاقه المدعوم من ‎−60 إلى ‎+12 ديسيبل، ويبقى قابلاً للتعديل إذا رُفض التغيير."
@@ -747,6 +757,11 @@
           },
           "items": [
             {
+              "fa": "در CG Designer، مجوز چیدمان خودکار قاب‌ها در تنظیمات همان پریست نمایش داده می‌شود. هر پریست مجوز مستقل خود را دارد.",
+              "en": "CG Designer shows the Auto layout permission in the Inspector for the individual preset it controls.",
+              "ar": "يعرض CG Designer إذن التخطيط التلقائي في لوحة خصائص الإعداد المسبق الذي ينطبق عليه."
+            },
+            {
               "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
               "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
               "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
@@ -755,6 +770,20 @@
               "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
               "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
               "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "نصب بی‌صدای CG Control",
+            "en": "Unattended CG Control installation",
+            "ar": "تثبيت CG Control دون تدخل المستخدم"
+          },
+          "items": [
+            {
+              "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
+              "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
+              "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
             }
           ]
         },

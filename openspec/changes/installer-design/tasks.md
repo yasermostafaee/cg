@@ -113,3 +113,12 @@ Lane: FULL (delivery: the version, the floor and the guide a client follows).
       `v0.11.0` retitled `v0.11.0 — superseded, do not use`, still a draft. **Not published.**
 - [ ] 5.6 The owner's check on `0.11.1` (Windows 11's corners, 200 %, the page looked at); then archive, on
       the owner's word
+
+## 6. Unattended CG Control installation and current Windows upgrade checks
+
+- [x] Reuse an installed NDI 5/6 runtime. The guided wizard offers the bundled vendor setup.
+      Defer it on silent or passive installs or when the guided installer receives `/NDI=defer`.
+- [x] Exercise the real language chooser before Welcome and read a docked Layers row from its own
+      WebView2 document. Keep the separate engine-command and preserved-session assertions.
+- [ ] Verify actual installation, silent upgrades with open apps and the restored on-air row on
+      clean Windows runners. Run 46282429938 supplies the pre-fix evidence across 0.11.3–0.11.6.

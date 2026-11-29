@@ -95,7 +95,9 @@ test('Audit General calendar and localized filters use the same canonical local 
     const before = filterRequests.length;
     await from.fill('۱۴۰۵/۱۲/۳۱');
     await expect(from).toHaveAttribute('aria-invalid', 'true');
-    await expect(audit.locator('[data-audit-range-error]')).toContainText('تاریخ معتبر');
+    const filterError = audit.locator('[data-audit-range-error]');
+    await expect(filterError).toHaveText('Enter a valid date in the selected calendar.');
+    await expect(filterError).toHaveAttribute('dir', 'ltr');
     expect(filterRequests).toHaveLength(before);
 
     await from.fill('۱۴۰۵/۰۱/۰۱');
@@ -111,7 +113,7 @@ test('Audit General calendar and localized filters use the same canonical local 
     await page.evaluate(() => {
       localStorage.setItem(
         'cg.runtime.language.v1',
-        JSON.stringify({ interface: 'ar', feedback: 'en' }),
+        JSON.stringify({ interface: 'ar', feedback: 'fa' }),
       );
       localStorage.setItem('cg.runtime.audit-calendar.v1', 'lunar-hijri');
     });
@@ -129,9 +131,13 @@ test('Audit General calendar and localized filters use the same canonical local 
       writeFieldDigits(digits.join('-'), 'arabic-indic'),
     );
     await expect(arabicRow.locator('[data-audit-cell="action"]')).toHaveText('إرسال إلى البث');
-    await arabicAudit
-      .getByLabel('تاريخ بداية السجل')
-      .fill(writeFieldDigits(digits.join('/'), 'arabic-indic'));
+    const arabicFrom = arabicAudit.getByLabel('تاريخ بداية السجل');
+    await arabicFrom.fill('١٤٤٧/١٣/٠١');
+    await expect(arabicFrom).toHaveAttribute('aria-invalid', 'true');
+    const persianError = arabicAudit.locator('[data-audit-range-error]');
+    await expect(persianError).toContainText('تاریخ معتبر');
+    await expect(persianError).toHaveAttribute('dir', 'rtl');
+    await arabicFrom.fill(writeFieldDigits(digits.join('/'), 'arabic-indic'));
     await expect(arabicAudit.locator('[data-audit-row]')).toHaveCount(1);
     await expect.poll(() => filterRequests.at(-1)).toContain('2026-03-20T20:30:00.000Z');
   } finally {

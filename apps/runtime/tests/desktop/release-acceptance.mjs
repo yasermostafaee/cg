@@ -49,12 +49,14 @@ import path from 'node:path';
 import {
   exitCode,
   launch as launchSetup,
-  page as setupPage,
+  readWelcome,
   shot,
   uia,
   until as untilSetup,
+  visible,
 } from './setup-window.mjs';
 import { checkInstalledAppsRow } from '../../../../tools/bridge-installer/installed-apps.mjs';
+import { appPageTarget } from './cdp.mjs';
 import {
   closeDialogProbe,
   designerEdit,
@@ -231,26 +233,37 @@ function shortcuts(product) {
 /** A minimal DevTools client over Node's own WebSocket (as `installer-smoke.mjs`'s). */
 class Cdp {
   #ws;
+  #port;
+  #layers;
   #id = 0;
   #pending = new Map();
-  static async attach(port, urlPrefix, timeoutMs) {
+  static async target(port, url) {
+    const list = await (
+      await fetch(`http://127.0.0.1:${String(port)}/json/list`, {
+        signal: AbortSignal.timeout(2_000),
+      })
+    ).json();
+    return appPageTarget(list, url);
+  }
+  static async attach(port, url, timeoutMs) {
     const target = await until(
-      `a page at ${urlPrefix} on DevTools port ${String(port)}`,
-      async () => {
-        const list = await (await fetch(`http://127.0.0.1:${String(port)}/json/list`)).json();
-        return list.find((t) => t.type === 'page' && t.url.startsWith(urlPrefix));
-      },
+      `a page at ${url} on DevTools port ${String(port)}`,
+      () => Cdp.target(port, url),
       timeoutMs,
     );
+    return Cdp.connect(port, target);
+  }
+  static async connect(port, target) {
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;
       ws.onerror = reject;
     });
-    return new Cdp(ws);
+    return new Cdp(ws, port);
   }
-  constructor(ws) {
+  constructor(ws, port) {
     this.#ws = ws;
+    this.#port = port;
     ws.onmessage = (event) => {
       const message = JSON.parse(String(event.data));
       const pending = this.#pending.get(message.id);
@@ -259,6 +272,15 @@ class Cdp {
       if (message.error) pending.reject(new Error(message.error.message));
       else pending.resolve(message.result);
     };
+  }
+  async layersDocument() {
+    if (this.#layers) return this.#layers;
+    if (await this.evaluate(() => document.querySelector('[aria-label="Layers"]') !== null))
+      return this;
+    const target = await Cdp.target(this.#port, APP_PAGE + '/floating-panel.html?panel=layers');
+    if (!target) return this;
+    this.#layers = await Cdp.connect(this.#port, target);
+    return this.#layers;
   }
   send(method, params = {}) {
     const id = ++this.#id;
@@ -296,6 +318,7 @@ class Cdp {
     }
   }
   close() {
+    this.#layers?.close();
     this.#ws.close();
   }
 }
@@ -383,8 +406,8 @@ async function rowOnChannel(page) {
     60_000,
   ).catch(() => null);
 }
-const rowText = (page, layer) =>
-  page.evaluate(
+const rowText = async (page, layer) =>
+  (await page.layersDocument()).evaluate(
     (l) => document.querySelector(`[data-layer="${String(l)}"]`)?.textContent ?? null,
     layer,
   );
@@ -494,10 +517,10 @@ async function phaseInstall() {
     },
   ];
   for (const p of products) {
-    const r = launchSetup(p.file);
+    const r = launchSetup(p.file, p.name === 'CG Control' ? '/NDI=defer' : '');
     check(`${p.name}: its setup window opens`, uia(p.title, 'wait', '', 90).ok);
     await sleep(700);
-    const welcome = setupPage(p.title);
+    const welcome = readWelcome(p.title, p.name, check);
     check(
       `${p.name}: Welcome asks "Install ${p.name}?"`,
       welcome.byId.title?.name === `Install ${p.name}?`,
@@ -505,7 +528,7 @@ async function phaseInstall() {
     );
     check(
       `${p.name}: …this release`,
-      welcome.names.includes(`Version ${VERSION}`),
+      welcome.names.map(visible).includes(`Version ${VERSION}`),
       welcome.names.join(' | '),
     );
     shot(p.title, path.join(OUT, `install-${p.key.replace(/\s/g, '-').toLowerCase()}-welcome.png`));
@@ -735,7 +758,7 @@ async function phaseDrive() {
       seated !== null,
       JSON.stringify(seated),
     );
-    await page.screenshot(`drive-${mode}-4-on-air.png`);
+    await (await page.layersDocument()).screenshot(`drive-${mode}-4-on-air.png`);
 
     if (mode === 'classic') {
       const record = await page.evaluate(() => localStorage.getItem('cg.runtime.station.v1'));
@@ -816,13 +839,12 @@ async function phaseStandalone() {
     await page.evaluate(() => location.reload()).catch(() => undefined);
     const connected = await until(
       'the layers console without a sign-in',
-      () =>
-        page.evaluate(
-          (scope) =>
-            document.querySelector(scope) === null &&
-            document.querySelector('[aria-label="Layers"]') !== null,
-          gate,
-        ),
+      async () => {
+        if (await page.evaluate((scope) => document.querySelector(scope) !== null, gate))
+          return false;
+        const layers = await page.layersDocument();
+        return layers.evaluate(() => document.querySelector('[aria-label="Layers"]') !== null);
+      },
       30_000,
     ).catch(() => false);
     if (!connected) await page.screenshot('standalone-2-connection-failed.png');
@@ -876,7 +898,7 @@ async function phaseStandalone() {
       'the console shows ON AIR and CasparCG holds the layer',
       onAir && caspar.layerState({ channel, layer }) != null,
     );
-    await page.screenshot('standalone-3-on-air.png');
+    await (await page.layersDocument()).screenshot('standalone-3-on-air.png');
   } finally {
     page?.close();
     closeControl();
@@ -891,7 +913,10 @@ async function clearRow(page, layer) {
   check('CLEAR (out) accepted', out?.accepted === true, JSON.stringify(out));
   const off = await until(
     'the row to leave air',
-    async () => !((await rowText(page, layer)) ?? '').includes('ON AIR'),
+    async () => {
+      const text = await rowText(page, layer);
+      return text !== null && !text.includes('ON AIR');
+    },
     30_000,
   ).catch(() => false);
   check('the row no longer reads ON AIR', off, String(await rowText(page, layer)));
@@ -968,14 +993,18 @@ async function phaseUpgrade() {
     const r = launchSetup(p.file);
     check(`${p.name}: its setup window opens over ${OLD}`, uia(p.title, 'wait', '', 90).ok);
     await sleep(700);
-    const welcome = setupPage(p.title);
+    const welcome = readWelcome(p.title, p.name, check);
     const line = `Update from ${OLD} to ${String(VERSION)}. Your settings are kept.`;
     check(
       `${p.name}: Welcome asks "Update ${p.name}?"`,
       welcome.byId.title?.name === `Update ${p.name}?`,
       welcome.byId.title?.name,
     );
-    check(`${p.name}: "${line}"`, welcome.names.includes(line), welcome.names.join(' | '));
+    check(
+      `${p.name}: "${line}"`,
+      welcome.names.map(visible).includes(line),
+      welcome.names.join(' | '),
+    );
     shot(p.title, path.join(OUT, `upgrade-${p.key.replace(/\s/g, '-').toLowerCase()}-welcome.png`));
     uia(p.title, 'invoke', 'cancel');
     const cancelled = await exitCode(r, 30_000);
@@ -1343,7 +1372,7 @@ async function phaseDriveUpgraded() {
       onAir,
       String(await rowText(page, before.layer)),
     );
-    await page.screenshot('drive-upgraded-on-air.png');
+    await (await page.layersDocument()).screenshot('drive-upgraded-on-air.png');
     await clearRow(page, before.layer);
   } finally {
     page.close();

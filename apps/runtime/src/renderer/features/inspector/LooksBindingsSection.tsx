@@ -108,7 +108,8 @@ const styles = {
    */
   lookTabs: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))',
+    // Four presets fit the default 396px Inspector, including its padding and scrollbar.
+    gridTemplateColumns: 'repeat(auto-fit, minmax(5.25rem, 1fr))',
     gap: 'var(--r-space-1)',
     marginBottom: 'var(--r-space-2)',
   },

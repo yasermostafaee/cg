@@ -3,9 +3,10 @@ import { createBridge } from '@cg/caspar-bridge';
 import { defaultFixedLayerBank } from '@cg/shared-ipc';
 import { expect, test } from '@playwright/test';
 import { createSocket } from 'node:dgram';
-import { WebSocket } from 'ws';
+
 import type { RuntimeBridge } from '../../src/shared/runtime-bridge.js';
 import { APP, STATION_KEY, asCgControl, deadPort } from './fixtures/cg-control.js';
+import { waitForPanelPage } from './fixtures/runtime.js';
 
 const HOST = '127.0.0.1';
 const SESSION_KEY = 'cg.runtime.playoutSession';
@@ -63,10 +64,11 @@ test('R-098 / B-434 a saved standalone station repairs server A and takes withou
         autoFailoverEnabled: false,
       },
     });
-    await asCgControl(page, {
-      mode: 'standalone',
-      bridgeAddress: `${HOST}:${String(bridge.port)}`,
-    });
+    await asCgControl(
+      page,
+      { mode: 'standalone', bridgeAddress: `${HOST}:${String(bridge.port)}` },
+      { bridgeRoutes: { [bridge.url]: bridge.url } },
+    );
     await page.addInitScript((key) => {
       localStorage.setItem(
         key,
@@ -75,30 +77,21 @@ test('R-098 / B-434 a saved standalone station repairs server A and takes withou
     }, SESSION_KEY);
     const outgoing: { type?: string; channel?: string }[] = [];
     const target = bridge.url;
-    // Playwright serves a synthetic tauri.localhost origin. Relay to the real bridge with the
-    // installed Origin so Chromium's local-network permission does not stand in for WebView2.
-    await page.routeWebSocket(`${target}/`, (ws) => {
-      const upstream = new WebSocket(target, { origin: APP });
-      const waiting: string[] = [];
-      upstream.on('open', () => {
-        for (const frame of waiting.splice(0)) upstream.send(frame);
+    // Observe browser traffic without relaying it through Playwright during native panel startup.
+    page.on('websocket', (socket) => {
+      if (new URL(socket.url()).origin !== new URL(target).origin) return;
+      socket.on('framesent', ({ payload }) => {
+        outgoing.push(JSON.parse(String(payload)) as (typeof outgoing)[number]);
       });
-      upstream.on('message', (frame) => ws.send(String(frame)));
-      upstream.on('close', () => ws.close());
-      upstream.on('error', () => ws.close());
-      ws.onMessage((frame) => {
-        const payload = String(frame);
-        outgoing.push(JSON.parse(payload) as (typeof outgoing)[number]);
-        if (upstream.readyState === WebSocket.OPEN) upstream.send(payload);
-        else waiting.push(payload);
-      });
-      ws.onClose(() => upstream.close());
     });
     await page.setViewportSize({ width: 1600, height: 960 });
     await page.goto(`${APP}/`);
     const gate = page.getByRole('dialog', { name: 'Set up CG Control' });
     await expect(gate).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Layers' })).toBeVisible();
+    const layers = (await waitForPanelPage(page, 'layers')).getByRole('region', { name: 'Layers' });
+    await expect(layers).toBeVisible();
+    const link = page.getByRole('status', { name: 'Bridge link' });
+    await expect(link).toContainText('BRIDGE ONLY — NO CASPARCG');
     expect(
       JSON.parse((await page.evaluate((key) => localStorage.getItem(key), STATION_KEY)) ?? 'null'),
     ).toEqual({
@@ -129,6 +122,7 @@ test('R-098 / B-434 a saved standalone station repairs server A and takes withou
     await settings.getByRole('button', { name: 'Close', exact: true }).click();
 
     await bridge.runtime.whenServerHealthy();
+    await expect(link).toContainText('BRIDGE LIVE');
     await expect(page.getByRole('tab', { name: /CHANNEL 1/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: /CHANNEL 2/ })).toHaveCount(0);
     await expect(page.getByRole('alert', { name: 'Program output missing' })).toContainText(
@@ -150,7 +144,7 @@ test('R-098 / B-434 a saved standalone station repairs server A and takes withou
         fields: {},
       });
     });
-    const row = page.locator('[data-item-id="standalone-check"]');
+    const row = layers.locator('[data-item-id="standalone-check"]');
     await row.getByRole('button', { name: 'PLAY', exact: true }).click();
     await expect(row).toHaveAttribute('aria-label', /ON AIR$/);
     expect(outgoing.filter((frame) => frame.channel === 'setup.check-standalone')).toHaveLength(1);

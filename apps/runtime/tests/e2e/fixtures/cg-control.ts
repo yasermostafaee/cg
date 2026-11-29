@@ -17,8 +17,8 @@ import { stopChild } from './child-process.js';
  *   - the built console served as CG Control's own page (`http://tauri.localhost`, the shell's IPC global present),
  *     with a station record on the FIRST load only (a reload is the console's own);
  *   - real CG Bridges (the CLI, `auth: playout`), every persisted path in a scratch folder, CasparCG on port 1;
- *   - each reached at a documentation address (RFC 5737), relayed here frame for frame — so a CG Bridge's host is
- *     not loopback to the console, and nothing is dialled there.
+ *   - the console sees its configured documentation address (RFC 5737) while the browser connects
+ *     directly to that test's loopback Bridge.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -122,41 +122,24 @@ export class Stage {
 }
 
 /**
- * The page's socket to `ws://<host>:5280` carried, frame for frame, to the real bridge at `target` —
- * so the console believes CG Bridge is on `host`, and nothing is dialled there.
- */
-export async function relay(page: Page, host: string, target: string): Promise<void> {
-  await page.routeWebSocket(new RegExp(`^ws://${host.replace(/\./g, '\\.')}:5280/?$`), (ws) => {
-    const upstream = new WebSocket(target);
-    const waiting: string[] = [];
-    upstream.addEventListener('open', () => {
-      for (const frame of waiting.splice(0)) upstream.send(frame);
-    });
-    upstream.addEventListener('message', (event) => ws.send(String(event.data)));
-    upstream.addEventListener('close', () => ws.close());
-    upstream.addEventListener('error', () => ws.close());
-    ws.onMessage((frame) => {
-      const text = String(frame);
-      if (upstream.readyState === WebSocket.OPEN) upstream.send(text);
-      else waiting.push(text);
-    });
-    ws.onClose(() => upstream.close());
-  });
-}
-
-/**
  * The built console as CG Control's own page, with `station` as its record on the FIRST load only (a
- * reload is the console's own). Every socket but the relayed ones is closed, never dialled.
+ * reload is the console's own). Only explicitly mapped loopback sockets may connect.
  *
  * `signIn` — the shell answers `playout_post`, CG Control's native sign-in (`nativePlayoutFetch`), by posting
  * from THIS process (no browser, no `Origin`, as the shell does) to the fake Playout the address names: a
  * documentation host (RFC 5737) is this loopback, where the fakes listen. Without it, every command but the
- * keyboard read is refused, as before.
+ * keyboard and panel window operations is refused.
+ *
+ * `bridgeRoutes` maps each station WebSocket address to a real, isolated Bridge on loopback. Its
+ * native handshake still runs while the docked windows open; a CDP relay can lose the first reply.
  */
 export async function asCgControl(
   page: Page,
   station: StationAddress | null,
-  options: { readonly signIn?: boolean } = {},
+  options: {
+    readonly signIn?: boolean;
+    readonly bridgeRoutes?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<void> {
   const base = test.info().project.use.baseURL;
   if (typeof base !== 'string') throw new Error('the suite names no baseURL');
@@ -176,7 +159,8 @@ export async function asCgControl(
       }
     });
   }
-  await page.route(`${APP}/**`, async (route) => {
+  // Route the first navigation of native panel windows as well as the main document.
+  await page.context().route(`${APP}/**`, async (route) => {
     const url = new URL(route.request().url());
     try {
       const response = await route.fetch({ url: `${base}${url.pathname}${url.search}` });
@@ -187,9 +171,35 @@ export async function asCgControl(
     }
   });
   await page.route(EXAMPLE_HTTP, (route) => route.abort('connectionrefused'));
-  await page.routeWebSocket(/.*/, (ws) => ws.close());
+  const bridgeRoutes = Object.entries(options.bridgeRoutes ?? {}).map(([advertised, target]) => {
+    const destination = new URL(target);
+    if (
+      destination.protocol !== 'ws:' ||
+      destination.hostname !== '127.0.0.1' ||
+      !destination.port
+    ) {
+      throw new Error('CG Control station tests require a loopback Bridge on an explicit port.');
+    }
+    return [new URL(advertised).href, destination.href] as const;
+  });
+  const allowed = new Set(bridgeRoutes.map(([, destination]) => destination));
+  await page.routeWebSocket(
+    (url) => !allowed.has(url.href),
+    (ws) => ws.close(),
+  );
+  if (allowed.size > 0) {
+    await page.context().grantPermissions(['local-network-access'], { origin: APP });
+  }
   await page.addInitScript(
-    ({ key, record }) => {
+    ({ key, record, routes }) => {
+      if (routes.length > 0) {
+        const destinations = new Map(routes);
+        window.WebSocket = class extends WebSocket {
+          constructor(url: string | URL, protocols?: string | string[]) {
+            super(destinations.get(new URL(url).href) ?? url, protocols);
+          }
+        };
+      }
       (window as unknown as { __CG_SPLASH_DISABLED__: boolean }).__CG_SPLASH_DISABLED__ = true;
       // The shell's IPC global, as CG Control's webview has it: the keyboard read, and (`signIn`) the sign-in.
       (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
@@ -197,6 +207,14 @@ export async function asCgControl(
           // Read at the call: the test's binding is the page's once it has loaded.
           const post = (window as unknown as { __cgE2ePlayoutPost?: unknown }).__cgE2ePlayoutPost;
           if (command === 'keyboard_language') return Promise.resolve('latin');
+          if (
+            command === 'arrange_floating_panel' ||
+            command === 'read_floating_panel_placement' ||
+            command === 'dispose_floating_panels' ||
+            command === 'set_layer_alt_f4'
+          ) {
+            return Promise.resolve(null);
+          }
           if (command === 'playout_post' && typeof post === 'function') {
             return (post as (url: string, body: string) => Promise<unknown>)(
               args?.url ?? '',
@@ -211,7 +229,11 @@ export async function asCgControl(
         if (record !== null) localStorage.setItem(key, record);
       }
     },
-    { key: STATION_KEY, record: station === null ? null : JSON.stringify(station) },
+    {
+      key: STATION_KEY,
+      record: station === null ? null : JSON.stringify(station),
+      routes: bridgeRoutes,
+    },
   );
 }
 

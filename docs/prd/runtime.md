@@ -5560,6 +5560,7 @@ Save and restore these settings and panel dimensions in local UI profiles.
 **Acceptance:**
 
 - WHEN the operator detaches a panel THEN its window can move to another display and maximize there, and the other panels remain available in the main window.
+- WHEN an operator edits a field in the Inspector window THEN Keyboard digit mode follows the active input language on each keystroke, including after the keyboard language changes.
 - WHEN a detached PGM or PVW is maximized THEN the window contains the monitor and its own controls. Layers and Inspector remain visible in their existing windows and use the same selection and draft.
 - WHEN PGM or PVW is maximized inside the main window THEN the existing R-111 controls remain available for docked companions. A separately detached Layers or Inspector panel retains its existing placement and a single interactive surface.
 - WHEN a main toolbar tooltip overlaps docked panels THEN its full text remains visible above those panels and the tooltip leaves panel controls clickable.

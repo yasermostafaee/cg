@@ -4,7 +4,7 @@ import { createMock, type MockHandle } from '@cg/amcp-mock';
 import type { DynamicField, Scene } from '@cg/shared-schema';
 import { ExporterSingleFile, cgCss, cgJsIife } from '@cg/single-file-export';
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures/runtime.js';
+import { expect, test, waitForPanelPage } from './fixtures/runtime.js';
 
 /**
  * 🔴 `TEXT-DIGITS-01` — **CG CONTROL WRITES A VALUE'S DIGITS AS THE AUTHOR CHOSE, AS IT IS TYPED**,
@@ -61,7 +61,7 @@ test.afterEach(async () => {
 test.describe.configure({ mode: 'serial' });
 
 /** Boot against a live bridge, take one row to air, select it. Returns the Inspector. */
-async function bootOnAir(page: Page): Promise<Locator> {
+async function bootOnAir(page: Page, nativePanels = false): Promise<Locator> {
   const oscPort = await freeUdpPort();
   mock = await createMock({ amcpPort: 0, oscPort, oscHost: '127.0.0.1', oscHz: 10 });
   bridge = await createBridge({
@@ -81,7 +81,10 @@ async function bootOnAir(page: Page): Promise<Locator> {
     [url],
   );
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Layers' })).toBeVisible();
+  const layersPage = nativePanels ? await waitForPanelPage(page, 'layers') : page;
+  const inspectorPage = nativePanels ? await waitForPanelPage(page, 'inspector') : page;
+  const layers = layersPage.getByRole('region', { name: 'Layers' });
+  await expect(layers).toBeVisible();
   await expect(page.getByRole('status', { name: 'Bridge link' })).not.toContainText('DISCONNECTED');
   await page.evaluate(
     async ([fields, html, layer]) => {
@@ -107,10 +110,10 @@ async function bootOnAir(page: Page): Promise<Locator> {
     },
     [FIELDS, HTML, LAYER] as const,
   );
-  const row = page.getByRole('region', { name: 'Layers' }).locator(`[data-layer="${LAYER}"]`);
-  await expect(row).toContainText('ON AIR');
+  const row = layers.locator(`[data-layer="${LAYER}"]`);
+  await expect(row).toHaveAttribute('aria-label', /ON AIR$/);
   await row.locator('[data-row-body]').click();
-  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  const inspector = inspectorPage.getByRole('complementary', { name: 'Inspector' });
   await expect(inspector.getByRole('textbox', { name: 'rundown item 1' })).toBeVisible();
   return inspector;
 }
@@ -134,11 +137,11 @@ function wireItem(fieldId: string): string {
 const codePoints = (s: string): number[] => [...s].map((c) => c.codePointAt(0) ?? -1);
 
 /** Replace a box's text by typing it: every character through the keyboard. */
-async function typeInto(page: Page, box: Locator, text: string) {
+async function typeInto(box: Locator, text: string) {
   await box.click();
   await box.press('Control+a');
-  await page.keyboard.press('Delete');
-  await page.keyboard.type(text);
+  await box.press('Delete');
+  await box.page().keyboard.type(text);
 }
 
 test('a Persian list cell typed `12` shows `۱۲`, and the CG UPDATE carries `۱۲`; a list with no setting keeps `12`', async ({
@@ -149,11 +152,11 @@ test('a Persian list cell typed `12` shows `۱۲`, and the CG UPDATE carries `۱
   const rundown = inspector.getByRole('textbox', { name: 'rundown item 1' });
   const tally = inspector.getByRole('textbox', { name: 'tally item 1' });
 
-  await typeInto(page, rundown, 'خبر 12');
+  await typeInto(rundown, 'خبر 12');
   await expect(rundown).toHaveValue('خبر ۱۲');
   await inspector.screenshot({ path: testInfo.outputPath('persian-list-cell.png') });
   // The control: a list with no setting is Keyboard, and nothing here says which keyboard.
-  await typeInto(page, tally, 'خبر 12');
+  await typeInto(tally, 'خبر 12');
   await expect(tally).toHaveValue('خبر 12');
   await apply.click();
 
@@ -164,36 +167,43 @@ test('a Persian list cell typed `12` shows `۱۲`, and the CG UPDATE carries `۱
 test('a Keyboard field follows the shell’s signal: `1` typed on latin, `2` on persian, reads `1۲` on screen and on the wire', async ({
   page,
 }) => {
-  // The shell's one read-only command, faked: its answer is whatever `__kb` holds.
+  type KeyboardProbe = { keyboardProbe: { active: string; lastRead: string } };
   await page.addInitScript(() => {
-    const w = window as unknown as { __kb: string; __TAURI_INTERNALS__: unknown };
-    w.__kb = 'latin';
+    const w = window as unknown as KeyboardProbe & { __TAURI_INTERNALS__: unknown };
+    w.keyboardProbe = { active: 'latin', lastRead: '' };
     w.__TAURI_INTERNALS__ = {
-      invoke: (command: string) =>
-        command === 'keyboard_language'
-          ? Promise.resolve(w.__kb)
-          : Promise.reject(new Error(`not faked here: ${command}`)),
+      invoke: async (command: string) => {
+        if (command === 'keyboard_language') {
+          w.keyboardProbe.lastRead = w.keyboardProbe.active;
+          return w.keyboardProbe.lastRead;
+        }
+        if (command === 'arrange_floating_panel' || command === 'set_layer_alt_f4') return null;
+        throw new Error(`not faked here: ${command}`);
+      },
     };
   });
-  const inspector = await bootOnAir(page);
+  const switchKeyboard = async (language: string): Promise<void> => {
+    await page.evaluate((next) => {
+      (window as unknown as KeyboardProbe).keyboardProbe.active = next;
+    }, language);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as KeyboardProbe).keyboardProbe.lastRead))
+      .toBe(language);
+  };
+  const inspector = await bootOnAir(page, true);
+  const editorPage = inspector.page();
   const apply = inspector.getByRole('button', { name: 'Apply staged edits' });
   const kbd = inspector.getByRole('textbox', { name: 'kbd' });
 
-  await typeInto(page, kbd, '1');
+  await typeInto(kbd, '1');
   await expect(kbd).toHaveValue('1');
   // The operator switches to Persian (Alt+Shift); the shell reports it on its next answer.
-  await page.evaluate(() => {
-    (window as unknown as { __kb: string }).__kb = 'persian';
-  });
-  await page.waitForTimeout(600); // two of the detector's 250 ms polls while the box has focus
-  await page.keyboard.type('2');
+  await switchKeyboard('persian');
+  await editorPage.keyboard.type('2');
   await expect(kbd).toHaveValue('1۲');
   // The control: a signal that knows nothing leaves the digit as the key sent it.
-  await page.evaluate(() => {
-    (window as unknown as { __kb: string }).__kb = 'unknown';
-  });
-  await page.waitForTimeout(600);
-  await page.keyboard.type('3');
+  await switchKeyboard('unknown');
+  await editorPage.keyboard.type('3');
   await expect(kbd).toHaveValue('1۲3');
   await apply.click();
   await expect

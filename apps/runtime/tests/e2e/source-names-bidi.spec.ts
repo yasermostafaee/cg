@@ -97,12 +97,17 @@ test.describe('the owner’s scene: D10 empty, the default naming an input it no
     const value = field.locator('[data-source-label="choice"]');
     await expect(value).toContainText('NDI');
     await readsRightToLeft(value, 'NDI', 'APASAI');
-    const words = await textRunX(value, 'Default (');
+    await expect(value).toContainText(`Default (${NDI_NAME})`);
+    // Localization renders the prefix and its opening parenthesis in separate text nodes.
+    const words = await textRunX(value, 'Default');
+    const openParen = await textRunX(value, ' (');
     const ndi = await textRunX(value, 'NDI');
     const apasai = await textRunX(value, 'APASAI');
-    expect(words.right, 'the English words are not left of the whole name').toBeLessThanOrEqual(
-      Math.min(ndi.left, apasai.left) + 0.5,
-    );
+    expect(words.right).toBeLessThanOrEqual(openParen.left + 0.5);
+    expect(
+      openParen.right,
+      'the English prefix must be left of the whole name',
+    ).toBeLessThanOrEqual(Math.min(ndi.left, apasai.left) + 0.5);
     // The Playout no longer lists it: the existing mark, with its reason on hover.
     await expect(value.locator('.cg-source-tag--unavailable')).toHaveText('Unavailable');
     await expect(value.locator('.cg-source-tag--unavailable')).toHaveAttribute(

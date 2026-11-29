@@ -107,8 +107,9 @@ test('no focus treatment in the console paints on plain :focus', async ({ app })
         const style = (r as CSSStyleRule).style;
         const paints = style.boxShadow || style.outline || style.outlineColor || style.borderColor;
         if (!paints) continue;
-        for (const part of sel.split(',')) {
-          const p = part.trim().replace(/:not\([^)]*\)/g, '');
+        // Negated selector lists can contain commas: :not(:disabled, :focus) excludes focus.
+        for (const part of sel.replace(/:not\([^)]*\)/g, '').split(',')) {
+          const p = part.trim();
           if (!p.includes(':focus')) continue;
           // `:focus-visible` is correct; `:focus-within` is a different pseudo and not the
           // subject. What is forbidden is a bare `:focus` that paints.

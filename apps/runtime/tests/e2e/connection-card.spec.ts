@@ -5,7 +5,7 @@ import {
   startFakePlayout,
   type FakePlayout,
 } from '../../../../tools/caspar-bridge/tests/support/fake-playout.js';
-import { APP, STATION_KEY, Stage, asCgControl, relay, shotOf } from './fixtures/cg-control.js';
+import { APP, STATION_KEY, Stage, asCgControl, shotOf } from './fixtures/cg-control.js';
 
 /**
  * 🔴 `SERVERS-SIMPLIFY-01` Part A — **STATION SETUP'S CONNECTION CARD, IN A REAL ENGINE, INSIDE CG CONTROL.**
@@ -82,8 +82,14 @@ test('🔴 T1 + B-324 — facts, Host and Port, Connect once something changed, 
   ]);
   const playoutPort = new URL(playout.baseUrl).port;
   await page.setViewportSize({ width: 1400, height: 900 });
-  await asCgControl(page, { playoutAddress: `http://${GOOD_HOST}:8080` }, { signIn: true });
-  await relay(page, GOOD_HOST, good);
+  await asCgControl(
+    page,
+    { playoutAddress: `http://${GOOD_HOST}:8080` },
+    {
+      signIn: true,
+      bridgeRoutes: { [`ws://${GOOD_HOST}:5280`]: good },
+    },
+  );
   await page.goto(`${APP}/`);
   await signIn(page);
 
@@ -165,9 +171,14 @@ test('🔴 B-325 — re-pointed at another CG Bridge with Station setup open: th
   const first = await stage.startBridge(flags, { casparHost: '127.0.0.9' });
   const second = await stage.startBridge(flags);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await asCgControl(page, { playoutAddress: `http://${GOOD_HOST}:8080` }, { signIn: true });
-  await relay(page, GOOD_HOST, first);
-  await relay(page, OTHER_HOST, second);
+  await asCgControl(
+    page,
+    { playoutAddress: `http://${GOOD_HOST}:8080` },
+    {
+      signIn: true,
+      bridgeRoutes: { [`ws://${GOOD_HOST}:5280`]: first, [`ws://${OTHER_HOST}:5280`]: second },
+    },
+  );
   await page.goto(`${APP}/`);
   await signIn(page);
 
@@ -216,8 +227,14 @@ test('🔴 T2 + T3 + B-326 — APASAI Playout Engine A is a fact, Advanced is co
     playout.jwksUrl,
   ]);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await asCgControl(page, { playoutAddress: `http://${GOOD_HOST}:8080` }, { signIn: true });
-  await relay(page, GOOD_HOST, good);
+  await asCgControl(
+    page,
+    { playoutAddress: `http://${GOOD_HOST}:8080` },
+    {
+      signIn: true,
+      bridgeRoutes: { [`ws://${GOOD_HOST}:5280`]: good },
+    },
+  );
   await page.goto(`${APP}/`);
   await signIn(page);
   const { setup, card } = await openConnection(page);

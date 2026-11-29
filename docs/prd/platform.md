@@ -145,6 +145,7 @@ while using the apps, including on stations that lack internet access.
 - WHEN a reader opens a feature chapter THEN it explains where to find the control, how to use it, and how to check the result
 - WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
 - WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched
+- WHEN an internal installer set is requested for guide testing THEN all three installers come from the same commit that passed both complete Linux browser suites.
   **Notes:** `openspec/changes/add-in-app-html-guides/`.
 
 ## [ ] P-007 — Extract domain skills from scattered docs ⟨priority: low⟩
@@ -4012,6 +4013,11 @@ Installing (a real bar), Done ("Launch when ready" starts the app) and Error, ev
 keyboard and UI Automation, sharp at 150 % and 200 %, still under reduced motion; WHEN WebView2 is
 unavailable THEN the first screen opens all the same; WHEN packed THEN each installer is at most 15 MB
 larger than its engine.
+
+CG Control includes the vendor installer for the direct NDI preview runtime. Guided installation
+offers it when missing. Silent and passive installation defer this system-wide prerequisite, as
+does an explicit `/NDI=defer` during guided installation. Administrators can provision the
+bundled executable from the installed application's `resources` folder.
 
 **Progress and identity.** Interactive Setup shows measured destination bytes while copying.
 During an unmeasured phase it keeps the completed fill and marks the remaining track as working.

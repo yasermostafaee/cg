@@ -323,7 +323,7 @@ test('R-093 — the Layers list reaches the bottom of its panel', async ({ app }
   await expect(row).toBeVisible();
   await expect(panel.getByText('Click a populated row to inspect')).toHaveCount(0);
   await expect(panel.locator('[data-layers-foothint]')).toHaveCount(0);
-  const list = await row.locator('..').boundingBox();
+  const list = await panel.locator('[data-layer-list]').boundingBox();
   const frame = await panel.boundingBox();
   if (list === null || frame === null) throw new Error('Layers panel is unavailable');
   expect(frame.y + frame.height - (list.y + list.height)).toBeCloseTo(1, 0);

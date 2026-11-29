@@ -23,7 +23,9 @@ Bridge، Control و Designer را از یک پوشهٔ بیلد بردارید. 
 
 برای وارسی فایل‌های بسته از `SHA256SUMS.txt` استفاده کنید.
 
-نصاب CG Control، نصب‌کنندهٔ رسمی NDI Runtime 6.4.0.2 را همراه دارد. اگر Runtime سازگار نسخهٔ ۵ یا ۶ از قبل موجود نباشد، نصب‌کنندهٔ NDI به‌طور خودکار باز می‌شود؛ درخواست تأیید مجوز NDI و دسترسی Administrator را کامل کنید تا پیش‌نمایش مستقیم ورودی‌های NDI فعال شود. با حذف CG Control، Runtime مشترک NDI حذف نمی‌شود. جزئیات مجوز در [مستندات رسمی NDI](https://docs.ndi.video/all/developing-with-ndi/sdk/software-distribution) آمده است.
+برای پیش‌نمایش مستقیم ورودی‌های NDI، رایانهٔ اپراتور به NDI Runtime نسخهٔ ۵ یا ۶ نیاز دارد. هنگام نصب معمولی CG Control، اگر این پیش‌نیاز موجود نباشد، نصب‌کنندهٔ رسمی NDI نسخهٔ 6.4.0.2 باز می‌شود. مجوز NDI را بررسی کنید و نصب را با دسترسی Administrator به پایان برسانید. با حذف CG Control، این Runtime مشترک روی رایانه می‌ماند. [شرایط توزیع NDI](https://docs.ndi.video/all/developing-with-ndi/sdk/software-distribution)
+
+در نصب سازمانی با `/S` یا `/P` می‌توانید پیش‌نیاز NDI را جداگانه نصب کنید. برای به‌تعویق‌انداختن آن در نصب معمولی نیز نصاب CG Control را با `/NDI=defer` اجرا کنید. فایل NDI در زیرپوشهٔ `resources` از محل نصب CG Control قرار دارد. مسیر پیشفرض آن `%LOCALAPPDATA%\CG Control\resources\NDI 6 Runtime.exe` است.
 
 ### تنظیم CG Bridge
 

@@ -11,6 +11,7 @@ import {
 } from '@cg/shared-schema';
 import { requiredBankFor, type TemplateInfo } from '@cg/shared-ipc';
 import { STARTER_TEMPLATES } from '@cg/starter-templates';
+import type { FloatingPanelId } from '../../../src/shared/floating-panels.js';
 import { pack, sha256Hex } from '@cg/vcg-format';
 
 /**
@@ -2172,18 +2173,18 @@ export async function chooseSource(page: Page, field: Locator, pick: SourcePick)
  * here agreeing with Chromium's, which is what "severity and identity BY TOKEN, never by
  * hex" asks for on the test side.
  *
- * ⚠ The probe is appended to `<body>` so it INHERITS the app's custom properties: a detached
- * element resolves `var(--r-verb-clear)` to nothing and the helper would quietly answer
- * `rgba(0, 0, 0, 0)` for every token — a pass against any colour at all.
+ * A page uses its body palette. Pass the component's locator when a modal or panel
+ * overrides the token, so the probe inherits the same palette as the control.
  *
  * Lives here, and not beside its first caller, because a second local copy is how one helper
  * becomes two that disagree. `layer-table-geometry.spec.ts` had the original.
  */
-export async function cssColour(page: Page, declared: string): Promise<string> {
-  return page.evaluate((value) => {
-    const probe = document.createElement('div');
+export async function cssColour(scope: Page | Locator, declared: string): Promise<string> {
+  const host = 'mainFrame' in scope ? scope.locator('body') : scope;
+  return host.evaluate((element, value) => {
+    const probe = element.ownerDocument.createElement('span');
     probe.style.backgroundColor = value;
-    document.body.appendChild(probe);
+    element.appendChild(probe);
     const out = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return out;
@@ -2216,6 +2217,15 @@ export async function textRunX(
     }
     throw new Error(`the element does not contain ${want}`);
   }, needle);
+}
+
+/** Native CG Control mounts each panel in its own document, even when docked. */
+export async function waitForPanelPage(main: Page, panel: FloatingPanelId): Promise<Page> {
+  const url = new URL('floating-panel.html', main.url());
+  url.searchParams.set('panel', panel);
+  const candidates = () => main.context().pages();
+  await expect.poll(() => candidates().map((page) => page.url())).toContain(url.href);
+  return candidates().find((page) => page.url() === url.href)!;
 }
 
 export async function disableSplash(page: Page): Promise<void> {
@@ -2293,7 +2303,7 @@ export { expect };
  */
 export async function buildNestedCompVcg(
   templateId = 'tpl-e2e-nested',
-): Promise<{ bytes: Uint8Array; groupLabel: string; fieldId: string }> {
+): Promise<{ bytes: Uint8Array; groupLabel: string; fieldId: string; fieldLabel: string }> {
   const starter = STARTER_TEMPLATES.map((s) => {
     const migrated = migrateGlobalFieldsToCompositions({ ...s.scene, layers: [] });
     const comps = migrated.compositions ?? [];
@@ -2354,5 +2364,10 @@ export async function buildNestedCompVcg(
     cgJs: '/* placeholder template runtime */',
     cgCss: '/* placeholder template styles */',
   });
-  return { bytes, groupLabel: group.label ?? group.name, fieldId: field.id };
+  return {
+    bytes,
+    groupLabel: group.label ?? group.name,
+    fieldId: field.id,
+    fieldLabel: field.label,
+  };
 }

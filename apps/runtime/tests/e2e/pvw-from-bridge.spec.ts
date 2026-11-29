@@ -508,7 +508,7 @@ test('safe areas are optional PVW chrome, follow the fitted active raster and ne
   ).toEqual([]);
 });
 
-test('a file poster survives an absent passive PVW and yields to a decoded moving picture without programme commands', async ({
+test('a PVW media plate uses its poster until a new thumbnail decodes without opening a moving preview or sending programme commands', async ({
   page,
 }) => {
   const handle = await boot(true);
@@ -581,21 +581,30 @@ test('a file poster survives an absent passive PVW and yields to a decoded movin
       return canvas.toDataURL('image/jpeg');
     };
     const poster = make(160, 90, '#ff0000');
-    const moving = make(320, 180, '#0000ff').split(',')[1];
-    const state = window as unknown as { posterReads: number; movingRecovered: boolean };
+    const snapshot = make(320, 180, '#0000ff').split(',')[1];
+    const state = window as unknown as {
+      posterReads: number;
+      snapshotAvailable: boolean;
+      passiveLeaseIds: string[];
+    };
     state.posterReads = 0;
-    state.movingRecovered = false;
+    state.snapshotAvailable = false;
+    state.passiveLeaseIds = [];
     window.cg.sources.mediaThumbnail = async () => {
       state.posterReads += 1;
       return { ok: true, dataUrl: poster, engine: 'B' };
     };
-    window.cg.sourcePreviews.pvw = async ({ sourceIds }) => ({
+    window.cg.sourcePreviews.pvw = async ({ sourceIds }) => {
+      state.passiveLeaseIds.push(...sourceIds);
+      return { frames: [] };
+    };
+    window.cg.sourcePreviews.thumbnails = async ({ sourceIds }) => ({
       frames: sourceIds.map((sourceId) =>
-        state.movingRecovered
+        state.snapshotAvailable
           ? {
               sourceId,
               signal: 'present' as const,
-              jpegBase64: moving,
+              jpegBase64: snapshot,
               width: 320,
               height: 180,
               engine: 'B' as const,
@@ -603,7 +612,6 @@ test('a file poster survives an absent passive PVW and yields to a decoded movin
           : { sourceId, signal: 'absent' as const },
       ),
     });
-    window.cg.sourcePreviews.thumbnails = async () => ({ frames: [] });
   });
   await showMonitors(page);
   const pvw = page.getByRole('region', { name: 'PREVIEW (PVW)' });
@@ -634,10 +642,13 @@ test('a file poster survives an absent passive PVW and yields to a decoded movin
     pvw.getByRole('button', { name: 'Pan source picture in Plate 1', exact: true }),
   ).toHaveCount(0);
   await page.evaluate(() => {
-    (window as unknown as { movingRecovered: boolean }).movingRecovered = true;
+    (window as unknown as { snapshotAvailable: boolean }).snapshotAvailable = true;
   });
   await expect.poll(async () => (await raster()).width).toBe(320);
   expect((await raster()).pixels[2]).toBeGreaterThan(240);
+  expect(
+    await page.evaluate(() => (window as unknown as { passiveLeaseIds: string[] }).passiveLeaseIds),
+  ).not.toContain('md-poster-file');
   expect(
     await page.evaluate(() => (window as unknown as { posterReads: number }).posterReads),
   ).toBe(reads);
@@ -1005,7 +1016,9 @@ test('R-024 saves and reloads a layer profile and refuses to replace an on-air r
   await expect(dialog.getByRole('status')).toHaveText('Profile download started.');
   const downloaded = await download.path();
   if (downloaded === null) throw new Error('Missing profile download');
-  const profile = LayerProfileSchema.parse(JSON.parse(await readFile(downloaded, 'utf8')));
+  const downloadedProfile: unknown = JSON.parse(await readFile(downloaded, 'utf8'));
+  expect(downloadedProfile).toMatchObject({ safeGuides: { version: 1, visible: false } });
+  const profile = LayerProfileSchema.parse(downloadedProfile);
   expect(profile.items).toMatchObject([
     { layer: ROW, templateId: TEMPLATE.templateId, fields: { headline }, position },
     { layer: liveLayer, templateId: liveTemplateId, label: 'Live layer 59' },
@@ -1059,7 +1072,7 @@ test('R-024 saves and reloads a layer profile and refuses to replace an on-air r
     { suggestedName: 'CG-CH1-profile.json', activated: true },
     { suggestedName: 'CG-CH1-profile.json', activated: true },
   ]);
-  expect(JSON.parse(savedText ?? 'null')).toEqual(profile);
+  expect(JSON.parse(savedText ?? 'null')).toEqual(downloadedProfile);
 
   profile.items.push({
     layer: ROW - 1,

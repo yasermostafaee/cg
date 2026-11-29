@@ -1620,7 +1620,7 @@ impl App {
             ),
             None => self.parsed.rest.clone(),
         };
-        let args = cmdline::engine_args(&rest, m.engine_dir());
+        let args = cmdline::engine_args(&rest, m.engine_dir(), m.product.id == ProductId::Control);
         log_line(&self.log, &format!("installing: engine {args}"));
         let job = Job {
             product: m.product.id,

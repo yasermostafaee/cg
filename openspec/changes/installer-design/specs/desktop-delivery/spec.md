@@ -47,6 +47,13 @@ Nothing is downloaded.
 - **WHEN** CG Control's or CG Designer's installer and its engine are each run with `/S` over an installed
   copy **THEN** both exit `0`
 
+#### Scenario: Direct NDI preview on a fresh station
+
+- **WHEN** CG Control runs silently or passively on a station without the NDI prerequisite **THEN**
+  it finishes per user and leaves the official vendor installer in `resources\NDI 6 Runtime.exe`
+  for separate provisioning. The guided wizard launches that installer when needed and honors an
+  explicit `/NDI=defer`. An existing supported NDI installation is reused in every mode.
+
 #### Scenario: The command line is read as NSIS reads it
 
 - **WHEN** the command line holds `"/S"` (quoted), `/s`, or `/SILENT` **THEN** it is not silent
@@ -65,6 +72,9 @@ every face the one the splash and the sign-in card render with, every shape vect
 multi-resolution source. The window SHALL carry no explanatory prose beyond the lines named below.
 
 #### Scenario: Welcome
+
+- **WHEN** CG Control opens **THEN** it first offers the language choice. Fresh and upgrade
+  acceptance read Welcome in the selected language after advancing and verify the installed version.
 
 - **WHEN** any product's installer opens **THEN** its rail and Welcome show that product's own icon,
   matching the installer's file icon and the installed app's desktop shortcut. Designer's icon has

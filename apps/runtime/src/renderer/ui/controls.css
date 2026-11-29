@@ -4908,10 +4908,15 @@ input[type='checkbox']:disabled:checked {
 /* `AUDIT-CLOSE-01` B3 — the strip AS A FLEX ITEM inside a panel bar: the bar draws the rule
    and the ground, so the strip drops both and stretches, which is what keeps a selected
    underline landing on the bar's own bottom edge. */
+.cg-panel-header:has(> .cg-tab-strip--in-bar) {
+  --cg-layer-bar-padding: var(--r-space-1);
+  padding-block: var(--cg-layer-bar-padding);
+}
+
 .cg-tab-strip--in-bar {
   border-bottom: none;
   align-self: stretch;
-  margin-block: calc(-1 * var(--r-space-3));
+  margin-block: calc(-1 * var(--cg-layer-bar-padding));
   min-width: 0;
 }
 

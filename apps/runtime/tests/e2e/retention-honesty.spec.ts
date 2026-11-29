@@ -60,7 +60,12 @@ const BANK: FixedLayerBank = {
  */
 const RESTART_SETTLE_MS = 15_000;
 
-const TEMPLATE = { templateId: 'lower-third', templateType: 'lower-third', fields: [] };
+const TEMPLATE = {
+  templateId: 'lower-third',
+  templateType: 'lower-third',
+  name: 'Evening headlines',
+  fields: [],
+};
 const HTML = '<!doctype html><html><head><meta charset="utf-8"></head><body>سلام</body></html>';
 
 function freeUdpPort(): Promise<number> {
@@ -340,7 +345,7 @@ test.describe('retention carries the row state (B-107 / B-109 / B-108)', () => {
         timeout: RESTART_SETTLE_MS,
       })
       .toBe(true);
-    await expect(row(page, 70)).toContainText('lower-third', { timeout: RESTART_SETTLE_MS });
+    await expect(row(page, 70)).toContainText(TEMPLATE.name, { timeout: RESTART_SETTLE_MS });
     // …and it comes back OFF AIR. The producer was not re-seated behind the operator.
     await expect(row(page, 70)).not.toContainText('ON AIR');
     await expect
@@ -356,7 +361,7 @@ test.describe('retention carries the row state (B-107 / B-109 / B-108)', () => {
   test('a LOADED row still comes back after a bridge restart', async ({ page }) => {
     const port = await boot(page);
     await bindRow(page, 71, 'item-71');
-    await expect(row(page, 71)).toContainText('lower-third');
+    await expect(row(page, 71)).toContainText(TEMPLATE.name);
 
     await killBridge(page);
     bridge = await createBridge({
@@ -376,7 +381,7 @@ test.describe('retention carries the row state (B-107 / B-109 / B-108)', () => {
       })
       .toBe(true);
     // … and then the ROW, which re-labels from the per-slot publish that follows it.
-    await expect(row(page, 71)).toContainText('lower-third', { timeout: RESTART_SETTLE_MS });
+    await expect(row(page, 71)).toContainText(TEMPLATE.name, { timeout: RESTART_SETTLE_MS });
   });
 
   /**
@@ -393,7 +398,7 @@ test.describe('retention carries the row state (B-107 / B-109 / B-108)', () => {
   }) => {
     const port = await boot(page);
     await bindRow(page, 72, 'item-72');
-    await expect(row(page, 72)).toContainText('lower-third');
+    await expect(row(page, 72)).toContainText(TEMPLATE.name);
 
     await killBridge(page);
     // The same station, reconfigured: layer 72 now belongs to playout.
@@ -445,11 +450,11 @@ test.describe('retention carries the row state (B-107 / B-109 / B-108)', () => {
   test('B-108: a plain page reload against a live bridge raises NO notice', async ({ page }) => {
     await boot(page);
     await bindRow(page, 73, 'item-73');
-    await expect(row(page, 73)).toContainText('lower-third');
+    await expect(row(page, 73)).toContainText(TEMPLATE.name);
 
     await page.reload();
     await expect(page.getByRole('region', { name: 'Layers' })).toBeVisible();
-    await expect(row(page, 73)).toContainText('lower-third');
+    await expect(row(page, 73)).toContainText(TEMPLATE.name);
     await expect(page.locator('[data-restore-skips]')).toHaveCount(0);
   });
 });

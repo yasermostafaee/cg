@@ -1,6 +1,22 @@
 /* global fetch, WebSocket, AbortSignal, Buffer, setTimeout */
 import fs from 'node:fs';
+import { URL } from 'node:url';
 import { splashGone } from './app-window.mjs';
+
+/** A docked panel is its own WebView2 page on the same origin as the main window. */
+export function appPageTarget(pages, url) {
+  const requested = new URL(url);
+  return pages.find((t) => {
+    if (t.type !== 'page' || !URL.canParse(t.url)) return false;
+    const candidate = new URL(t.url);
+    return (
+      candidate.origin === requested.origin &&
+      (candidate.pathname === requested.pathname ||
+        (requested.pathname === '/' && candidate.pathname === '/index.html')) &&
+      candidate.search === requested.search
+    );
+  });
+}
 
 async function until(what, find, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
@@ -28,7 +44,7 @@ export class Cdp {
         const list = await (
           await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(1_000) })
         ).json();
-        return list.find((t) => t.type === 'page' && t.url.startsWith(urlPrefix));
+        return appPageTarget(list, urlPrefix);
       },
       timeoutMs,
     );

@@ -16,7 +16,7 @@ test('a two-composition starter shows its NESTED fields in the Inspector, groupe
   app,
 }) => {
   const templateId = 'tpl-e2e-nested';
-  const { bytes, groupLabel, fieldId } = await buildNestedCompVcg(templateId);
+  const { bytes, groupLabel, fieldId, fieldLabel } = await buildNestedCompVcg(templateId);
 
   await app.importVcg('nested.vcg', bytes);
   await expect(app.error).toHaveCount(0);
@@ -36,7 +36,9 @@ test('a two-composition starter shows its NESTED fields in the Inspector, groupe
 
   // And it edits through the ordinary staged-edit path (R-003): type → dirty → Apply.
   await field.fill('خبر فوری');
-  await expect(app.inspector.getByLabel(`${fieldId} has unapplied edits`)).toBeVisible();
+  await expect(
+    group.getByLabel(`${fieldLabel} has unapplied edits`, { exact: true }),
+  ).toBeVisible();
   await expect(app.inspector.getByLabel('unapplied edits', { exact: true })).toBeVisible();
 
   await app.applyEdits();

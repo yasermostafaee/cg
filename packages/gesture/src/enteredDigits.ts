@@ -118,9 +118,11 @@ export function writeDigitsIntoEditable(
  */
 export function enteredBy(event: Event | undefined, caret: number, length: number): EnteredText {
   if (
-    typeof InputEvent !== 'undefined' &&
-    event instanceof InputEvent &&
+    // The Inspector's WebView has its own InputEvent constructor.
+    event?.type === 'input' &&
+    'inputType' in event &&
     event.inputType === 'insertText' &&
+    'data' in event &&
     typeof event.data === 'string' &&
     event.data.length > 0
   ) {

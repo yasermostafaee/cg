@@ -214,16 +214,7 @@ test('E — the Playout’s levels beside PROGRAM in its own look; the badge’s
   await expect(volumeButton).toHaveAttribute('title', 'Monitor volume 1% · this console only');
 
   // Keep the whole meter beside the picture at the desktop minimum and in a narrower web console.
-  const drawn = (): Promise<number[]> =>
-    page.locator('[data-pgm-picture]').evaluate((img: HTMLImageElement) => {
-      const r = img.getBoundingClientRect();
-      const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-      return [
-        Math.round(img.naturalWidth * k),
-        Math.round(img.naturalHeight * k),
-        Math.round(r.height),
-      ];
-    });
+  const picture = page.locator('[data-pgm-picture]');
   // The picture's own size is what is judged: wait until the return has decoded a frame.
   await expect
     .poll(
@@ -234,18 +225,25 @@ test('E — the Playout’s levels beside PROGRAM in its own look; the badge’s
       },
     )
     .toBeGreaterThan(0);
-  await page.setViewportSize({ width: 1100, height: 700 });
-  await expect.poll(() => visibleBars(page)).toBe(16);
-  expect((await page.locator('[data-vu-meter]').boundingBox())?.width).toBeLessThan(100);
-  const [w1100, h1100, box1100] = await drawn();
-  expect(h1100, 'the picture fills the panel’s height beside sixteen bars').toBe(box1100);
-  await shot(page.locator('[data-pgm-stage]'), 'e-4-meter-sixteen-bars-at-1100');
-
-  await page.setViewportSize({ width: 800, height: 700 });
-  await expect.poll(() => visibleBars(page)).toBe(16);
-  const [w800, h800, box800] = await drawn();
-  expect(h800, 'compact bars leave enough room for the picture to fill the height').toBe(box800);
-  expect(w800).toBe(w1100);
-  expect(h800).toBe(h1100);
-  await shot(page.locator('[data-pgm-stage]'), 'e-5-meter-sixteen-bars-at-800');
+  const stage = page.locator('[data-pgm-stage]');
+  for (const width of [1100, 800]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect.poll(() => visibleBars(page)).toBe(16);
+    const [screen, bars, area, ratio] = await Promise.all([
+      picture.boundingBox(),
+      meter(page).boundingBox(),
+      stage.boundingBox(),
+      picture.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight),
+    ]);
+    if (!screen || !bars || !area) throw new Error('Missing programme picture or meter');
+    // At narrow widths the toolbar wraps above the stage. Measure the space left for this picture.
+    expect(bars.width).toBeLessThan(100);
+    expect(screen.height).toBeGreaterThan(60);
+    expect(screen.height).toBeCloseTo(area.height, 0);
+    expect(screen.width + 1).toBeGreaterThanOrEqual(screen.height * ratio);
+    expect(screen.x + screen.width).toBeLessThanOrEqual(bars.x + 1);
+    expect(bars.x + bars.width).toBeLessThanOrEqual(area.x + area.width + 1);
+    await expect(picture).toHaveCSS('object-fit', 'contain');
+    await shot(stage, `meter-sixteen-bars-at-${String(width)}`);
+  }
 });

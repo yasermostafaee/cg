@@ -3,15 +3,7 @@ import {
   startFakePlayout,
   type FakePlayout,
 } from '../../../../tools/caspar-bridge/tests/support/fake-playout.js';
-import {
-  APP,
-  STATION_KEY,
-  Stage,
-  asCgControl,
-  deadPort,
-  relay,
-  shot,
-} from './fixtures/cg-control.js';
+import { APP, STATION_KEY, Stage, asCgControl, deadPort, shot } from './fixtures/cg-control.js';
 
 /**
  * 🔴 `B-320` + `B-321` (`SIGNIN-ESCAPE-01`) — **THE OWNER'S STUCK CONSOLE, IN A REAL ENGINE.**
@@ -26,8 +18,8 @@ import {
  * This is that state, exactly: the built console served as CG Control's own page (`http://tauri.localhost`,
  * the shell's IPC global present), a station record naming a CG Bridge on ANOTHER host, and a real CG
  * Bridge (the CLI, `auth: playout`) whose Playout is its own loopback with nothing listening. The page
- * reaches it at a documentation address (`192.0.2.93`, RFC 5737) relayed here to the bridge on this
- * machine — never dialled — so CG Bridge's host is not loopback to the console, as `.93` was not.
+ * sees the configured documentation address (`192.0.2.93`, RFC 5737); the fixture maps that address
+ * to the test Bridge on loopback when the browser opens its connection.
  *
  *   - `B-321` — the gate's one line names the host on the card, never CG Bridge's loopback;
  *   - `B-320` — the gate offers `Set up again` (CG Control only): this console forgets its station and
@@ -37,7 +29,7 @@ import {
  * the good one's Playout is the fake on this loopback, and both bridges dial CasparCG on port 1.
  * `CG_SHOTS_DIR` set: the report's before/after pictures are written there; unset, nothing is.
  *
- * The staging — CG Control's own page, scratch-folder bridges, the relay — is `fixtures/cg-control.ts`, shared
+ * The staging — CG Control's own page, scratch-folder bridges, and address mapping — is `fixtures/cg-control.ts`, shared
  * with `connection-card.spec.ts` since `SERVERS-SIMPLIFY-01`.
  */
 
@@ -75,10 +67,13 @@ test('🔴 B-320 + B-321 — stuck on a CG Bridge whose Playout does not answer:
   const goodPort = new URL(playout.baseUrl).port;
 
   await page.setViewportSize({ width: 1400, height: 860 });
-  await asCgControl(page, { playoutAddress: `http://${STUCK_HOST}:8080` });
-  // Registered after the catch-all, so they win for their hosts.
-  await relay(page, STUCK_HOST, stuck);
-  await relay(page, GOOD_HOST, good);
+  await asCgControl(
+    page,
+    { playoutAddress: `http://${STUCK_HOST}:8080` },
+    {
+      bridgeRoutes: { [`ws://${STUCK_HOST}:5280`]: stuck, [`ws://${GOOD_HOST}:5280`]: good },
+    },
+  );
   await page.goto(`${APP}/`);
 
   // ── the owner's picture 4: the gate, the card naming the station's host, the fields locked ──

@@ -154,13 +154,13 @@ test.describe('C — delete is on the row; `Manage` is retired', () => {
     // The row's icon is NEUTRAL at rest — the muted ink, never a danger paint.
     const icon = picker.locator('[data-template-delete="Zzfree-1"]');
     await expect(icon).toBeVisible();
-    await expect(icon).toHaveCSS('color', await cssColour(page, 'var(--r-text-muted)'));
+    await expect(icon).toHaveCSS('color', await cssColour(picker, 'var(--r-text-muted)'));
     // …on the `icon` variant's own neutral ground, never the deletion family's red (§29.2).
     await expect(icon).not.toHaveCSS(
       'background-color',
-      await cssColour(page, 'var(--r-setup-danger-bg)'),
+      await cssColour(picker, 'var(--r-setup-danger-bg)'),
     );
-    await expect(icon).not.toHaveCSS('color', await cssColour(page, 'var(--r-setup-danger-ink)'));
+    await expect(icon).not.toHaveCSS('color', await cssColour(picker, 'var(--r-setup-danger-ink)'));
 
     // Selecting a row opens no confirm and deletes nothing.
     const before = await app.templateCount();

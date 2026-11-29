@@ -27,7 +27,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { webViewArgs } from './app-window.mjs';
 import { Cdp } from './cdp.mjs';
-import { checks, exitCode, launch, page, shot, sleep, uia, until } from './setup-window.mjs';
+import {
+  checks,
+  exitCode,
+  launch,
+  readWelcome,
+  shot,
+  sleep,
+  uia,
+  until,
+  visible,
+} from './setup-window.mjs';
 
 const args = Object.fromEntries(
   process.argv
@@ -104,9 +114,6 @@ function setupLanguageRequest(seed, language) {
     : null;
 }
 
-// Directional controls preserve the version and folder ordering when drawn.
-const visible = (value) => value.replace(/[\u202a-\u202e\u2066-\u2069]/g, '');
-
 function wizardWords(a, language) {
   if (language === 'fa') {
     return {
@@ -160,27 +167,7 @@ function wizardWords(a, language) {
 }
 
 function enterWelcome(a, words) {
-  if (a.key !== 'control') return page(title(a));
-  const first = page(title(a));
-  check(
-    a.name + ': starts with the language chooser and English selected',
-    first.byId.title?.name === 'Choose a language' &&
-      first.byId['step-1']?.status === 'current' &&
-      first.byId['language-en']?.selected === true,
-    first.names.join(' | '),
-  );
-  if (words.language !== 'en') {
-    const selected = uia(title(a), 'select', 'language-' + words.language, 20);
-    check(
-      a.name + ': selects ' + words.language,
-      selected.ok && selected.selected === true,
-      selected.error,
-    );
-  }
-  uia(title(a), 'invoke', 'next');
-  const welcome = until(title(a), words.publisher, 20);
-  check(a.name + ': advances to language-specific Welcome', welcome.ok, welcome.error);
-  return welcome;
+  return readWelcome(title(a), a.name, check, words.language, words.publisher);
 }
 
 function running(image) {
@@ -324,9 +311,15 @@ async function uninstall(a) {
  */
 async function silent(a) {
   const before = a.key === 'control' ? readInstallLanguage(installLanguagePath(a)) : null;
-  const engine = spawnSync(a.engine, ['/S'], { windowsHide: true }).status;
+  const engine = spawnSync(a.engine, ['/S'], { windowsHide: true, timeout: 120_000 }).status;
   const seed = a.key === 'control' ? installLanguagePath(a) : null;
   if (a.key === 'control') {
+    const folder = registeredInstallDir(a);
+    check(
+      'CG Control: silent install leaves the vendor NDI installer available for provisioning',
+      folder !== null && fs.existsSync(path.join(folder, 'resources', 'NDI 6 Runtime.exe')),
+      folder,
+    );
     check(
       'CG Control: the silent engine preserves the previous language state',
       seed !== null && readInstallLanguage(seed) === before,
@@ -335,7 +328,7 @@ async function silent(a) {
     // Model an earlier interactive install, then exercise quiet upgrade and uninstall.
     if (seed !== null && before === null) fs.writeFileSync(seed, 'ar', 'utf8');
   }
-  const setup = spawnSync(a.installer, ['/S'], { windowsHide: true }).status;
+  const setup = spawnSync(a.installer, ['/S'], { windowsHide: true, timeout: 120_000 }).status;
   if (a.key === 'control') {
     check(
       'CG Control: silent setup keeps the existing seed',
@@ -368,7 +361,7 @@ async function silent(a) {
 async function fresh(a) {
   const words = wizardWords(a, a.key === 'control' ? 'fa' : 'en');
   check(a.name + ': removed first, for a fresh install', await uninstall(a));
-  const r = launch(a.installer);
+  const r = launch(a.installer, a.key === 'control' ? '/NDI=defer' : '');
   check(a.name + ': the setup window opens', uia(title(a), 'wait', '', 90).ok);
   let pg = enterWelcome(a, words);
   check(
@@ -478,7 +471,7 @@ async function update(a) {
   fs.mkdirSync(settings, { recursive: true });
   const marker = path.join(settings, 'cg-setup-smoke.marker');
   fs.writeFileSync(marker, 'kept');
-  const r = launch(a.installer);
+  const r = launch(a.installer, a.key === 'control' ? '/NDI=defer' : '');
   check(a.name + ' (update): the setup window opens', uia(title(a), 'wait', '', 90).ok);
   let pg = enterWelcome(a, words);
   const prompt = a.key === 'control' ? words.welcome : 'Update ' + a.name + '?';

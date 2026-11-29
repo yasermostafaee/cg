@@ -47,7 +47,9 @@ test('blur and Enter send NOTHING; the field shows dirty until Update', async ({
   // Nothing reached the bridge: the applied value is unchanged.
   expect(await readApplied(app, templateId)).toEqual(applied);
   // The field shows dirty (per-field marker + the Inspector draft chip).
-  await expect(app.inspector.getByLabel('anchor has unapplied edits')).toBeVisible();
+  await expect(
+    app.inspector.getByLabel('Anchor name has unapplied edits', { exact: true }),
+  ).toBeVisible();
   await expect(app.inspector.getByText('● draft')).toBeVisible();
 
   // Update applies it; the dirty markers clear and the value is on the stack.

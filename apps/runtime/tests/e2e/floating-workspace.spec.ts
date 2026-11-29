@@ -9,7 +9,7 @@ import {
   type FloatingPanelPlacements,
 } from '../../src/shared/floating-panels.js';
 import type { RuntimeBridge } from '../../src/shared/runtime-bridge.js';
-import { armMockRuntime, expect, RuntimeApp, test } from './fixtures/runtime.js';
+import { armMockRuntime, expect, RuntimeApp, test, waitForPanelPage } from './fixtures/runtime.js';
 
 interface FloatingWindowProbe {
   placements: FloatingPanelPlacements;
@@ -61,20 +61,11 @@ async function openPanelDocuments(page: Page): Promise<Map<FloatingPanelId, Page
     });
   });
   await page.goto('/');
-  const panels = new Map<FloatingPanelId, Page>();
-  await expect
-    .poll(() => {
-      for (const popup of page.context().pages()) {
-        const address = popup.url();
-        if (!address.includes('/floating-panel.html')) continue;
-        const url = new URL(address);
-        const id = FLOATING_PANEL_IDS.find((panel) => panel === url.searchParams.get('panel'));
-        if (id !== undefined) panels.set(id, popup);
-      }
-      return panels.size;
-    })
-    .toBe(FLOATING_PANEL_IDS.length);
-  return panels;
+  return new Map(
+    await Promise.all(
+      FLOATING_PANEL_IDS.map(async (id) => [id, await waitForPanelPage(page, id)] as const),
+    ),
+  );
 }
 
 async function arrangement(page: Page, panel: FloatingPanelId) {
@@ -119,7 +110,7 @@ for (const mode of ['docked', 'floating'] as const) {
       .toMatchObject({
         placement: detached ? expect.any(Object) : null,
       });
-    await expect(state).toHaveText('READY');
+    await expect(state).toHaveAttribute('aria-label', 'status READY');
     const beforeKey = await writes();
     await expect(toggle).not.toBeChecked();
     await layers.keyboard.press('F5');
@@ -134,7 +125,7 @@ for (const mode of ['docked', 'floating'] as const) {
     await search.blur();
     await layers.keyboard.press('F5');
     await expect.poll(writes).toBe(beforeKey + 1);
-    await expect(state).toHaveText('SIM ON AIR');
+    await expect(state).toHaveAttribute('aria-label', 'status SIM ON AIR');
     expect(await documentStart()).toBe(start);
   });
 }

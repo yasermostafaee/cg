@@ -608,7 +608,9 @@ test('PLATE INPUTS lists every look with its own frames, and the flat template k
     looks.locator('[data-look-tab]').evaluateAll((tabs) =>
       tabs.map((tab) => {
         const rect = tab.getBoundingClientRect();
-        return { x: rect.x, y: rect.y, width: rect.width };
+        const group = tab.closest('[role="group"]')!.getBoundingClientRect();
+        // Clicking an offscreen preset scrolls the Inspector; measure inside the preset row.
+        return { x: rect.x - group.x, y: rect.y - group.y, width: rect.width };
       }),
     );
   const beforeSelection = await presetGeometry();

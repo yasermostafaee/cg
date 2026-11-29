@@ -127,12 +127,14 @@ function PresetSettings(): JSX.Element | null {
   const home = homeId === null ? project : project.compositions?.find((doc) => doc.id === homeId);
   return (
     <>
-      <CheckRow
-        label="Allow Auto layout in CG Control"
-        title="Enable Allow move and unlock Resize on the plates the operator can arrange."
-        checked={resolveOperatorAutoLayout(preset, home?.allowOperatorAutoLayout)}
-        onChange={(allowed) => designerStore.setLookOperatorAutoLayout(preset.id, allowed)}
-      />
+      {compositionId !== homeId && (
+        <CheckRow
+          label="Allow Auto layout in CG Control"
+          title="Enable Allow move and unlock Resize on the plates the operator can arrange."
+          checked={resolveOperatorAutoLayout(preset, home?.allowOperatorAutoLayout)}
+          onChange={(allowed) => designerStore.setLookOperatorAutoLayout(preset.id, allowed)}
+        />
+      )}
       <PresetEffectSettings key={preset.id} preset={preset} />
       <PresetFocusSettings
         key={'focus-' + preset.id}

@@ -117,9 +117,13 @@ pub fn get_options_present(cmdline: &str, option: &str) -> bool {
 /// The command line the engine is given for a silent run driven by the setup window: `/S`, every
 /// argument the user gave this installer (but `/D=`), and the folder as NSIS wants it — LAST and
 /// unquoted, spaces and all.
-pub fn engine_args(rest: &str, dir: Option<&str>) -> String {
+pub fn engine_args(rest: &str, dir: Option<&str>, guided_control: bool) -> String {
     let mut out = String::from("/S");
     let rest = rest.trim();
+    // The embedded engine runs silently even when the operator chose Install in the wizard.
+    if guided_control && option_value(rest, "/NDI=").is_none() {
+        out.push_str(" /NDI=interactive");
+    }
     if !rest.is_empty() {
         out.push(' ');
         out.push_str(rest);
@@ -304,14 +308,18 @@ mod tests {
 
     #[test]
     fn the_engine_gets_slash_s_the_users_arguments_and_the_folder_last() {
-        assert_eq!(engine_args("", None), "/S");
+        assert_eq!(engine_args("", None, false), "/S");
         assert_eq!(
-            engine_args("  /PLAYOUT=http://h:8080 ", None),
+            engine_args("  /PLAYOUT=http://h:8080 ", None, false),
             "/S /PLAYOUT=http://h:8080"
         );
         assert_eq!(
-            engine_args("", Some(r"D:\My Apps\CG Control")),
-            r"/S /D=D:\My Apps\CG Control"
+            engine_args("", Some(r"D:\My Apps\CG Control"), true),
+            r"/S /NDI=interactive /D=D:\My Apps\CG Control"
+        );
+        assert_eq!(
+            engine_args("/NDI=defer", Some(r"D:\My Apps\CG Control"), true),
+            r"/S /NDI=defer /D=D:\My Apps\CG Control"
         );
     }
 }

@@ -276,7 +276,11 @@ test('a received B picture emphasizes its existing B badge while A remains unava
   );
   await expect(reopened.locator('[data-source-preview-provider]')).toHaveCount(1);
   await picker(page).getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(inherited.locator('[data-source-preview-provider]')).toHaveCount(0);
+  const lastProvider = inherited.locator('[data-source-preview-provider]');
+  await expect(lastProvider).toHaveCount(1);
+  await expect(lastProvider).toHaveAttribute('data-source-presence-server', 'B');
+  await expect(lastProvider).toHaveAttribute('title', /Last picture from server B/);
+  await expect(inherited.locator('img, video')).toHaveCount(0);
 });
 
 test('only the decoded picture provider is outlined through an identical-image A/B handoff', async ({
@@ -1953,7 +1957,21 @@ test.describe('source audio meters', () => {
     const fieldMeter = field.locator(controls);
     await expect(fieldMeter).toHaveAttribute('data-input-meter-orientation', 'vertical');
     await expect(fieldMeter.locator('[data-input-meter-channel]')).toHaveCount(6);
-    await expectAttached(fieldMeter);
+    // The closed field places a compact meter beside the source name; only list/grid rows have a picture.
+    const expectCompactMeter = async (): Promise<void> => {
+      await expect(field.locator('[data-input-thumbnail], img, video')).toHaveCount(0);
+      const [name, bars, badge] = await Promise.all([
+        field.locator('.cg-source-label__name').boundingBox(),
+        fieldMeter.boundingBox(),
+        field.locator('[data-source-presence-server="A"]').boundingBox(),
+      ]);
+      if (!name || !bars || !badge) throw new Error('Missing name, compact meter or server badge');
+      expect(bars.x).toBeGreaterThanOrEqual(name.x + name.width - 0.5);
+      expect(bars.x - (name.x + name.width)).toBeLessThan(8);
+      expect(bars.x + bars.width).toBeLessThanOrEqual(badge.x + 0.5);
+      expect(bars.height).toBeGreaterThan(0);
+    };
+    await expectCompactMeter();
     await page.evaluate(() => {
       (window as unknown as { sourceMeterTest: SourceMeterProbe }).sourceMeterTest.wide = true;
     });
@@ -1964,7 +1982,7 @@ test.describe('source audio meters', () => {
       'clip-path',
       'inset(50% 0px 0px)',
     );
-    await expectAttached(fieldMeter);
+    await expectCompactMeter();
     const comboBounds = (await fieldMeter.boundingBox())!;
     expect(comboBounds.width).toBeLessThanOrEqual(80);
     const fieldBounds = (await field.boundingBox())!;

@@ -79,6 +79,34 @@ export function until(title, text, timeout = 120) {
   return r.ok ? page(title) : { ok: false, elements: [], byId: {}, names: [], error: r.error };
 }
 
+/** CG Control asks for its language before either the fresh or upgrade Welcome. */
+export function readWelcome(title, name, check, language = 'en', publisher = 'Publisher:') {
+  if (name !== 'CG Control') return page(title);
+  const first = until(title, 'Choose a language', 20);
+  check(
+    name + ': starts with the language chooser and English selected',
+    first.byId.title?.name === 'Choose a language' &&
+      first.byId['step-1']?.status === 'current' &&
+      first.byId['language-en']?.selected === true,
+    first.names.join(' | '),
+  );
+  if (language !== 'en') {
+    const selected = uia(title, 'select', 'language-' + language, 20);
+    check(
+      name + ': selects ' + language,
+      selected.ok && selected.selected === true,
+      selected.error,
+    );
+  }
+  uia(title, 'invoke', 'next');
+  const welcome = until(title, publisher, 20);
+  check(name + ': advances to language-specific Welcome', welcome.ok, welcome.error);
+  return welcome;
+}
+
+// The native wizard uses direction isolates around version numbers and paths.
+export const visible = (value) => value.replace(/[\u202a-\u202e\u2066-\u2069]/g, '');
+
 /**
  * Start an installer as a person double-clicks it (no argument unless given), keeping its process so
  * its exit code can be read. A raw command-line tail can be given for an argument NSIS wants unquoted.

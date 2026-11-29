@@ -11,7 +11,7 @@ import {
   type FakePlayout,
 } from '../../../../tools/caspar-bridge/tests/support/fake-playout.js';
 import { stopChild } from './fixtures/child-process.js';
-import { buildValidVcg, expect, test } from './fixtures/runtime.js';
+import { armMockRuntime, expect, RuntimeApp, test, waitForPanelPage } from './fixtures/runtime.js';
 
 /**
  * 🔴 `R-094` — **CG CONTROL DOES NOT CLOSE ON A SLIP**, in a real browser.
@@ -165,9 +165,9 @@ test.describe('R-094 — CG Control’s window close (the shell faked)', () => {
     });
 
   test('🔴 a held close asks ONCE; the fact line counts what is on air; Enter and Escape keep the window; Close closes it', async ({
-    app,
+    page,
   }) => {
-    const page = app.page;
+    await armMockRuntime(page);
     await page.addInitScript(() => {
       const w = window as unknown as { __said: string[]; __TAURI_INTERNALS__: unknown };
       w.__said = [];
@@ -178,7 +178,9 @@ test.describe('R-094 — CG Control’s window close (the shell faked)', () => {
         },
       };
     });
-    await app.goto();
+    await page.goto('/');
+    const layers = new RuntimeApp(await waitForPanelPage(page, 'layers'));
+    await expect(layers.layers).toBeVisible();
     await expect.poll(() => said(page)).toContain('close_guard');
 
     const dialog = page.getByRole('dialog', { name: 'Close CG Control?' });
@@ -188,7 +190,7 @@ test.describe('R-094 — CG Control’s window close (the shell faked)', () => {
       the header rather than assumed (an assumed 0 met the mock's seeded 2 on the first run).
     */
     const headerTally = async (): Promise<number> => {
-      const label = await page
+      const label = await layers.layers
         .getByLabel(/^\d+ items on air$/)
         .first()
         .getAttribute('aria-label');
@@ -212,8 +214,17 @@ test.describe('R-094 — CG Control’s window close (the shell faked)', () => {
     expect(await said(page)).not.toContain('close_window_now');
 
     // One more row on air: the fact line follows the stack, still agreeing with the header.
-    const layer = await app.importVcg('close.vcg', await buildValidVcg('tpl-e2e-close'));
-    await app.layerRow(layer).getByRole('button', { name: 'PLAY' }).click();
+    const loaded = await page.evaluate(() =>
+      window.cg.fixedLayers.load({
+        channel: 1,
+        layer: 95,
+        itemId: 'close-check',
+        templateId: 'ticker',
+        fields: {},
+      }),
+    );
+    expect(loaded.accepted).toBe(true);
+    await layers.layerRow(95).getByRole('button', { name: 'PLAY' }).click();
     await expect.poll(headerTally).toBe(before + 1);
     await shellAsksToClose(page);
     await expect(dialog.locator('[data-modal-body]')).toHaveText(factFor(before + 1));
