@@ -76,3 +76,4 @@
       Playout or frame raise after sibling mutes, a locked visible Playlist copy, an external gate
       revision change at unity and Clear interrupting an in-flight Solo.
 - [ ] 7.3 Confirm both Solo directions on the target station's native programme audio.
+- [x] 7.4 The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/46455986117/job/141979122638) for `59926b92` passed the mixer-row, refused-gain and off-screen Playlist restore scenarios. Native programme audio has its separate station checks above.

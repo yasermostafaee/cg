@@ -131,4 +131,6 @@ closing the launched processes and WebView2 rejected a scripted fullscreen reque
 
 - [x] Read the setup process token before opening the installed shortcut. Unelevated setup launches
       it directly. Elevated or unknown setup retains the desktop-shell route and fallback.
-- [ ] Verify the first app window after Finish on a clean Windows runner.
+- [x] The [Windows installer smoke test](https://github.com/yasermostafaee/cg/actions/runs/46464263395/job/142018632763) on `59926b92` passed the nested-preview fullscreen check. All 89 setup unit tests passed on i686 Windows.
+- [x] Fresh offline installation, the eight upgrade paths, the CG Bridge service and the setup windows on Server 2022 and 2025 passed on the [Windows run](https://github.com/yasermostafaee/cg/actions/runs/46464263395).
+- [ ] Verify the language of the first CG Control window opened by Finish. The runner verified the saved Persian and Arabic language requests. It could not read the expected window text or close the process. The same process remained through both checks. Capture the first window and its process identity in each case.

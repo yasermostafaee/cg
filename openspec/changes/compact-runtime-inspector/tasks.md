@@ -14,7 +14,7 @@
       drafts scoped to their rows.
 - [x] Verify Timing order, the separate scrollport and footer, responsive Position and effects, and
       stacked preset name and status in Windows Chromium.
-- [ ] Record the carrying Linux E2E run.
+- [x] The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/46455986117/job/141979122638) for `59926b92` passed with 592 Control cases, including the narrow Inspector, Sequence navigation and the 105-page book.
 - [x] Check the Position, Preset effect and Input effect groups against the approved color values in Windows Chromium.
 - [x] Group the input and preset effects in a dedicated Inspector section.
 - [x] Add individual disclosures and one header toggle for all sections, with English,
@@ -25,7 +25,7 @@
 - [x] B-468 follow-up uses the same leading rule and padding for Timing and the other sections.
 - [x] Windows Edge passed all seven Inspector geometry cases, including equal collapsed spacing
       and a leading divider in all three interface languages.
-- [ ] Verify the follow-up in the carrying Linux run.
+- [x] The same Linux run passed the expanded and collapsed Inspector section checks and book controls in Fields.
 - [x] Follow the approved collapsed layout in both states: draw the divider at the end of each
       section and indent its editable controls and read-only facts from the heading.
 - [x] Windows Edge verified the trailing divider and the Mode label’s indent beyond the
