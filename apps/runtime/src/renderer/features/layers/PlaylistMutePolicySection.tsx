@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { templateFocusTarget, type TemplateInfo } from '@cg/shared-ipc';
+import { useEffect, useState } from 'react';
+import { liveSourceCarrierState, templateFocusTarget, type TemplateInfo } from '@cg/shared-ipc';
 import {
   controlLiveLayoutLegacyOverlayFocus,
+  type PlaylistMutePolicy,
   type PlaylistMuteTarget,
   type StackItemState,
 } from '@cg/shared-schema';
@@ -25,13 +26,33 @@ export function PlaylistMutePolicySection({
   const language = useLanguages();
   const ui = useUiText();
   const feedback = useFeedbackText();
-  const [pending, setPending] = useState(false);
-  const [refused, setRefused] = useState(false);
+  const [saveState, setSaveState] = useState<'pending' | 'saved' | 'refused'>();
+  const [acknowledged, setAcknowledged] = useState<{
+    itemId: string;
+    before: string | undefined;
+    policy: PlaylistMutePolicy | undefined;
+  }>();
+  const published = JSON.stringify(item.playlistMutePolicy);
+  const awaitingPublication =
+    acknowledged !== undefined &&
+    acknowledged.itemId === item.itemId &&
+    published === acknowledged.before;
+  const policy = awaitingPublication ? acknowledged.policy : item.playlistMutePolicy;
+  useEffect(() => {
+    if (!awaitingPublication) setAcknowledged(undefined);
+  }, [acknowledged, awaitingPublication]);
   const layout = template.controlLiveLayout;
   const live = template.liveSources;
-  if (live === undefined || live.sources.length <= 1) return null;
+  if (
+    liveSourceCarrierState(template) !== 'declared' ||
+    live === undefined ||
+    live.sources.length <= 1
+  )
+    return null;
   const looks = live.looks ?? [];
-  const presets = lookOptionsOf(live, layout) ?? [];
+  const presets = (lookOptionsOf(live, layout) ?? []).filter(
+    ({ id }) => controlLiveLayoutLegacyOverlayFocus(layout, id) === undefined,
+  );
   const focusIds = [
     ...new Set(
       looks.flatMap(({ id }) => {
@@ -44,13 +65,13 @@ export function PlaylistMutePolicySection({
 
   if (presets.length === 0 && focusIds.length === 0) return null;
 
-  const canEdit = canOperate && link === 'live' && !pending;
+  const canEdit = canOperate && link === 'live' && saveState !== 'pending';
   const targets = [
     {
       kind: 'preset',
       title: 'Mute on these presets',
       options: presets,
-      enabled: item.playlistMutePolicy?.presetIds,
+      enabled: policy?.presetIds,
     },
     {
       kind: 'focus',
@@ -59,24 +80,30 @@ export function PlaylistMutePolicySection({
         id,
         label: plateDisplayName(id, live.sources, layout),
       })),
-      enabled: item.playlistMutePolicy?.focusFrameIds,
+      enabled: policy?.focusFrameIds,
     },
   ] as const;
 
   async function change(target: PlaylistMuteTarget, muted: boolean): Promise<void> {
-    setPending(true);
-    setRefused(false);
+    setSaveState('pending');
     try {
       const result = await window.cg.playlistGain.setLayoutMutePolicy({
         itemId: item.itemId,
         target,
         muted,
       });
-      setRefused(!result.ok);
+      if (!result.ok) {
+        setSaveState('refused');
+        return;
+      }
+      setAcknowledged({
+        itemId: result.item.itemId,
+        before: published,
+        policy: result.item.playlistMutePolicy,
+      });
+      setSaveState('saved');
     } catch {
-      setRefused(true);
-    } finally {
-      setPending(false);
+      setSaveState('refused');
     }
   }
 
@@ -105,7 +132,13 @@ export function PlaylistMutePolicySection({
           </fieldset>
         ),
       )}
-      {refused && (
+      {saveState === 'pending' && <p role="status">{ui('Saving…')}</p>}
+      {saveState === 'saved' && (
+        <p role="status" dir={language.feedback === 'en' ? 'ltr' : 'rtl'}>
+          {feedback('Automatic Playlist mute setting saved.')}
+        </p>
+      )}
+      {saveState === 'refused' && (
         <p role="alert" dir={language.feedback === 'en' ? 'ltr' : 'rtl'}>
           {feedback('The automatic Playlist mute setting could not be saved.')}
         </p>

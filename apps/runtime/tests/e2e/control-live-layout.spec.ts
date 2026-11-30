@@ -2124,11 +2124,18 @@ test('R-120 authors, focuses, returns and prepares a second layout while the fir
     await expect(muteFocus).not.toBeChecked();
     await mutePreset.click();
     await expect(mutePreset).toBeChecked();
+    await expect(plateAudio.getByText('Automatic Playlist mute setting saved.')).toBeVisible();
     await muteFocus.click();
     await expect(muteFocus).toBeChecked();
     expect(
       runtime.stackSnapshot().find(({ itemId }) => itemId === 'panel')?.playlistMutePolicy,
     ).toMatchObject({ presetIds: [solo.id], focusFrameIds: [authored.frames[0]!.id] });
+    await plateAudio.locator('[data-modal-role="cancel"]').click();
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'AUDIO', exact: true }).click();
+    await plateAudio.getByText('Automatic Playlist mute', { exact: true }).click();
+    await expect(mutePreset).toBeChecked();
+    await expect(muteFocus).toBeChecked();
     await plateAudio.locator('[data-modal-role="cancel"]').click();
     await row.getByRole('button', { name: /^ON PVW/ }).click();
     await page.getByRole('button', { name: 'Show monitors' }).click();

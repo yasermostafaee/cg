@@ -338,13 +338,6 @@ export function LivePlateAudioDialog({
         </span>
         <span className="cg-audio-hint">{localizeUi('Changes apply on release')}</span>
       </div>
-      {playlistChannel !== undefined && (
-        <PlaylistGainEditor
-          channel={playlistChannel}
-          refreshKey={JSON.stringify([item.status, item.activeLookId, item.playlistMutePolicy])}
-        />
-      )}
-      {playlistMutePolicy}
       {/*
         🔴 `PLATES-AUDIO-11` §4 — **THE EXPLANATORY PARAGRAPH IS GONE, AND ITS SAFETY FACT IS
         NOT.** The reference draws no body copy here, and standing prose above a mixer is read
@@ -365,6 +358,12 @@ export function LivePlateAudioDialog({
         <span>{localizeUi('Volume')}</span>
         <span>{localizeUi('Audio controls')}</span>
       </div>
+      {playlistChannel !== undefined && (
+        <PlaylistGainEditor
+          channel={playlistChannel}
+          refreshKey={JSON.stringify([item.status, item.activeLookId, item.playlistMutePolicy])}
+        />
+      )}
       {plates.map((plate) => {
         // `PLAYOUT-FEATURES-01` C — the playlist output's box: every control disabled, the state locked.
         const locked = audioLockedOf(plate.plateId);
@@ -503,6 +502,7 @@ export function LivePlateAudioDialog({
           </div>
         );
       })}
+      {playlistMutePolicy}
     </Modal>
   );
 }

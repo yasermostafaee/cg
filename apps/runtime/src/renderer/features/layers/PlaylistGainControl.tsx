@@ -11,13 +11,11 @@ import { ListMusic, SlidersHorizontal } from 'lucide-react';
 import { useConnections } from '../../hooks/useConnections.js';
 import { useLink } from '../../hooks/useLink.js';
 import { Button } from '../../ui/Button.js';
-import { Checkbox } from '../../ui/Checkbox.js';
 import { Icon } from '../../ui/Icon.js';
 import { Modal, ModalAction } from '../../ui/Modal.js';
 import { Notice } from '../../ui/Notice.js';
-import { NumericInput } from '../../ui/NumericInput.js';
+import { RangeInput } from '../../ui/RangeInput.js';
 import { BRIDGE_DOWN_REASON } from '../../ui/reachWording.js';
-import { Tag } from '../../ui/Tag.js';
 
 const refusal: Record<PlaylistGainFailure, string> = {
   unavailable: 'The connected Playout does not provide Playlist gain for this channel.',
@@ -42,6 +40,23 @@ const usage: Record<PlaylistGainState['usage'], string> = {
   unused: 'No live frame uses this output',
   unknown: 'Live-frame use unconfirmed',
 };
+
+const rangeKeys = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+  'PageDown',
+  'PageUp',
+]);
+
+type PlaylistEdit = { gainDb: number } | { muted: boolean };
+
+function gainLabel(value: number): string {
+  return `${String(value)} dB`;
+}
 
 export function PlaylistGainControl({
   channel,
@@ -107,39 +122,32 @@ function PlaylistGainForm({
       ...(current !== undefined && { state: current }),
     }));
   };
-  const [draft, setDraft] = useState<string>();
-  const [draftMuted, setDraftMuted] = useState<boolean>();
+  const [dragGain, setDragGain] = useState<number>();
+  const [writeRefused, setWriteRefused] = useState<PlaylistGainFailure>();
   const [refresh, setRefresh] = useState(0);
   const [reading, setReading] = useState(true);
   const [saving, setSaving] = useState(false);
   const pendingWrite = useRef<Promise<void>>();
   const fieldId = useId();
-  const muteId = useId();
   const rangeId = useId();
   const title = localizeUi('Playlist audio');
+  const outputLabel = localizeUi('Original programme output');
   const gainRange = localizeUi('{min} to +{max} dB', {
     min: String(PLAYLIST_GAIN_MIN_DB),
     max: String(PLAYLIST_GAIN_MAX_DB),
   });
+  const failureReason = writeRefused ?? (reply?.ok === false ? reply.reason : undefined);
   const failure = linkDown
     ? localizeFeedback(BRIDGE_DOWN_REASON)
-    : reply?.ok === false
-      ? localizeFeedback(refusal[reply.reason])
-      : undefined;
+    : failureReason === undefined
+      ? undefined
+      : localizeFeedback(refusal[failureReason]);
   const hasCurrent = reply?.ok === true || reply?.current !== undefined;
   const canEdit = !linkDown && !reading && !saving && hasCurrent;
-  const draftValue = draft ?? (state === undefined ? '' : String(state.gainDb));
-  const parsed = draftValue.trim() === '' ? NaN : Number(draftValue);
-  const validGain = parsed >= PLAYLIST_GAIN_MIN_DB && parsed <= PLAYLIST_GAIN_MAX_DB;
-  const canChangeMute = state?.layoutOnAir === true || state?.muted === true;
   const manualMute = state?.manualMute ?? state?.muted;
-  const gainChanged = state !== undefined && parsed !== state.gainDb;
-  const muteChanged =
-    canChangeMute &&
-    manualMute !== undefined &&
-    draftMuted !== undefined &&
-    draftMuted !== manualMute;
-  const canApply = canEdit && validGain && (gainChanged || muteChanged);
+  const muted = state?.muted === true || manualMute === true;
+  const canChangeGain = canEdit && !muted;
+  const canChangeMute = canEdit && (state?.layoutOnAir === true || muted);
 
   useEffect(() => {
     if (linkDown) return;
@@ -170,8 +178,7 @@ function PlaylistGainForm({
       (reply.state.application === 'applied' &&
         reply.state.restorePending !== true &&
         reply.state.automaticMutePending !== true) ||
-      draft !== undefined ||
-      draftMuted !== undefined ||
+      dragGain !== undefined ||
       linkDown ||
       reading ||
       saving
@@ -180,138 +187,169 @@ function PlaylistGainForm({
     }
     const timer = setTimeout(() => setRefresh((value) => value + 1), 2_000);
     return () => clearTimeout(timer);
-  }, [reply, draft, draftMuted, linkDown, reading, saving]);
+  }, [reply, dragGain, linkDown, reading, saving]);
 
-  const apply = (): void => {
-    if (!canApply || state === undefined || pendingWrite.current !== undefined) return;
+  const apply = (edit: PlaylistEdit): void => {
+    if (state === undefined || pendingWrite.current !== undefined) return;
+    if ('gainDb' in edit) {
+      if (
+        !canChangeGain ||
+        edit.gainDb === state.gainDb ||
+        !Number.isFinite(edit.gainDb) ||
+        edit.gainDb < PLAYLIST_GAIN_MIN_DB ||
+        edit.gainDb > PLAYLIST_GAIN_MAX_DB
+      ) {
+        setDragGain(undefined);
+        return;
+      }
+    } else if (!canChangeMute || manualMute === undefined || edit.muted === manualMute) {
+      return;
+    }
+    setWriteRefused(undefined);
     setSaving(true);
+    const rejected = (result: Extract<PlaylistGainReply, { ok: false }>): void => {
+      rememberReply(result);
+      setWriteRefused(result.reason);
+      if (result.current === undefined) setRefresh((value) => value + 1);
+    };
     pendingWrite.current = window.cg.playlistGain
       .set({
         channel,
         editToken: state.editToken,
-        ...(gainChanged && { gainDb: parsed }),
-        ...(muteChanged && { muted: draftMuted }),
+        ...edit,
       })
       .then(
         (result) => {
-          rememberReply(result);
-          if (result.ok) {
-            setDraft(undefined);
-            setDraftMuted(undefined);
-          }
+          if (result.ok) rememberReply(result);
+          else rejected(result);
         },
-        () => rememberReply({ ok: false, reason: 'uncertain' }),
+        () => rejected({ ok: false, reason: 'uncertain' }),
       )
       .finally(() => {
         pendingWrite.current = undefined;
+        setDragGain(undefined);
         setSaving(false);
       });
   };
 
-  const actions = (
-    <>
-      <Button
-        variant="secondary"
-        disabled={linkDown || reading || saving}
-        onClick={() => {
-          setReading(true);
-          setRefresh((value) => value + 1);
-        }}
-      >
-        {localizeUi('Refresh')}
-      </Button>
-      <ModalAction actionRole="primary" disabled={!canApply} onClick={apply}>
-        {localizeUi('Apply')}
-      </ModalAction>
-    </>
+  const shownGain = dragGain ?? state?.gainDb ?? 0;
+  const status = [
+    ...(saving
+      ? ['Saving…']
+      : state === undefined
+        ? reading && !linkDown
+          ? ['Reading Playlist gain…']
+          : []
+        : [linkDown || !hasCurrent ? 'Last read' : application[state.application]]),
+    ...(muted ? ['Muted'] : []),
+    ...(state?.restorePending === true ? ['Waiting for Playout to restore Playlist audio.'] : []),
+    ...(state?.automaticMute === true ? ['Automatic mute active'] : []),
+    ...(state?.automaticMutePending === true ? ['Automatic Playlist mute is unconfirmed'] : []),
+  ];
+
+  const refreshButton = (
+    <Button
+      variant="secondary"
+      disabled={linkDown || reading || saving}
+      onClick={() => {
+        setWriteRefused(undefined);
+        setReading(true);
+        setRefresh((value) => value + 1);
+      }}
+    >
+      {localizeUi('Refresh')}
+    </Button>
   );
-  const contents = (
-    <div className="cg-playlist-audio-body">
-      {state === undefined ? (
-        !linkDown && reading && <p role="status">{localizeUi('Reading Playlist gain…')}</p>
-      ) : (
-        <>
-          <div className="cg-playlist-audio-status" aria-live="polite">
-            <Tag>
-              <bdi dir="ltr">{`${String(state.gainDb)} dB`}</bdi>
-              {` · ${localizeUi(linkDown || !hasCurrent ? 'Last read' : application[state.application])}`}
-            </Tag>
-            <Tag>{localizeUi(usage[state.usage])}</Tag>
-            {state.automaticMute === true && <Tag>{localizeUi('Automatic mute active')}</Tag>}
-            {state.automaticMutePending === true && (
-              <Tag>{localizeUi('Automatic Playlist mute is unconfirmed')}</Tag>
-            )}
-          </div>
-          {manualMute !== undefined ? (
-            <>
-              <p>
-                <label htmlFor={muteId} className="cg-playlist-audio-mute">
-                  <Checkbox
-                    id={muteId}
-                    checked={canChangeMute ? (draftMuted ?? manualMute) : manualMute}
-                    disabled={!canChangeMute || !canEdit}
-                    onChange={(checked) =>
-                      setDraftMuted(checked === manualMute ? undefined : checked)
-                    }
-                  />
-                  {localizeUi('Mute Playlist output on air')}
-                </label>
-              </p>
-              <p>
-                {localizeUi(
-                  state.layoutOnAir === true || state.muted === true
-                    ? 'Playlist audio muted here returns when the last multi-plate layout stops or is cleared.'
-                    : 'Take a multi-plate layout on air before muting Playlist audio.',
-                )}
-              </p>
-              {state.restorePending === true && (
-                <p role="status">{localizeUi('Waiting for Playout to restore Playlist audio.')}</p>
-              )}
-            </>
-          ) : (
-            <p>{localizeUi('This Playout does not report Playlist mute support.')}</p>
+  const row = (
+    <div
+      className={`cg-audio-row cg-audio-row--playlist${onClose === undefined ? '' : ' cg-audio-row--playlist-standalone'}`}
+      role="group"
+      aria-label={title}
+    >
+      <div className="cg-audio-source">
+        <span className="cg-audio-index" aria-hidden="true">
+          <Icon icon={ListMusic} size={14} />
+        </span>
+        <div>
+          <label htmlFor={fieldId} className="cg-audio-name">
+            {onClose === undefined ? title : outputLabel}
+          </label>
+          {onClose === undefined && <small className="cg-audio-seat">{outputLabel}</small>}
+          {state !== undefined && (
+            <small className="cg-audio-seat">{localizeUi(usage[state.usage])}</small>
           )}
-          <div className="cg-playlist-audio-gain">
-            <label htmlFor={fieldId}>
-              {localizeUi('Programme gain (dB)')}
-              <NumericInput
-                id={fieldId}
-                className="cg-field cg-field--mono"
-                value={draftValue}
-                onValueChange={setDraft}
-                allow="number"
-                decimal
-                dir="ltr"
-                aria-describedby={rangeId}
-                aria-invalid={draft !== undefined && !validGain}
-                disabled={!canEdit}
-              />
-            </label>
-            <Button
-              variant="secondary"
-              disabled={!canEdit}
-              title={localizeUi('Unity gain')}
-              onClick={() => setDraft('0')}
-            >
-              <bdi dir="ltr">0 dB</bdi>
-            </Button>
-            <small id={rangeId} className="cg-playlist-audio-range">
-              {gainRange}
-            </small>
-          </div>
-        </>
+        </div>
+      </div>
+      <div className="cg-audio-slider">
+        <RangeInput
+          id={fieldId}
+          className="cg-field"
+          min={PLAYLIST_GAIN_MIN_DB}
+          max={PLAYLIST_GAIN_MAX_DB}
+          step={0.5}
+          value={shownGain}
+          dir="ltr"
+          disabled={!canChangeGain}
+          aria-label={localizeUi('Programme gain (dB)')}
+          aria-describedby={rangeId}
+          aria-valuetext={state === undefined ? undefined : gainLabel(shownGain)}
+          title={muted ? localizeUi('Restore Playlist audio to adjust its level.') : undefined}
+          onChange={(event) => setDragGain(event.currentTarget.valueAsNumber)}
+          onPointerUp={(event) => apply({ gainDb: event.currentTarget.valueAsNumber })}
+          onPointerCancel={() => setDragGain(undefined)}
+          onBlur={() => {
+            if (pendingWrite.current === undefined) setDragGain(undefined);
+          }}
+          onKeyUp={(event) => {
+            if (rangeKeys.has(event.key)) apply({ gainDb: event.currentTarget.valueAsNumber });
+          }}
+        />
+        <output className="cg-audio-readout" htmlFor={fieldId}>
+          <bdi dir="ltr">{state === undefined ? '—' : gainLabel(shownGain)}</bdi>
+        </output>
+        <small className="cg-audio-state cg-playlist-audio-status" aria-live="polite">
+          {status.map((entry) => (
+            <span key={entry}>{localizeUi(entry)}</span>
+          ))}
+          <span id={rangeId}>{gainRange}</span>
+        </small>
+      </div>
+      <div className="cg-playlist-audio-actions">
+        <Button
+          variant="secondary"
+          disabled={!canChangeGain || state?.gainDb === 0}
+          title={localizeUi('Unity gain')}
+          onClick={() => apply({ gainDb: 0 })}
+        >
+          <bdi dir="ltr">0 dB</bdi>
+        </Button>
+        <Button
+          variant={manualMute === true ? 'caution-strong' : 'caution'}
+          disabled={!canChangeMute || manualMute === undefined}
+          title={
+            manualMute === undefined
+              ? localizeUi('This Playout does not report Playlist mute support.')
+              : !canChangeMute && !muted && state?.layoutOnAir !== true
+                ? localizeUi('Take a multi-plate layout on air before muting Playlist audio.')
+                : undefined
+          }
+          aria-label={localizeUi(
+            manualMute === true ? 'Unmute Playlist output' : 'Mute Playlist output on air',
+          )}
+          onClick={() => apply({ muted: manualMute !== true })}
+        >
+          {localizeUi(manualMute === true ? 'Unmute' : 'Mute')}
+        </Button>
+      </div>
+      {failure !== undefined && onClose === undefined && (
+        <div className="cg-playlist-audio-notice">
+          <Notice noticeRole="refusal" text={failure} aria="alert" remedies={refreshButton} />
+        </div>
       )}
     </div>
   );
   if (onClose === undefined) {
-    return (
-      <section className="cg-playlist-audio-inline" aria-label={title}>
-        <h3>{title}</h3>
-        {failure !== undefined && <Notice noticeRole="refusal" text={failure} aria="alert" />}
-        {contents}
-        <div className="cg-playlist-audio-actions">{actions}</div>
-      </section>
-    );
+    return row;
   }
   return (
     <Modal
@@ -326,11 +364,11 @@ function PlaylistGainForm({
           <ModalAction actionRole="cancel" disabled={saving} onClick={onClose}>
             {localizeUi('Close')}
           </ModalAction>
-          {actions}
+          {refreshButton}
         </>
       }
     >
-      {contents}
+      {row}
     </Modal>
   );
 }
