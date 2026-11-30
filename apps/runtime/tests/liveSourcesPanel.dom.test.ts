@@ -219,6 +219,7 @@ async function render(
 async function renderGiven(
   rows: readonly LiveLayerRowView[],
   plateLabelOf?: (itemId: string, plateId: string) => string,
+  programmeMixerFor?: (itemId: string) => boolean,
 ): Promise<{ el: HTMLElement }> {
   const { el } = await render([]);
   const r = root;
@@ -237,6 +238,7 @@ async function renderGiven(
           onApplyVolumes: () => Promise.resolve({ ok: true, refused: [] }),
           onOpenAudio: () => undefined,
           ...(plateLabelOf === undefined ? {} : { plateLabelOf }),
+          ...(programmeMixerFor === undefined ? {} : { programmeMixerFor }),
           panicChannel: null,
         }),
       ),
@@ -1133,6 +1135,26 @@ describe('add-multibox-audio — audio is visible without opening anything', () 
   it('SOLO is disabled on a row that owns ONE plate — there is nothing to solo against', async () => {
     const { el } = await render([layer()]);
     expect(buttonIn(stripIn(el, 'guest-1'), 'SOLO')?.disabled).toBe(true);
+  });
+
+  it('offers linked SOLO for the only seated frame when the original Playlist also shares the mixer', async () => {
+    const rows = liveLayerRows([layer()], OWNED, null);
+    const { el } = await renderGiven(rows, undefined, (itemId) => itemId === 'item-a');
+    const mixerAction = vi.fn(async () => ({ ok: true as const }));
+    window.cg.playlistGain = { ...window.cg.playlistGain, mixerAction };
+    const solo = buttonIn(stripIn(el, 'guest-1'), 'SOLO');
+    expect(solo?.disabled).toBe(false);
+    expect(solo?.getAttribute('aria-label')).toContain('silence the original Playlist');
+    await act(async () => {
+      solo?.click();
+      await Promise.resolve();
+    });
+    expect(mixerAction).toHaveBeenCalledTimes(1);
+    expect(mixerAction).toHaveBeenCalledWith({
+      itemId: 'item-a',
+      target: { kind: 'plate', id: 'guest-1' },
+      action: 'solo',
+    });
   });
 
   it('🔴 ON writes 1 and OFF writes 0 — through the same MAP door', async () => {

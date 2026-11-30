@@ -49,9 +49,9 @@ figure(['plate-audio'], 'audio', [
   'تظهر مستويات صوت الإطارات وأدوات صوت قائمة التشغيل في نافذة واحدة.',
 ]);
 figure(['playlist-audio'], 'playlist', [
-  'Automatic mute is active here. Programme gain remains an independent setting.',
-  'در این مثال قطع خودکار صدا فعال است. سطح صدای خروجی برنامه تنظیم مستقلی دارد.',
-  'الكتم التلقائي نشط في هذا المثال. يظل كسب خرج البرنامج إعداداً مستقلاً.',
+  'The Playlist fader sets the level of the original programme output. ON sets it to 100%.',
+  'لغزنده سطح صدای خروجی اصلی لیست پخش را تنظیم می‌کند. با ON به سطح اصلی، یعنی ۱۰۰٪، برمی‌گردید.',
+  'يضبط المنزلق مستوى صوت خرج القائمة الأصلي. ويعيد ON الكسب إلى مستواه الأصلي عند ١٠٠٪.',
 ]);
 figure(['station-channel'], 'channel', [
   'Inspect the format and outputs reported for the channel.',

@@ -14,6 +14,7 @@ import {
   soloMap,
 } from './plateAudio.js';
 import type { LiveLayerRowView } from './liveLayerRows.js';
+import { PLAYLIST_FRAME_SOLO_TITLE } from './PlaylistGainControl.js';
 
 /**
  * `add-multibox-audio` — **ONE PLATE'S AUDIO, ON THE ROW ITSELF: the state, the fader,
@@ -72,6 +73,7 @@ export interface PlateAudioStripProps {
   refusal: string | undefined;
   /** Apply a map of plate volumes to this row's item. ONE call, whatever the gesture. */
   onApply: (volumes: Record<string, number>) => Promise<{ ok: boolean; refused: string[] }>;
+  onSolo?: () => Promise<{ accepted: boolean; cancelled?: boolean }>;
 }
 
 export function PlateAudioStrip({
@@ -80,6 +82,7 @@ export function PlateAudioStrip({
   siblings,
   refusal,
   onApply,
+  onSolo,
 }: PlateAudioStripProps): JSX.Element | null {
   const localizeUi = useUiText();
   /**
@@ -221,12 +224,23 @@ export function PlateAudioStrip({
         </AsyncButton>
         <AsyncButton
           variant="caution"
-          run={() => apply(soloMap(siblings, row.plate))}
+          run={onSolo ?? (() => apply(soloMap(siblings, row.plate)))}
           onError={reportCommandError}
-          disabled={why !== undefined || siblings.length < 2}
-          title={why ?? (siblings.length < 2 ? SOLO_ALONE_TITLE : SOLO_TITLE)}
+          disabled={why !== undefined || (onSolo === undefined && siblings.length < 2)}
+          title={
+            why ??
+            localizeUi(
+              onSolo !== undefined
+                ? PLAYLIST_FRAME_SOLO_TITLE
+                : siblings.length < 2
+                  ? SOLO_ALONE_TITLE
+                  : SOLO_TITLE,
+            )
+          }
           aria-label={localizeUi(
-            'Solo {name} — silences the other {count} plate(s) on this row, with no restore',
+            onSolo !== undefined
+              ? 'Solo {name} and silence the original Playlist and other frames'
+              : 'Solo {name} — silences the other {count} plate(s) on this row, with no restore',
             { name: plateName, count: String(siblings.length - 1) },
           )}
         >

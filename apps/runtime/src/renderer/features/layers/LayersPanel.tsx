@@ -482,7 +482,8 @@ export function LayersPanel({
   const [dismissedMigrations, setDismissedMigrations] = useState('');
   const migrationsKey = restoreMigrations.map((m) => `${m.itemId}:${String(m.to.layer)}`).join('|');
   const showMigrations = migrationsKey.length > 0 && migrationsKey !== dismissedMigrations;
-  const linkDown = useLink() === 'disconnected';
+  const link = useLink();
+  const linkDown = link === 'disconnected';
   // THE SECOND HOP — a live bridge says nothing about the playout machine.
   const casparReach = useCasparReach();
   /** Every AMCP-emitting bulk verb needs BOTH hops. Unknown fails closed. */
@@ -2105,6 +2106,12 @@ export function LayersPanel({
               setActiveTab('layers');
             }}
             onApplyVolumes={applyPlateVolumes}
+            programmeMixerFor={(itemId) => {
+              const item = itemById.get(itemId);
+              if (link !== 'live' || item === undefined || !isOnAirStatus(item)) return false;
+              const template = templates.get(item.templateId, boundChannelOf(item, slots));
+              return (template?.liveSources?.sources.length ?? 0) > 1;
+            }}
             sourceChannel={scopeChannel ?? defaultsChannel}
             sourceIdOf={(itemId, plateId) => liveSourceEntry(itemId, plateId)?.id}
             plateLabelOf={(itemId, plateId) => {

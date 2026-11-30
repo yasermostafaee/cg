@@ -26,7 +26,7 @@ import {
   type LiveLayerRowView,
 } from './liveLayerRows.js';
 import { PlateAudioStrip } from './PlateAudioStrip.js';
-import { PlaylistGainControl } from './PlaylistGainControl.js';
+import { PlaylistGainControl, playlistMixerRefusal } from './PlaylistGainControl.js';
 import { refusedAudioSentence } from './plateAudio.js';
 import { nothingToSilence, readPanicReport, type PanicReport } from './panicReport.js';
 
@@ -59,14 +59,13 @@ interface Props {
   /**
    * `add-multibox-audio` — apply a MAP of plate volumes to one row's item, in ONE bridge call.
    *
-   * Every audio gesture on this panel goes through it: the fader, ON, OFF, SOLO and PANIC.
-   * There is no second door and no per-plate variant here, because SOLO and PANIC are
-   * CROSS-PLATE statements and a sequence of single-plate calls cannot make one.
+   * The fader, ON and OFF on a frame use this port. Off-air SOLO uses the same frame map.
    */
   onApplyVolumes: (
     itemId: string,
     volumes: Record<string, number>,
   ) => Promise<{ ok: boolean; refused: string[] }>;
+  programmeMixerFor?: (itemId: string) => boolean;
   /**
    * 🔴 `B-309` — a plate in the operator's words, `Plate N` (`plateLabelOf`), for the sentence that
    * says which plates a refused audio change left alone. Only the caller holds the row's template.
@@ -257,6 +256,7 @@ export function LiveSourcesPanel({
   blind,
   onSelectOwner,
   onApplyVolumes,
+  programmeMixerFor,
   plateLabelOf,
   sourceIdOf,
   sourceChannel,
@@ -326,6 +326,24 @@ export function LiveSourcesPanel({
     plateLabelOf?.(row.itemId, row.plate) ?? 'Plate';
   const plateSourceName = (row: LiveLayerRowView): string =>
     sourceDisplayName(row.sourceName ?? producerForDisplay(row.producer).replace(/^"(.*)"$/, '$1'));
+
+  const soloProgrammeFrame = async (
+    itemId: string,
+    id: string,
+  ): Promise<{ accepted: boolean; cancelled?: boolean }> => {
+    try {
+      const result = await window.cg.playlistGain.mixerAction({
+        itemId,
+        target: { kind: 'plate', id },
+        action: 'solo',
+      });
+      if (result.ok) return { accepted: true };
+      reportCommandError(feedback(playlistMixerRefusal(result)));
+    } catch {
+      reportCommandError(feedback('The Playlist audio change could not be confirmed.'));
+    }
+    return { accepted: false, cancelled: true };
+  };
 
   /**
    * Apply a map for one row, and turn the bridge's PER-PLATE verdicts into one sentence.
@@ -877,6 +895,9 @@ export function LiveSourcesPanel({
                 siblings={rowPlatesOf(rows, row.itemId)}
                 refusal={audioRefusal}
                 onApply={(volumes) => applyAndReport(row.itemId, volumes)}
+                {...(programmeMixerFor?.(row.itemId) === true && {
+                  onSolo: () => soloProgrammeFrame(row.itemId, row.plate),
+                })}
               />
               {/*
                 Every row but the ordinary ON SCREEN one keeps its whole sentence VISIBLE, on a

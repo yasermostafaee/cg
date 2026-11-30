@@ -5476,6 +5476,25 @@ input[type='checkbox']:disabled:checked {
 .cg-audio-row--playlist .cg-audio-readout {
   white-space: nowrap;
 }
+.cg-playlist-fader {
+  position: relative;
+  grid-row: 2;
+  min-inline-size: 0;
+}
+.cg-playlist-fader input[type='range'] {
+  display: block;
+  inline-size: 100%;
+}
+.cg-playlist-fader-unity {
+  position: absolute;
+  inset-inline-start: 75%;
+  inset-block-end: calc(100% - 2px);
+  transform: translateX(-50%);
+  color: var(--r-text-muted);
+  font-size: var(--r-audio-state-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .cg-audio-row--playlist-standalone {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--r-space-2) var(--r-space-3);

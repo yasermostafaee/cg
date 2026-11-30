@@ -2,13 +2,17 @@ import { useFeedbackText, useUiText } from '../../i18n/locale.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { PLAYLIST_AUDIO_LOCKED_REASON, type TemplateInfo } from '@cg/shared-ipc';
-import type { StackItemState } from '@cg/shared-schema';
+import { isOnAirStatus, type StackItemState } from '@cg/shared-schema';
 import { Modal, ModalAction } from '../../ui/Modal.js';
 import { Button } from '../../ui/Button.js';
 import { OperatorNames } from '../../ui/OperatorNames.js';
 import { plateDisplayName, type OperatorRowName } from '../../ui/operatorNaming.js';
 import { lookOptionsOf } from './LookPicker.js';
-import { PlaylistGainEditor } from './PlaylistGainControl.js';
+import {
+  PLAYLIST_FRAME_SOLO_TITLE,
+  PlaylistGainEditor,
+  playlistMixerRefusal,
+} from './PlaylistGainControl.js';
 // The ONE vocabulary, shared with the LIVE PLATES strip and the row's summary — so the
 // dialog's SOLO and the panel's SOLO cannot address different sets, and the dialog's state
 // words cannot disagree with the strip's about whether a guest can be heard.
@@ -146,6 +150,8 @@ export function LivePlateAudioDialog({
   const localizeUi = useUiText();
   const presentMessage = useFeedbackText();
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [soloBusy, setSoloBusy] = useState(false);
+  const [soloRefresh, setSoloRefresh] = useState(0);
   /**
    * What the operator is dragging RIGHT NOW, before it is committed.
    *
@@ -201,6 +207,10 @@ export function LivePlateAudioDialog({
    */
   const seatedById = new Map(seatedPlates.map((p) => [p.plateId, p]));
   const declared = template.liveSources?.sources;
+  const mixerItemId =
+    playlistChannel !== undefined && (declared?.length ?? 0) > 1 && isOnAirStatus(item)
+      ? item.itemId
+      : undefined;
   const ids = [...new Set([...(declared?.map((p) => p.sourceId) ?? []), ...seatedById.keys()])];
   const plates: DialogPlate[] = ids.map((plateId, i) => ({
     plateId,
@@ -209,6 +219,33 @@ export function LivePlateAudioDialog({
     seated: seatedById.get(plateId),
   }));
   const plateIds = plates.map((p) => p.plateId);
+  const usePlaylistMixer = mixerItemId !== undefined && window.cg.link.status() === 'live';
+
+  function solo(plateId: string): void {
+    if (!usePlaylistMixer) {
+      commit(soloMap(plateIds, plateId));
+      return;
+    }
+    if (soloBusy) return;
+    setRefusal(null);
+    setSoloBusy(true);
+    void window.cg.playlistGain
+      .mixerAction({
+        itemId: mixerItemId,
+        target: { kind: 'plate', id: plateId },
+        action: 'solo',
+      })
+      .then(
+        (result) => {
+          if (!result.ok) setRefusal(presentMessage(playlistMixerRefusal(result)));
+        },
+        () => setRefusal(presentMessage('The Playlist audio change could not be confirmed.')),
+      )
+      .finally(() => {
+        setSoloRefresh((value) => value + 1);
+        setSoloBusy(false);
+      });
+  }
 
   /**
    * Apply a map and reconcile the optimistic state.
@@ -316,7 +353,11 @@ export function LivePlateAudioDialog({
           <span className="cg-audio-foot-info" data-audio-foot-info="">
             {localizeUi('ON = 100% · OFF = 0%')}
             <br />
-            {localizeUi('SOLO silences all other frames of this row, including hidden frames.')}
+            {localizeUi(
+              usePlaylistMixer
+                ? 'Frame SOLO silences the original Playlist and other frames, including hidden frames.'
+                : 'SOLO silences all other frames of this row, including hidden frames.',
+            )}
           </span>
           <ModalAction actionRole="cancel" className="cg-audio-close" onClick={onClose}>
             <span>{localizeUi('Close')}</span>
@@ -361,7 +402,13 @@ export function LivePlateAudioDialog({
       {playlistChannel !== undefined && (
         <PlaylistGainEditor
           channel={playlistChannel}
-          refreshKey={JSON.stringify([item.status, item.activeLookId, item.playlistMutePolicy])}
+          mixerItemId={mixerItemId}
+          refreshKey={JSON.stringify([
+            item.status,
+            item.activeLookId,
+            item.playlistMutePolicy,
+            soloRefresh,
+          ])}
         />
       )}
       {plates.map((plate) => {
@@ -476,10 +523,8 @@ export function LivePlateAudioDialog({
               </Button>
               <Button
                 variant="caution"
-                disabled={locked || plateIds.length < 2}
-                onClick={() => {
-                  commit(soloMap(plateIds, plate.plateId));
-                }}
+                disabled={locked || plateIds.length < 2 || soloBusy}
+                onClick={() => solo(plate.plateId)}
                 /*
                   🔴 `PLATES-AUDIO-11` §4(b) — THE SHARED SENTENCE, not this dialog's own shorter
                   spelling of it. That copy said "There is no un-solo." and stopped; the strip's
@@ -489,10 +534,18 @@ export function LivePlateAudioDialog({
                 title={
                   locked
                     ? lockedReason
-                    : localizeUi(plateIds.length < 2 ? SOLO_ALONE_TITLE : SOLO_TITLE)
+                    : localizeUi(
+                        plateIds.length < 2
+                          ? SOLO_ALONE_TITLE
+                          : usePlaylistMixer
+                            ? PLAYLIST_FRAME_SOLO_TITLE
+                            : SOLO_TITLE,
+                      )
                 }
                 aria-label={localizeUi(
-                  'Solo {name} — silences the other {count} plate(s) on this row, with no restore',
+                  usePlaylistMixer
+                    ? 'Solo {name} and silence the original Playlist and other frames'
+                    : 'Solo {name} — silences the other {count} plate(s) on this row, with no restore',
                   { name: plate.name, count: String(plateIds.length - 1) },
                 )}
               >
