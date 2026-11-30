@@ -297,6 +297,7 @@ provide one header button to collapse all or expand all. Keep the row name, temp
 status visible. A collapsed Position shows the effective anchor and offsets
 and still marks unapplied changes. Align the labels and values of simple Fields in compact rows.
 Keep space for text areas, item editors and grouped fields. The footer stays at the bottom.
+Each section ends with one divider. Expanded fields are indented from their heading on the logical start side.
 Timing precedes Position. The independent Effects section puts Preset effect and Input effect
 together. Use the approved blue-gray fill and outline for the Position and effect controls.
 Preset buttons leave room for their title and a second Programme or Preview

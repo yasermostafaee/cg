@@ -160,7 +160,7 @@ it('🔴 §6.5 — the LIVE look is distinguishable from the others, in the mark
 
   const tabGroup = el.querySelector<HTMLElement>('[aria-label="Look to edit"]');
   expect(tabGroup?.style.display).toBe('grid');
-  expect(tabGroup?.style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(5.25rem, 1fr))');
+  expect(tabGroup?.style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(4.875rem, 1fr))');
 
   /*
     EVERY look is reachable — one TAB each. That replaces "both are listed": the section shows

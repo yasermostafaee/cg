@@ -72,7 +72,7 @@ export function InspectorSection({
           <div hidden={!open}>{actions}</div>
         </div>
       )}
-      <div id={bodyId} hidden={!open}>
+      <div id={bodyId} className="cg-inspector-section__body" hidden={!open}>
         {children}
       </div>
     </section>

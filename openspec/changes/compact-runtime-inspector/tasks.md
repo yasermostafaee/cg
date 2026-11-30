@@ -26,6 +26,11 @@
 - [x] Windows Edge passed all seven Inspector geometry cases, including equal collapsed spacing
       and a leading divider in all three interface languages.
 - [ ] Verify the follow-up in the carrying Linux run.
+- [x] Follow the approved collapsed layout in both states: draw the divider at the end of each
+      section and indent its editable controls and read-only facts from the heading.
+- [x] Windows Edge verified the trailing divider and the Mode label’s indent beyond the
+      Timing title in English, Persian and Arabic. All 17 focused browser cases passed, including
+      the narrow PGM/PVW companions, the four-preset row and Sequence fields at 200% text.
 - [x] Windows Edge passed all seven Inspector geometry cases, including Timing and Position
       borders with the English, Persian and Arabic disclosures.
 

@@ -893,28 +893,28 @@ export function Inspector({
               )}
             </div>
           </div>
+          {/*
+            🔴 `FIELD-FIXES-01` B — A REFUSED TAKE, IN THE ROW'S OWN LINE: the same composition the
+            row shows (`takeRefusalLine`), right under the state it explains, named with this
+            heading's name. It stands until the bridge withdraws it (the row taken, or cleared).
+          */}
+          {item.takeRefusal !== undefined && (
+            <p style={styles.refusal} data-inspector-take-refusal="" dir={feedbackDirection}>
+              <TakeRefusalText
+                line={takeRefusalLine(heading, item.takeRefusal, {
+                  // `PLAYOUT-SOURCES-01` §1.C — `Plate N`, and the entry as it stands now.
+                  plateLabel: plateLabelOf(resolvedInfo, item.takeRefusal.plateId, feedback),
+                  entry: currentSourceCatalog().sources.find(
+                    (s) => s.id === item.takeRefusal?.sourceId,
+                  ),
+                  channel: rowSlot?.channel,
+                  engineName,
+                })}
+              />
+            </p>
+          )}
+          <BackupStatus item={item} template={resolvedInfo} />
         </div>
-        {/*
-          🔴 `FIELD-FIXES-01` B — A REFUSED TAKE, IN THE ROW'S OWN LINE: the same composition the
-          row shows (`takeRefusalLine`), right under the state it explains, named with this
-          heading's name. It stands until the bridge withdraws it (the row taken, or cleared).
-        */}
-        {item.takeRefusal !== undefined && (
-          <p style={styles.refusal} data-inspector-take-refusal="" dir={feedbackDirection}>
-            <TakeRefusalText
-              line={takeRefusalLine(heading, item.takeRefusal, {
-                // `PLAYOUT-SOURCES-01` §1.C — `Plate N`, and the entry as it stands now.
-                plateLabel: plateLabelOf(resolvedInfo, item.takeRefusal.plateId, feedback),
-                entry: currentSourceCatalog().sources.find(
-                  (s) => s.id === item.takeRefusal?.sourceId,
-                ),
-                channel: rowSlot?.channel,
-                engineName,
-              })}
-            />
-          </p>
-        )}
-        <BackupStatus item={item} template={resolvedInfo} />
         {/* `TIMING-WIRE-22` §4 — the template's timing: `mode`/`hold` as FACTS, and the
             operator's passes/gap as controls. Renders nothing for a template imported before
             `TemplateInfo.playout` existed, rather than guessing what it does. */}

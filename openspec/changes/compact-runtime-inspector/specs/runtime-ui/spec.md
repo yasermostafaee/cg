@@ -62,6 +62,13 @@ SHALL group the available Preset effect and Input effect controls together.
 - **AND** the summary and fields reflect the newly selected layer
 - **AND** the same behavior applies across the docked, narrow, maximized and floating Inspector
 
+#### Scenario: Read the fields inside an expanded section
+
+- **WHEN** a section is expanded, including Timing with its Mode field
+- **THEN** no horizontal divider separates the heading from its fields
+- **AND** the fields start a little farther in than the heading text, from the left in English and from the right in Persian and Arabic
+- **AND** the layer summary and each section each have a single divider at their end, including when collapsed
+
 #### Scenario: Collapse Timing while editing a row
 
 - **WHEN** the operator collapses Timing

@@ -114,7 +114,7 @@ export function TimingSection({
           {localizeUi('Timing')}
         </button>
       </h2>
-      <div id={controlsId} hidden={!open}>
+      <div id={controlsId} className="cg-inspector-section__body" hidden={!open}>
         {playout === undefined ? (
           <p style={styles.hint} data-testid="timing-needs-reimport">
             {localizeUi('Timing controls appear after this template is re-imported.')}

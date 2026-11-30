@@ -37,6 +37,30 @@ async function box(loc: Locator): Promise<{ x: number; y: number; width: number;
   return b!;
 }
 
+async function expectTimingHierarchy(panel: Locator, title: string, mode: string): Promise<void> {
+  const section = panel.locator('.cg-inspector-section:has([data-testid="timing-mode-fact"])');
+  const heading = section.getByRole('heading', { name: title, exact: true });
+  await expect(heading).toHaveCSS('border-block-end-width', '0px');
+  await expect(section).toHaveCSS('border-block-end-width', '1px');
+  const label = section.getByText(mode, { exact: true });
+  await expect(label).toBeVisible();
+  const titleStart = await heading.getByRole('button').evaluate((button) => {
+    // Measure the heading text itself, excluding the disclosure arrow and padding.
+    const range = button.ownerDocument.createRange();
+    range.selectNodeContents(button.lastChild!);
+    const rect = range.getBoundingClientRect();
+    return getComputedStyle(button).direction === 'rtl' ? -rect.right : rect.left;
+  });
+  const labelStart = await label.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return getComputedStyle(element).direction === 'rtl' ? -rect.right : rect.left;
+  });
+  expect(labelStart - titleStart).toBeGreaterThan(0);
+  const extent = await box(section);
+  const field = await box(label);
+  expect(field.y + field.height).toBeLessThan(extent.y + extent.height);
+}
+
 /** The Update button's bottom edge sits on the panel's bottom edge — within a border. */
 async function expectFootPinned(inspector: Locator, label: string): Promise<void> {
   const panel = await box(inspector);
@@ -219,13 +243,19 @@ test('R-008 — the Inspector header toggles every section without losing a laye
     const sections = panel.locator('.cg-inspector-body > .cg-inspector-section');
     const metrics = await sections.evaluateAll((rows) =>
       rows.map((row) => ({
-        divider: getComputedStyle(row).borderBlockStartWidth,
+        start: getComputedStyle(row).borderBlockStartWidth,
+        end: getComputedStyle(row).borderBlockEndWidth,
         height: row.getBoundingClientRect().height,
       })),
     );
     expect(metrics.length).toBeGreaterThanOrEqual(3);
-    for (const { divider, height } of metrics) {
-      expect(divider).toBe('1px');
+    await expect(panel.locator('.cg-inspector-identity')).toHaveCSS(
+      'border-block-end-width',
+      '1px',
+    );
+    for (const { start, end, height } of metrics) {
+      expect(start).toBe('0px');
+      expect(end).toBe('1px');
       expect(height).toBeCloseTo(metrics[0]!.height, 1);
     }
   };
@@ -243,7 +273,7 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await expect(expand).toBeFocused();
   await expectOpen(false);
   await expect(timingHeading).toHaveCSS('border-block-end-width', '0px');
-  await expect(positionSection).toHaveCSS('border-block-end-width', '0px');
+  await expect(positionSection).toHaveCSS('border-block-end-width', '1px');
   await expectCollapsedSpacing(inspector);
   await expect(offset).toBeHidden();
   await expect(firstItem).toBeHidden();
@@ -256,7 +286,8 @@ test('R-008 — the Inspector header toggles every section without losing a laye
 
   await timing.press('Enter');
   await expect(timing).toHaveAttribute('aria-expanded', 'true');
-  await expect(positionSection).toHaveCSS('border-block-start-width', '1px');
+  await expect(positionSection).toHaveCSS('border-block-start-width', '0px');
+  await expectTimingHierarchy(inspector, 'Timing', 'Mode');
   await expect(firstItem).toBeHidden();
   await collapse.press('Enter');
   await expect(expand).toBeFocused();
@@ -291,6 +322,10 @@ test('R-008 — the Inspector header toggles every section without losing a laye
     persian.getByRole('button', { name: 'باز کردن همهٔ بخش‌ها', exact: true }),
   ).toBeFocused();
   await expectCollapsedSpacing(persian);
+  const persianTiming = persian.getByRole('button', { name: 'زمان‌بندی', exact: true });
+  await persianTiming.press('Enter');
+  await expectTimingHierarchy(persian, 'زمان‌بندی', 'حالت');
+  await persianTiming.press('Enter');
 
   await page.getByRole('button', { name: 'باز کردن تنظیمات ایستگاه', exact: true }).click();
   await settings.getByRole('tab', { name: 'عمومی', exact: true }).click();
@@ -300,10 +335,7 @@ test('R-008 — the Inspector header toggles every section without losing a laye
   await expectCollapsedSpacing(arabic);
   await arabic.getByRole('button', { name: 'توسيع جميع الأقسام', exact: true }).press('Enter');
   await expect(arabic.getByRole('button', { name: 'طيّ جميع الأقسام', exact: true })).toBeFocused();
-  await expect(arabic.locator('.cg-inspector-position')).toHaveCSS(
-    'border-block-start-width',
-    '1px',
-  );
+  await expectTimingHierarchy(arabic, 'التوقيت', 'الوضع');
 });
 
 test('Inspector scroll ends before its pinned footer in the split, narrow and fullscreen layouts', async ({

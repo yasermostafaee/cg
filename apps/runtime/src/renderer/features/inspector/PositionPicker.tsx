@@ -155,7 +155,7 @@ export function PositionPicker({
           })}
         </span>
       </h2>
-      <div id={controlsId} className="cg-inspector-position__controls" hidden={!open}>
+      <div id={controlsId} className="cg-inspector-section__body" hidden={!open}>
         <div className="cg-inspector-position__placement">
           <div className="cg-anchor-grid" role="group" aria-label={localizeUi('Position anchor')}>
             {ANCHOR_GRID.flat().map((a) => (

@@ -108,8 +108,8 @@ const styles = {
    */
   lookTabs: {
     display: 'grid',
-    // Four presets fit the default 396px Inspector, including its padding and scrollbar.
-    gridTemplateColumns: 'repeat(auto-fit, minmax(5.25rem, 1fr))',
+    // Allow four equal buttons at the default panel width, inside the section indent.
+    gridTemplateColumns: 'repeat(auto-fit, minmax(4.875rem, 1fr))',
     gap: 'var(--r-space-1)',
     marginBottom: 'var(--r-space-2)',
   },
