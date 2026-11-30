@@ -113,6 +113,7 @@ describe('binary files are judged by EXTENSION, never by content', () => {
       'e.zip',
       'g.mp4',
       'weather.xlsx',
+      'examples/weather.cgproj',
     ]) {
       expect(isTextPath(p), `${p} must be treated as binary`).toBe(false);
     }

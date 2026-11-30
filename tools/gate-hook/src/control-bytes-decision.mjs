@@ -45,6 +45,7 @@ export const BINARY_EXTENSIONS = new Set([
   'png',
   'woff2',
   'vcg',
+  'cgproj', // Designer project archive (ZIP with manifest and assets).
   'avi',
   'webm',
   'zip',

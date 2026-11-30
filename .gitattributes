@@ -17,6 +17,7 @@
 *.mov binary
 *.zip binary
 *.vcg binary
+*.cgproj binary
 *.exe binary
 *.dll binary
 *.so binary
