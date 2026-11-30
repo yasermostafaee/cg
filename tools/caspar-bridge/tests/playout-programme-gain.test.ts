@@ -116,19 +116,22 @@ describe('R-110 programme gain Playout client', () => {
     expect(calls.map((call) => call.method)).toEqual(['PUT', 'GET', 'GET']);
   });
 
-  it('writes hard mute independently and confirms the requested Boolean and any requested gain', async () => {
+  it('sends the configured gain on mute and confirms both the level and the gate', async () => {
     const pending = { ...state(5, -6, 'pending'), muted: true };
     const unmuted = { ...state(6, -3, 'applied'), muted: false };
     const { client, calls } = await fixture(
       { status: 202, body: pending },
       { status: 200, body: unmuted },
     );
-    const muteOnly = { muted: true, expectedRevision: 4 };
+    const muteAtCurrentGain = { gainDb: -6, muted: true, expectedRevision: 4 };
     const unmuteAndSetGain = { gainDb: -3, muted: false, expectedRevision: 5 };
 
-    expect(await client.set(muteOnly)).toEqual({ ok: true, status: 202, state: pending });
+    expect(await client.set(muteAtCurrentGain)).toEqual({ ok: true, status: 202, state: pending });
     expect(await client.set(unmuteAndSetGain)).toEqual({ ok: true, status: 200, state: unmuted });
-    expect(calls.map(({ body }) => JSON.parse(body))).toEqual([muteOnly, unmuteAndSetGain]);
+    expect(calls.map(({ body }) => JSON.parse(body))).toEqual([
+      muteAtCurrentGain,
+      unmuteAndSetGain,
+    ]);
   });
 
   it('accepts a validated HTTP 200 pending mute even with a nullable Core generation', async () => {
@@ -137,11 +140,31 @@ describe('R-110 programme gain Playout client', () => {
       status: 200,
       body: { ...pending, application: { ...pending.application, coreGeneration: null } },
     });
-    expect(await client.set({ muted: true, expectedRevision: 4 })).toMatchObject({
+    expect(await client.set({ gainDb: 0, muted: true, expectedRevision: 4 })).toMatchObject({
       ok: true,
       status: 200,
       state: { revision: 5, gainDb: 0, muted: true, application: { state: 'pending' } },
     });
+  });
+
+  it('accepts a retained ramp on mute but rejects a different ramp when explicitly requested', async () => {
+    const saved = { ...state(4, -6, 'applied'), muted: false, rampMs: 750 };
+    const muted = { ...state(5, -6, 'applied'), muted: true, rampMs: 750 };
+    const { client, calls } = await fixture(
+      { status: 200, body: saved },
+      { status: 200, body: muted },
+      { status: 200, body: muted },
+      { status: 200, body: muted },
+    );
+    const request = { gainDb: saved.gainDb, muted: true, expectedRevision: saved.revision };
+    expect(await client.get()).toMatchObject({ ok: true, state: saved });
+    expect(await client.set(request)).toMatchObject({ ok: true, state: muted });
+    const uncertain = { ok: false, status: 200, reason: 'uncertain', reconcile: true };
+    expect(await client.set({ ...request, rampMs: 0 })).toEqual(uncertain);
+    expect(await client.set({ gainDb: saved.gainDb, expectedRevision: saved.revision })).toEqual(
+      uncertain,
+    );
+    expect(calls.map(({ method }) => method)).toEqual(['GET', 'PUT', 'PUT', 'PUT']);
   });
 
   it('does not confirm mute when a newer revision omits or contradicts the requested state', async () => {
@@ -149,12 +172,14 @@ describe('R-110 programme gain Playout client', () => {
     const { client, calls } = await fixture(
       { status: 200, body: older },
       { status: 200, body: { ...older, muted: false } },
+      { status: 200, body: { ...older, muted: true, gainDb: -60 } },
     );
-    const request = { muted: true, expectedRevision: 4 };
+    const request = { gainDb: 0, muted: true, expectedRevision: 4 };
     const refusal = { ok: false, status: 200, reason: 'uncertain', reconcile: true };
     expect(await client.set(request)).toEqual(refusal);
     expect(await client.set(request)).toEqual(refusal);
-    expect(calls.map(({ method }) => method)).toEqual(['PUT', 'PUT']);
+    expect(await client.set(request)).toEqual(refusal);
+    expect(calls.map(({ method }) => method)).toEqual(['PUT', 'PUT', 'PUT']);
   });
 
   it('preserves conflict and peer ownership as distinct reread results without retrying', async () => {
@@ -233,8 +258,12 @@ describe('R-110 programme gain Playout client', () => {
       { status: 404, body: null },
     );
 
+    // @ts-expect-error The native request must still be rejected if an untyped caller omits its gain.
+    expect(await client.set({ muted: true, expectedRevision: 4 })).toMatchObject({
+      ok: false,
+      reason: 'invalid-request',
+    });
     for (const invalid of [
-      { expectedRevision: 4 },
       { ...edit, gainDb: 13 },
       { ...edit, gainDb: -60.1 },
       { ...edit, gainDb: NaN },

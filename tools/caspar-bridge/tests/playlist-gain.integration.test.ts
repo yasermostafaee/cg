@@ -20,7 +20,7 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   const actor = { authorization: '' };
   const programme = { revision: 4, gainDb: 0, muted: false };
   let pendingWrite = false;
-  let denyNextWrite = false;
+  let refuseNextWrite: 400 | 403 | undefined;
   let gateNextRead: (() => Promise<void>) | undefined;
   const playout = track(
     await startFakePlayout({
@@ -44,9 +44,9 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
         });
         const pending = req.method === 'PUT' && pendingWrite;
         if (req.method === 'PUT') {
-          if (denyNextWrite) {
-            denyNextWrite = false;
-            res.writeHead(403).end();
+          if (refuseNextWrite !== undefined) {
+            res.writeHead(refuseNextWrite).end();
+            refuseNextWrite = undefined;
             return;
           }
           pendingWrite = false;
@@ -55,11 +55,15 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
             muted?: boolean;
             expectedRevision: number;
           };
+          if (gainDb === undefined) {
+            res.writeHead(400).end(JSON.stringify({ error: 'invalid-request' }));
+            return;
+          }
           if (expectedRevision !== programme.revision) {
             res.writeHead(409).end(JSON.stringify({ error: 'programmeGain.revisionConflict' }));
             return;
           }
-          if (gainDb !== undefined) programme.gainDb = gainDb;
+          programme.gainDb = gainDb;
           if (muted !== undefined) programme.muted = muted;
           programme.revision += 1;
         }
@@ -320,14 +324,14 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
         .slice(-2 - gainEdits)
         .map(({ body }) => JSON.parse(body)),
     ).toEqual([
-      { ...(bundled && { gainDb: 0 }), muted: true, expectedRevision: beforeMute },
+      { gainDb: level, muted: true, expectedRevision: beforeMute },
       ...(bundled
         ? [
             { gainDb: -3, expectedRevision: beforeMute + 1 },
             { gainDb: 0, expectedRevision: beforeMute + 2 },
           ]
         : []),
-      { muted: false, expectedRevision: beforeMute + 1 + gainEdits },
+      { gainDb: level, muted: false, expectedRevision: beforeMute + 1 + gainEdits },
     ]);
   }
   const policyChannel = PlaylistGainSetLayoutMutePolicyChannel.name;
@@ -441,6 +445,16 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
 
   programme.gainDb = -10;
   programme.revision += 1;
+  const beforeRefusal = { ...programme };
+  const beforeOff = calls.length;
+  refuseNextWrite = 400;
+  expect((await playlistAction('off')).payload).toMatchObject({
+    ok: false,
+    reason: 'invalid-request',
+  });
+  expect(calls.slice(beforeOff).filter(({ method }) => method === 'PUT')).toHaveLength(1);
+  expect(programme).toEqual(beforeRefusal);
+  expect([volume(studio), volume(guest)]).toEqual([0.5, 0.75]);
   expect((await playlistAction('off')).payload).toMatchObject({
     ok: true,
     state: { gainDb: -10, muted: true },
@@ -504,7 +518,7 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   expect(soloRaiseChecks).toEqual([true, true]);
   refuseStudioRaise = false;
 
-  denyNextWrite = true;
+  refuseNextWrite = 403;
   expect((await playlistAction('solo')).payload).toMatchObject({
     ok: false,
     reason: 'forbidden',

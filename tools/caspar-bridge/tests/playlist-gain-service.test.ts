@@ -136,8 +136,8 @@ describe('R-110 programme gain service', () => {
       }),
     ).toMatchObject({ ok: true, state: { gainDb: -6, muted: false, usage: 'used' } });
     expect(write.mock.calls).toEqual([
-      [{ muted: true, expectedRevision: 4 }],
-      [{ muted: false, expectedRevision: 5 }],
+      [{ gainDb: -6, muted: true, expectedRevision: 4 }],
+      [{ gainDb: -6, muted: false, expectedRevision: 5 }],
     ]);
   });
 
@@ -182,8 +182,8 @@ describe('R-110 programme gain service', () => {
     await expect(muting).resolves.toMatchObject({ ok: true, state: { muted: true } });
     await stopping;
     expect(write.mock.calls).toEqual([
-      [{ muted: true, expectedRevision: 4 }],
-      [{ muted: false, expectedRevision: 5 }],
+      [{ gainDb: -6, muted: true, expectedRevision: 4 }],
+      [{ gainDb: -6, muted: false, expectedRevision: 5 }],
     ]);
   });
 
@@ -226,9 +226,9 @@ describe('R-110 programme gain service', () => {
     state = 'off-air';
     await service.layoutEnded(3, new AuthSession());
     expect(write.mock.calls).toEqual([
-      [{ muted: true, expectedRevision: 4 }],
+      [{ gainDb: -6, muted: true, expectedRevision: 4 }],
       [{ gainDb: -12, expectedRevision: 5 }],
-      [{ muted: false, expectedRevision: 6 }],
+      [{ gainDb: -12, muted: false, expectedRevision: 6 }],
     ]);
   });
 
@@ -275,7 +275,7 @@ describe('R-110 programme gain service', () => {
       .poll(() => write.mock.calls)
       .toEqual([
         [{ gainDb: 0, muted: true, expectedRevision: 4 }],
-        [{ muted: false, expectedRevision: 5 }],
+        [{ gainDb: 0, muted: false, expectedRevision: 5 }],
       ]);
   });
 
@@ -324,12 +324,14 @@ describe('R-110 programme gain service', () => {
     air = 'on-air';
     automatic = true;
     service.retryLayoutRestores();
-    await expect.poll(() => write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+    await expect
+      .poll(() => write.mock.calls)
+      .toEqual([[{ gainDb: -13.5, muted: true, expectedRevision: 4 }]]);
     automatic = false;
     await service.layoutChanged(3, owner);
     expect(write.mock.calls).toEqual([
-      [{ muted: true, expectedRevision: 4 }],
-      [{ muted: false, expectedRevision: 5 }],
+      [{ gainDb: -13.5, muted: true, expectedRevision: 4 }],
+      [{ gainDb: -13.5, muted: false, expectedRevision: 5 }],
     ]);
     expect(read).toHaveBeenCalledTimes(2);
   });
@@ -373,7 +375,7 @@ describe('R-110 programme gain service', () => {
     await expect.poll(() => read.mock.calls.length).toBe(3);
     expect(write.mock.calls).toEqual([
       [{ gainDb: 0, muted: true, expectedRevision: 4 }],
-      [{ muted: false, expectedRevision: 5 }],
+      [{ gainDb: 0, muted: false, expectedRevision: 5 }],
     ]);
   });
 
@@ -409,7 +411,10 @@ describe('R-110 programme gain service', () => {
     expect(write).toHaveBeenCalledTimes(1);
     await expect
       .poll(() => write.mock.calls)
-      .toEqual([[{ muted: true, expectedRevision: 4 }], [{ muted: false, expectedRevision: 5 }]]);
+      .toEqual([
+        [{ gainDb: 0, muted: true, expectedRevision: 4 }],
+        [{ gainDb: 0, muted: false, expectedRevision: 5 }],
+      ]);
   });
 
   it('defers manual unmute while the programme policy is unsettled even without a receipt', async () => {
@@ -461,7 +466,7 @@ describe('R-110 programme gain service', () => {
     });
     onAir = false;
     await service.layoutEnded(3, owner);
-    expect(write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+    expect(write.mock.calls).toEqual([[{ gainDb: 0, muted: true, expectedRevision: 4 }]]);
   });
 
   it('rehydrates a mute receipt without a bearer and restores only after a fresh authorized sign-in', async () => {
@@ -510,7 +515,10 @@ describe('R-110 programme gain service', () => {
     restarted.resume(next);
     await expect
       .poll(() => write.mock.calls)
-      .toEqual([[{ muted: true, expectedRevision: 4 }], [{ muted: false, expectedRevision: 5 }]]);
+      .toEqual([
+        [{ gainDb: 0, muted: true, expectedRevision: 4 }],
+        [{ gainDb: 0, muted: false, expectedRevision: 5 }],
+      ]);
     await expect.poll(() => fs.readFileSync(receiptPath, 'utf8')).toContain('"receipts":[]');
   });
 
@@ -549,8 +557,8 @@ describe('R-110 programme gain service', () => {
       );
       expect(read).toHaveBeenCalledTimes(3);
       expect(write.mock.calls).toEqual([
-        [{ muted: true, expectedRevision: 4 }],
-        [{ muted: true, expectedRevision: 5 }],
+        [{ gainDb: 0, muted: true, expectedRevision: 4 }],
+        [{ gainDb: 0, muted: true, expectedRevision: 5 }],
       ]);
     },
   );
@@ -583,7 +591,7 @@ describe('R-110 programme gain service', () => {
       onAir = false;
       await service.layoutEnded(3, owner);
       expect(read).toHaveBeenCalledTimes(scenario === 'newer-revision' ? 2 : 1);
-      expect(write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+      expect(write.mock.calls).toEqual([[{ gainDb: -6, muted: true, expectedRevision: 4 }]]);
     },
   );
 

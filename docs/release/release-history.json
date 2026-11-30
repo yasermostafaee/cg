@@ -833,6 +833,11 @@
               "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
               "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
               "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
+            },
+            {
+              "en": "Playlist OFF and frame SOLO now send the configured Playlist level with the mute command. If a mixer command is refused, its message leaves the next frame’s controls accessible.",
+              "fa": "دکمهٔ OFF لیست پخش و دکمهٔ SOLO قاب، سطح تنظیم‌شدهٔ صدای لیست پخش را هم به Playout می‌فرستند. اگر فرمان پذیرفته نشود، پیام خطا روی کنترل‌های قاب بعدی نمی‌افتد.",
+              "ar": "يرسل زر OFF لقائمة التشغيل وزر SOLO للإطار مستوى الصوت المضبوط للقائمة مع أمر الكتم. عند رفض الأمر تبقى عناصر التحكم في الإطار التالي متاحة."
             }
           ]
         }

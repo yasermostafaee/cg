@@ -77,3 +77,10 @@
       revision change at unity and Clear interrupting an in-flight Solo.
 - [ ] 7.3 Confirm both Solo directions on the target station's native programme audio.
 - [x] 7.4 The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/46455986117/job/141979122638) for `59926b92` passed the mixer-row, refused-gain and off-screen Playlist restore scenarios. Native programme audio has its separate station checks above.
+
+## 8. Playlist Off and frame Solo refused on the station
+
+- [x] Carry the revision-matched configured gain in native mute requests from both mixer entry points, automatic preset or Focus changes and the final owned restore.
+- [x] Exercise HTTP refusal of a missing gain, preserved non-unity gain, unity mute and restoration, and confirmation of original mute before enabling a soloed frame. The strict HTTP fixture rejected the previous Bridge at −6 dB and passed with the correction; 34 focused Bridge tests passed.
+- [x] Verify refusal and Refresh in the live plate dialog at normal and narrow widths, including RTL. Chromium and Edge exercised refusal and Refresh at 1100, 500 and 380 pixels.
+- [ ] Confirm OFF, audible frame SOLO, and Stop/Clear restoration on the target Playout output with an authorized operator.

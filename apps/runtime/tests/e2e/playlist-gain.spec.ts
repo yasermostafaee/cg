@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures/runtime.js';
+import { expect, test, type RuntimeApp } from './fixtures/runtime.js';
 
 interface GainFixture {
   gain: number;
@@ -9,6 +9,7 @@ interface GainFixture {
   unavailable: boolean;
   refuseNext: boolean;
   refuseFinalSolo?: boolean;
+  refuseMixer?: boolean;
   missingMixer?: boolean;
   writes: { channel: number; gainDb?: number; muted?: boolean; editToken: string }[];
   mixerWrites: Parameters<typeof window.cg.playlistGain.mixerAction>[0][];
@@ -67,6 +68,13 @@ test.beforeEach(async ({ app: { page } }) => {
       },
       mixerAction: (request) => {
         state.mixerWrites.push(request);
+        if (state.refuseMixer === true) {
+          return Promise.resolve({
+            ok: false,
+            reason: 'invalid-request',
+            ...(request.action === 'solo' && { siblingsSilenced: true }),
+          });
+        }
         if (state.missingMixer === true)
           return Promise.resolve({ ok: false, reason: 'mixer-unavailable' });
         if (request.action === 'solo' && state.refuseFinalSolo === true) {
@@ -138,21 +146,14 @@ test('R-110 · operate the original Playlist gain without an on-air frame', asyn
   await expect(field).toBeDisabled();
 });
 
-test('R-110 · Live plate audio aligns Playlist with frame faders and recovers from a refusal', async ({
-  app,
-}) => {
+async function showSeatedLivePlates(app: RuntimeApp): Promise<void> {
   const page = app.page;
-  const writes = () =>
-    page.evaluate(
-      () => (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.writes,
-    );
   await page.evaluate(async () => {
     const fixture = (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture;
     Object.assign(fixture, {
       muted: false,
       manualMute: false,
       layoutOnAir: true,
-      refuseNext: true,
     });
     const item = (await window.cg.stack.snapshot()).find(
       ({ itemId }) => itemId === 'item-irib-news',
@@ -189,6 +190,21 @@ test('R-110 · Live plate audio aligns Playlist with frame faders and recovers f
   });
   await expect.poll(fixtureStatus).toBe('on-air');
   await app.liveSourcesTab.click();
+}
+
+test('R-110 · Live plate audio aligns Playlist with frame faders and recovers from a refusal', async ({
+  app,
+}) => {
+  const page = app.page;
+  const writes = () =>
+    page.evaluate(
+      () => (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.writes,
+    );
+  await showSeatedLivePlates(app);
+  await page.evaluate(() => {
+    (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.refuseNext =
+      true;
+  });
   await app.liveSourceRow('1-60').click({ button: 'right' });
   const modal = page.getByRole('dialog', { name: 'Live plate audio' });
   const playlist = modal.getByRole('group', { name: 'Playlist audio' });
@@ -270,6 +286,91 @@ test('R-110 · Live plate audio aligns Playlist with frame faders and recovers f
     { channel: 1, muted: true, editToken: '00000000-0000-4000-8000-000000000001' },
   ]);
 });
+
+for (const mode of [
+  {
+    ui: 'en',
+    feedback: 'fa',
+    action: 'OFF',
+    message: 'درخواست تغییر صدا پذیرفته نشد.',
+  },
+  {
+    ui: 'fa',
+    feedback: 'fa',
+    action: 'تک‌صدا',
+    message: 'صدای قاب‌های دیگر قطع شد. درخواست تغییر صدا پذیرفته نشد.',
+  },
+  {
+    ui: 'ar',
+    feedback: 'ar',
+    action: 'صوت منفرد',
+    message: 'كُتم صوت الإطارات الأخرى. رُفض طلب تغيير الصوت.',
+  },
+]) {
+  test(`R-110 · Playlist refusal and Refresh stay above the first frame in ${mode.ui}/${mode.feedback}`, async ({
+    app,
+  }) => {
+    const { page } = app;
+    await showSeatedLivePlates(app);
+    await page.evaluate(() => {
+      (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture.refuseMixer =
+        true;
+    });
+    await page.getByRole('button', { name: 'Open Station setup', exact: true }).click();
+    const setup = page.getByRole('dialog');
+    await setup.getByRole('tab', { name: 'General', exact: true }).click();
+    await setup.getByLabel('Action feedback language').selectOption(mode.feedback);
+    await setup.getByLabel('Interface language').selectOption(mode.ui);
+    await setup.locator('.cg-modal-footer button').last().click();
+    await page.locator('[data-live-layer="1-60"]').click({ button: 'right' });
+    const dialog = page.getByRole('dialog');
+    const playlist = dialog.locator('.cg-audio-row--playlist');
+    await playlist.getByRole('button', { name: mode.action, exact: true }).click();
+    const alert = playlist.getByRole('alert');
+    await expect(alert.getByText(mode.message, { exact: true })).toHaveAttribute('dir', 'rtl');
+    for (const width of [1100, 500, 380]) {
+      await page.setViewportSize({ width, height: 550 });
+      await alert.getByRole('button').scrollIntoViewIfNeeded();
+      const bounds = await playlist.evaluate((row) => {
+        const bounds = row.getBoundingClientRect();
+        const message = row.querySelector('[role="alert"]')!.getBoundingClientRect();
+        const next = row.nextElementSibling!.getBoundingClientRect();
+        const controls = Array.from(row.querySelectorAll('button, input'), (control) =>
+          control.getBoundingClientRect(),
+        );
+        return {
+          messageBottom: message.bottom,
+          rowBottom: bounds.bottom,
+          nextTop: next.top,
+          minLeft: Math.min(message.left, ...controls.map((control) => control.left)),
+          maxRight: Math.max(message.right, ...controls.map((control) => control.right)),
+          rowLeft: bounds.left,
+          rowRight: bounds.right,
+        };
+      });
+      expect(bounds.messageBottom).toBeLessThanOrEqual(bounds.rowBottom);
+      expect(bounds.rowBottom).toBeLessThanOrEqual(bounds.nextTop);
+      expect(bounds.minLeft).toBeGreaterThanOrEqual(bounds.rowLeft - 1);
+      expect(bounds.maxRight).toBeLessThanOrEqual(bounds.rowRight + 1);
+      if (width === (mode.ui === 'en' ? 1100 : 380)) {
+        await test.info().attach('playlist-audio-refusal', {
+          body: await dialog.screenshot(),
+          contentType: 'image/png',
+        });
+      }
+    }
+    await alert.getByRole('button').click();
+    await expect(alert).toHaveCount(0);
+    await expect(playlist.getByRole('slider')).toHaveAttribute('aria-valuetext', '50.1%');
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { playlistGainFixture: GainFixture }).playlistGainFixture
+            .mixerWrites.length,
+      ),
+    ).toBe(1);
+  });
+}
 
 test('R-110 · PGM mutes and restores Playlist audio while its picture is outside the look', async ({
   app,

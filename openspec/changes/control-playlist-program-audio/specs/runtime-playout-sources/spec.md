@@ -134,3 +134,9 @@ raising the target and SHALL disclose that some earlier legs may have changed.
   configured gain
 - **WHEN** the final row stops or clears **THEN** an owned mute SHALL be released under the same
   verified restoration rules as the manual Playlist mute
+
+#### Scenario: An Engine validates numeric gain on a mute change
+
+- **WHEN** a console mutes the original Playlist in either mixer, solos another frame, or an automatic policy mutes the output **THEN** the Bridge SHALL send the exact configured gain from the revision it is changing together with the mute flag.
+- **WHEN** the final layout releases a CG-owned mute **THEN** it SHALL send the configured level from the matching current revision and request unmute.
+- **WHEN** a mixer operation is refused **THEN** its localized feedback SHALL keep the adjacent frame controls visible and operable, including in a narrow dialog.

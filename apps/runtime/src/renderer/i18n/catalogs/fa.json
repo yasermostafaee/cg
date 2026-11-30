@@ -2667,6 +2667,8 @@
     "Server B owns this channel and needs its own authorized operator session.": "کنترل این کانال در اختیار سرور B است. با حساب اپراتورِ مجاز به آن سرور وارد شوید.",
     "The channel owner or sign-in changed. Refresh to read its current gain.": "سرور کنترل‌کنندهٔ کانال یا نشست ورود تغییر کرده است. برای خواندن سطح فعلی صدا، تازه‌سازی کنید.",
     "Playout refused that gain value.": "Playout مقدار واردشده برای سطح صدا را نپذیرفت.",
+    "The requested audio change was rejected.": "درخواست تغییر صدا پذیرفته نشد.",
+    "The other frames were silenced. The requested audio change was rejected.": "صدای قاب‌های دیگر قطع شد. درخواست تغییر صدا پذیرفته نشد.",
     "The gain changed or the edit expired. Review the current value before applying again.": "سطح صدا تغییر کرده یا مهلت ویرایش تمام شده است. پیش از اعمال دوباره، مقدار فعلی را بررسی کنید.",
     "Playout is busy. Review the current value before applying again.": "Playout مشغول است. پیش از اعمال دوباره، مقدار فعلی را بررسی کنید.",
     "The peer Engine owns this channel.": "کنترل این کانال در اختیار انجین دیگر است.",

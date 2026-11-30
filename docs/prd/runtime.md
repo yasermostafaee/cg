@@ -5128,7 +5128,9 @@ The operator can mute the original Playlist output from Live plate audio while a
 layout is on air, whether or not its picture is used. Show the Playlist alongside the frame volume
 controls with a level slider and On, Off and Solo. Disable the slider while the output is muted and
 keep its configured level visible for when sound returns. On sets unity gain and unmutes. Off mutes
-while keeping the configured gain.
+while keeping the configured gain. Bridge sends the retained gain and the mute flag with the revision from
+the same read, including for automatic mute and restoration. A refused operation must leave the
+other mixer rows visible and usable.
 
 **Acceptance:**
 

@@ -31,7 +31,7 @@ const refusal: Record<PlaylistGainMixerFailure, string> = {
   forbidden: 'This sign-in cannot control Playlist gain for this channel.',
   'backup-sign-in': 'Server B owns this channel and needs its own authorized operator session.',
   'owner-changed': 'The channel owner or sign-in changed. Refresh to read its current gain.',
-  'invalid-request': 'Playout refused that gain value.',
+  'invalid-request': 'The requested audio change was rejected.',
   'layout-not-on-air': 'Take a multi-plate layout on air before muting Playlist audio.',
   conflict: 'The gain changed or the edit expired. Review the current value before applying again.',
   busy: 'Playout is busy. Review the current value before applying again.',
@@ -48,6 +48,9 @@ export function playlistMixerRefusal(
   result: Extract<PlaylistGainMixerReply, { ok: false }>,
 ): string {
   if (result.siblingsSilenced === true) {
+    if (result.reason === 'invalid-request') {
+      return 'The other frames were silenced. The requested audio change was rejected.';
+    }
     if (result.reason === 'playlist-unconfirmed') {
       return 'The other frames were silenced. Playlist audio could not be confirmed.';
     }
@@ -246,7 +249,11 @@ function PlaylistGainForm({
     setWriteRefused(undefined);
     setSaving(true);
     const rejected = (result: Extract<PlaylistGainMixerReply, { ok: false }>): void => {
-      setWriteRefused(playlistMixerRefusal(result));
+      setWriteRefused(
+        'volume' in edit && result.reason === 'invalid-request'
+          ? 'Playout refused that gain value.'
+          : playlistMixerRefusal(result),
+      );
       if (result.current !== undefined) {
         rememberReply({ ok: true, state: result.current });
       } else {

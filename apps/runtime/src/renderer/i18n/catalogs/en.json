@@ -2667,6 +2667,8 @@
     "Server B owns this channel and needs its own authorized operator session.": "Server B owns this channel and needs its own authorized operator session.",
     "The channel owner or sign-in changed. Refresh to read its current gain.": "The channel owner or sign-in changed. Refresh to read its current gain.",
     "Playout refused that gain value.": "Playout refused that gain value.",
+    "The requested audio change was rejected.": "The requested audio change was rejected.",
+    "The other frames were silenced. The requested audio change was rejected.": "The other frames were silenced. The requested audio change was rejected.",
     "The gain changed or the edit expired. Review the current value before applying again.": "The gain changed or the edit expired. Review the current value before applying again.",
     "Playout is busy. Review the current value before applying again.": "Playout is busy. Review the current value before applying again.",
     "The peer Engine owns this channel.": "The peer Engine owns this channel.",

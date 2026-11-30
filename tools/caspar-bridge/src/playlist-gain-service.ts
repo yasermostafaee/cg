@@ -289,7 +289,7 @@ export class PlaylistGainService {
 
     if (playlist.muted !== muted || (gainDb !== undefined && gainDb !== playlist.gainDb)) {
       const written = await client.set({
-        ...(gainDb !== undefined && { gainDb }),
+        gainDb: gainDb ?? playlist.gainDb,
         muted,
         expectedRevision: playlist.revision,
       });
@@ -457,7 +457,7 @@ export class PlaylistGainService {
       return { ok: true, state: this.#project(owner, channel, target, current.state) };
     }
     const written = await this.#client(target).set({
-      ...(gainDb !== undefined && { gainDb }),
+      gainDb: gainDb ?? edit.state.gainDb,
       ...(effectiveMute !== undefined && { muted: effectiveMute }),
       expectedRevision: edit.state.revision,
       ...(request.rampMs !== undefined && { rampMs: request.rampMs }),
@@ -587,7 +587,11 @@ export class PlaylistGainService {
         finished();
         return;
       }
-      const updated = await client.set({ muted: true, expectedRevision: before.state.revision });
+      const updated = await client.set({
+        gainDb: before.state.gainDb,
+        muted: true,
+        expectedRevision: before.state.revision,
+      });
       if (updated.ok) {
         const validActor = this.#stillOwns(actor, channel, target, authEpoch) ? actor : null;
         this.#recordLayoutMute(channel, target, before.state, updated.state, true, validActor);
@@ -715,7 +719,11 @@ export class PlaylistGainService {
       return;
     }
     if (current.state.muted !== true || !this.#canRestore(channel, mute)) return;
-    const restored = await client.set({ muted: false, expectedRevision: current.state.revision });
+    const restored = await client.set({
+      gainDb: current.state.gainDb,
+      muted: false,
+      expectedRevision: current.state.revision,
+    });
     if (restored.ok) this.#forgetMute(channel);
     else if (restored.reconcile && restored.reason !== 'peer-owner') this.#scheduleRetry(channel);
     // A failed or uncertain write stays pending. The next attempt must prove the same

@@ -2667,6 +2667,8 @@
     "Server B owns this channel and needs its own authorized operator session.": "يتحكم الخادم B في هذه القناة. سجّل الدخول إليه بحساب مشغّل مخوّل.",
     "The channel owner or sign-in changed. Refresh to read its current gain.": "تغيّر الخادم المتحكم في القناة أو جلسة الدخول. حدّث لقراءة مستوى الصوت الحالي.",
     "Playout refused that gain value.": "رفض Playout قيمة مستوى الصوت المدخلة.",
+    "The requested audio change was rejected.": "رُفض طلب تغيير الصوت.",
+    "The other frames were silenced. The requested audio change was rejected.": "كُتم صوت الإطارات الأخرى. رُفض طلب تغيير الصوت.",
     "The gain changed or the edit expired. Review the current value before applying again.": "تغيّر مستوى الصوت أو انتهت مهلة التعديل. راجع القيمة الحالية قبل إعادة التطبيق.",
     "Playout is busy. Review the current value before applying again.": "Playout مشغول. راجع القيمة الحالية قبل إعادة التطبيق.",
     "The peer Engine owns this channel.": "يتحكم المحرك الآخر في هذه القناة.",
