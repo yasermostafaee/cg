@@ -1,0 +1,40 @@
+/* Loaded only for print while an in-app reader is open. The normal app shell
+   has a fixed viewport and a modal scrollport, neither belongs on paper. */
+@media print {
+  html[data-guide-print-active],
+  html[data-guide-print-active] body {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    color-scheme: light;
+    background: white !important;
+  }
+  html[data-guide-print-active] body > :not(#cg-guide-paper),
+  html[data-guide-print-active] ::backdrop {
+    display: none !important;
+  }
+  html[data-guide-print-active] #cg-guide-paper {
+    display: block !important;
+    position: static;
+    overflow: visible;
+    width: auto;
+    color: #182831;
+    background: white;
+    font:
+      10.5pt/1.48 'Segoe UI',
+      Tahoma,
+      sans-serif;
+    text-align: start;
+  }
+  #cg-guide-paper:lang(fa),
+  #cg-guide-paper:lang(ar) {
+    font-family: Vazirmatn, 'Segoe UI', Tahoma, sans-serif;
+  }
+}

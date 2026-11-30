@@ -20,3 +20,9 @@
 - [x] Open all 258 chapter routes from disk in Edge across English, Persian and Arabic. Check shelf links, narrow layout, search, figure zoom and downloads of eight localized Designer projects and the two localized weather workbooks.
 - [x] Verify the two localized weather workbooks against the application reader. Both match the corresponding CSV headings, nine city rows and weather choices.
 - [x] Verify both packaged guides and shelf links in four focused release tests. Confirm through a Turbo dry run that both builds and the release test hash the guide assets they use.
+
+## Printing
+
+- [x] Add chapter and whole-guide print actions with clean paged flow, localized figures and static illustration stages.
+- [x] Keep a printable chapter in the host document while the guide is open, and route the reader’s chapter and whole-guide actions through the same native print dialog.
+- [x] Print the open chapter from both built apps and from disk in Edge, in English, Persian and Arabic. The two-page A4 outputs include both figures and the final instructions. Print the complete Persian Designer and Arabic Control manuals through both entry points and verify chapter order. A small-paper table spans three pages with its header repeated.

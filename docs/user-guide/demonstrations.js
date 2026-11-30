@@ -1,6 +1,6 @@
 'use strict';
 /** Small, locally drawn tutorials. Playback starts on request. The slider also works with a keyboard. */
-function manualDemo(product, id, language) {
+function manualDemo(product, id, language, forPrint = false) {
   const examples = {
     keyframes: [
       'key',
@@ -91,7 +91,7 @@ function manualDemo(product, id, language) {
     s +
     '</text>';
   let timer = 0;
-  function render() {
+  function render(clipId = 'crawl-window') {
     const p = Number(slider.value) / 100;
     let graphic = '',
       label = '';
@@ -176,7 +176,11 @@ function manualDemo(product, id, language) {
       const x = 625 - 890 * p;
       graphic =
         rect(22, 52, 596, 70, '#27525f') +
-        '<defs><clipPath id="crawl-window"><rect x="28" y="52" width="582" height="70"/></clipPath></defs><g clip-path="url(#crawl-window)">' +
+        '<defs><clipPath id="' +
+        clipId +
+        '"><rect x="28" y="52" width="582" height="70"/></clipPath></defs><g clip-path="url(#' +
+        clipId +
+        ')">' +
         rect(x, 64, 250, 44, '#376c77') +
         text(x + 125, 92, word, true) +
         '</g>';
@@ -185,6 +189,70 @@ function manualDemo(product, id, language) {
     stage.innerHTML = graphic;
     readout.textContent = label;
     slider.setAttribute('aria-valuetext', label);
+  }
+  if (forPrint) {
+    const [caption, positions] = {
+      key: [
+        t(
+          'The two keyframes move the caption along X from frame 0 to frame 25.',
+          'دو کی‌فریم، عنوان را از فریم ۰ تا ۲۵ در امتداد محور X جابه‌جا می‌کنند.',
+          'ينقل الإطاران المفتاحيان العنوان على المحور X من الإطار ٠ إلى الإطار ٢٥.',
+        ),
+        [0, 50, 100],
+      ],
+      crawl: [
+        t(
+          'A headline enters at one edge of the viewing area, moves across, and leaves at the other.',
+          'خبر از یک لبه وارد محدودهٔ نمایش می‌شود و پس از عبور، از لبهٔ مقابل خارج می‌شود.',
+          'يدخل الخبر من إحدى حافتي منطقة العرض، ويعبرها ثم يخرج من الحافة المقابلة.',
+        ),
+        [15, 49, 83],
+      ],
+      sequence: [
+        t(
+          'The sequence displays headlines, sport and weather in the same area across three pages.',
+          'سکانس تیترها، ورزش و هواشناسی را در سه صفحه و در یک محدودهٔ ثابت نمایش می‌دهد.',
+          'يعرض التسلسل العناوين والرياضة والطقس في المنطقة نفسها عبر ثلاث صفحات.',
+        ),
+        [0, 50, 100],
+      ],
+      repeater: [
+        t(
+          'With staggered entry, the three rows appear one after another.',
+          'با ورود پیاپی، سه سطر یکی پس از دیگری دیده می‌شوند.',
+          'عند تتابع الدخول تظهر الصفوف الثلاثة واحدًا تلو الآخر.',
+        ),
+        [24, 46, 100],
+      ],
+      steps: [
+        t(
+          'The warning colour appears when the countdown reaches 00:30.',
+          'با رسیدن شمارش معکوس به ۰۰:۳۰، رنگ هشدار ظاهر می‌شود.',
+          'يظهر لون التحذير عندما يصل العد التنازلي إلى ٠٠:٣٠.',
+        ),
+        [0, 50],
+      ],
+      focus: [
+        t(
+          'From preset to Focus, the inset keeps its position relative to its growing base plate.',
+          'از پریست تا فوکوس، قاب رویی جای خود را نسبت به قاب زیرینِ در حال بزرگ شدن حفظ می‌کند.',
+          'عند الانتقال من الإعداد المسبق إلى التركيز، يحافظ الإطار الصغير على موضعه بالنسبة إلى الإطار الأساسي المتّسع.',
+        ),
+        [0, 100],
+      ],
+    }[ex[0]];
+    fig.classList.add('print-motion');
+    cap.textContent = caption;
+    fig.replaceChildren(cap);
+    for (const [index, position] of positions.entries()) {
+      slider.value = String(position);
+      render('printed-crawl-window-' + index);
+      const frame = n('div');
+      frame.className = 'printed-stage';
+      frame.append(stage.cloneNode(true), n('p', readout.textContent));
+      fig.append(frame);
+    }
+    return fig;
   }
   const startLabel = t('Play example', 'پخش مثال', 'تشغيل المثال'),
     pauseLabel = t('Pause', 'مکث', 'إيقاف مؤقت');

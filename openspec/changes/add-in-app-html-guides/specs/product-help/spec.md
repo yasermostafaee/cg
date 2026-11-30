@@ -54,3 +54,21 @@ The manuals SHALL document the shipped authoring and operating workflows with lo
 - **THEN** the manual supplies an editable example and identifies where to import or connect it, how the rows map to the template, and when a saved edit appears in Preview or on air
 - **WHEN** the reader builds a Crawl
 - **THEN** the guide illustrates both the delimiter used to split incoming headlines and the visible separator placed between those headlines, including a separator image
+
+### Requirement: Both manuals print from the offline reader
+
+The reader SHALL support printing the current chapter and the complete manual in the selected
+language and reading direction, including localized illustrations and captions. The printed
+document SHALL use paged flow without application chrome, navigation, scrollbars or interactive
+controls. It SHALL include static stages of the instructional illustrations.
+
+#### Scenario: Print the current chapter from the application or browser
+
+- **WHEN** the reader invokes Print in either guide or uses the chapter print action
+- **THEN** the current chapter is printed in full, independently of the screen scroll position
+- **AND** a chapter that needs more than one sheet continues on the next sheet and repeats table headings
+
+#### Scenario: Print the whole manual
+
+- **WHEN** the reader chooses the whole-guide print action
+- **THEN** all chapters appear in the same order as the contents, in the selected language

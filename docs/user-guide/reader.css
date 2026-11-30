@@ -59,6 +59,52 @@ a {
   align-items: center;
   gap: 0.75rem;
 }
+.reader-controls {
+  flex-wrap: wrap;
+}
+.print-menu {
+  position: relative;
+  color: #d8e8ec;
+  font-size: 0.83rem;
+}
+.print-menu summary {
+  border: 1px solid #52747e;
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.57rem;
+}
+.print-menu[open] summary,
+.print-menu summary:hover {
+  background: #284550;
+  color: white;
+}
+.print-menu > div {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 0.35rem);
+  display: grid;
+  min-width: max-content;
+  padding: 0.25rem;
+  border: 1px solid #93a8b1;
+  border-radius: 0.35rem;
+  background: white;
+  box-shadow: 0 0.3rem 1rem #18283126;
+}
+.print-menu button {
+  color: var(--ink);
+  text-align: start;
+  padding: 0.38rem 0.65rem;
+  border: 0;
+  border-radius: 0.2rem;
+  background: white;
+}
+.print-menu button:hover,
+.print-menu button:focus-visible {
+  background: var(--mist);
+}
+.guide-print {
+  display: none;
+}
 .mast strong {
   font:
     700 0.87rem 'Segoe UI',
@@ -404,30 +450,6 @@ bdi {
     gap: 0.4rem;
   }
 }
-@media print {
-  .mast,
-  #directory,
-  #adjacent,
-  .motion footer {
-    display: none;
-  }
-  .layout {
-    display: block;
-  }
-  #reading {
-    padding: 0;
-    max-width: none;
-  }
-  h2,
-  h3 {
-    break-after: avoid;
-  }
-  figure,
-  tr {
-    break-inside: avoid;
-  }
-}
-
 .local-nav {
   display: flex;
   align-items: baseline;
@@ -481,5 +503,106 @@ dd {
   }
   #topics a {
     line-height: 1.52;
+  }
+}
+
+@page {
+  margin: 15mm;
+}
+
+@media print {
+  :root {
+    font-size: 10.5pt;
+    line-height: 1.48;
+    background: white;
+  }
+  body[data-product] > :not(.guide-print) {
+    display: none !important;
+  }
+  .guide-print {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    color: #152730;
+    background: white;
+  }
+  .guide-print h1 {
+    padding-block-end: 3mm;
+    margin-block-end: 6mm;
+    border-block-end: 1pt solid var(--line);
+    font-size: 12pt;
+  }
+  .guide-print h2 {
+    font-size: 20pt;
+  }
+  .guide-print h3 {
+    font-size: 13pt;
+  }
+  .guide-print h1,
+  .guide-print h2,
+  .guide-print h3,
+  .guide-print h4,
+  .guide-print .chapter-category,
+  .guide-print dt {
+    break-after: avoid-page;
+  }
+  .print-chapter + .print-chapter {
+    break-before: page;
+  }
+  .guide-print p,
+  .guide-print li,
+  .guide-print dd {
+    orphans: 3;
+    widows: 3;
+  }
+  .guide-print table {
+    border-collapse: collapse;
+  }
+  .guide-print thead {
+    display: table-header-group;
+  }
+  .guide-print tr,
+  .guide-print figure {
+    break-inside: avoid-page;
+  }
+  .guide-print th,
+  .guide-print td {
+    padding: 2mm 2.5mm;
+  }
+  .print-figure img {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 124mm;
+    inline-size: auto;
+    block-size: auto;
+    margin-inline: auto;
+  }
+  .guide-print pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .print-motion {
+    break-inside: auto;
+    border: none;
+    overflow: visible;
+    print-color-adjust: exact;
+  }
+  .print-motion figcaption {
+    break-after: avoid-page;
+    padding: 0;
+  }
+  .printed-stage {
+    break-inside: avoid-page;
+    margin: 3mm auto;
+    max-inline-size: 136mm;
+  }
+  .printed-stage p {
+    margin: 1mm 0 2.5mm;
+    text-align: center;
+    font-size: 9pt;
+  }
+  #lightbox::backdrop {
+    display: none;
   }
 }

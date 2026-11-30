@@ -643,6 +643,16 @@
               "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
               "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
               "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
+            },
+            {
+              "fa": "هر راهنما با معرفی محیط و یک تمرین ساده شروع می‌شود. در راهنمای انگلیسی و عربی Designer، نوشته‌ها و داده‌های نمونه در تصویرهای آموزشی هم به زبان راهنما هستند.",
+              "en": "Each guide opens with a workspace introduction and a first exercise. English and Arabic Designer illustrations use examples authored in the reader’s language.",
+              "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
+            },
+            {
+              "fa": "با کلیک‌راست می‌توانید فصل باز را چاپ کنید. در منوی چاپ راهنما، چاپ فصل جاری و چاپ تمام فصل‌ها به زبان انتخابی در دسترس است. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
+              "en": "Right-click to print the open chapter. The guide’s Print menu also prints the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
+              "ar": "انقر بزر الفأرة الأيمن لطباعة الفصل المفتوح. تتيح قائمة الطباعة في الدليل أيضاً طباعة الفصول كلها باللغة المختارة. يتوزع النص والصور والجداول على صفحات الورق."
             }
           ]
         },
@@ -702,9 +712,9 @@
           },
           "items": [
             {
-              "fa": "وقتی یک چیدمان چندقابه روی آنتن است و Playout پشتیبانی می‌کند، اپراتور مجاز می‌تواند صدای خروجی اصلی فهرست پخش را قطع و وصل کند. این کنترل به پریست، فوکوس یا دیده‌شدن تصویر فهرست پخش وابسته نیست. با وصل صدا، سطح تنظیم‌شده برمی‌گردد و صدای دیگر منابع تغییری نمی‌کند.",
-              "en": "When a multi-plate layout is on air and Playout supports it, an authorized operator can mute and unmute the original Playlist programme audio. The action works across presets and Focus, even with the Playlist picture off air. Unmuting restores the configured level. Audio from other sources is unchanged.",
-              "ar": "عند بث تخطيط متعدد الإطارات وتوفّر الدعم في Playout، يمكن للمشغّل المخوّل كتم صوت الخرج الأصلي لقائمة التشغيل وإعادته. يعمل هذا التحكم مع مختلف الإعدادات المسبقة وحالات التركيز، حتى عند غياب صورة قائمة التشغيل عن البث. يعود الصوت إلى مستواه المضبوط عند إلغاء الكتم، وتظلّ أصوات المصادر الأخرى كما هي."
+              "fa": "اگر Playout از قطع صدا پشتیبانی کند، اپراتور می‌تواند صدای اصلی لیست پخش را حتی در پریستی که تصویر لیست پخش را ندارد قطع کند. این تنظیم در فوکوس هم در دسترس است.",
+              "en": "With a compatible Playout, the operator can silence the original Playlist across presets and Focus, including a preset that does not show the Playlist picture.",
+              "ar": "مع نظام بث يدعم الكتم، يمكن للمشغّل إسكات خرج قائمة التشغيل الأصلي في الإعدادات المسبقة وأثناء التركيز، حتى عندما لا يعرض التخطيط صورة القائمة."
             },
             {
               "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
@@ -715,6 +725,11 @@
               "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
               "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
               "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
+            },
+            {
+              "fa": "در پنجرهٔ صدای قاب‌های زنده، لیست پخش هم لغزندهٔ درصدی و دکمه‌های ON، OFF و SOLO دارد. ۱۰۰٪ سطح اصلی است. سولو کردن لیست پخش، قاب‌های همان چیدمان را بی‌صدا می‌کند و سولو کردن یک قاب، صدای لیست پخش را هم می‌بندد.",
+              "en": "The original Playlist now shares the live plate mixer with a percentage fader and ON, OFF and SOLO. 100% is unity. Soloing the Playlist silences the plates on that layout, and soloing a plate silences the Playlist too.",
+              "ar": "لقائمة التشغيل الأصلية منزلق نسبة مئوية وأزرار ON وOFF وSOLO في مازج الإطارات الحية. تعادل ١٠٠٪ المستوى الأصلي. يكتم التشغيل المنفرد للقائمة إطارات التخطيط، ويكتم التشغيل المنفرد لإطار صوت القائمة أيضاً."
             }
           ]
         }
@@ -743,9 +758,14 @@
               "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
             },
             {
-              "fa": "نام بلند منبع ستون‌های فهرست قاب‌های زنده را جابه‌جا نمی‌کند. کنترل صدای فهرست پخش بازهٔ مجاز ۶۰− تا ۱۲+ دسی‌بل را نشان می‌دهد و پس از خطای ورود مقدار هم قابل استفاده می‌ماند.",
-              "en": "Long source names stay within the Live plates column. Playlist gain shows its supported −60 to +12 dB range and remains editable when a write is refused.",
-              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. يعرض تحكم مستوى صوت قائمة التشغيل نطاقه المدعوم من ‎−60 إلى ‎+12 ديسيبل، ويبقى قابلاً للتعديل إذا رُفض التغيير."
+              "fa": "نام‌های بلند در ستون منبعِ فهرست قاب‌های زنده جا می‌گیرند. اگر Playout تغییر صدای لیست پخش را رد کند، سطح تأییدشده دوباره نمایش داده می‌شود.",
+              "en": "Long source names stay within the Live plates column. If Playout refuses a volume change, the Playlist fader returns to the last confirmed level.",
+              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. إذا رفض نظام البث تغيير مستوى الصوت، يعود منزلق القائمة إلى آخر مستوى مؤكّد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
+              "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
+              "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
             }
           ]
         },
@@ -798,6 +818,11 @@
               "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
               "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
               "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
+            },
+            {
+              "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
+              "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
+              "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
             }
           ]
         }

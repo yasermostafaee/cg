@@ -145,6 +145,8 @@ while using the apps, including on stations that lack internet access.
 - WHEN a reader opens a feature chapter THEN it explains where to find the control, how to use it, and how to check the result
 - WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
 - WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched
+- WHEN the reader prints from either guide THEN the current chapter prints by default and the reader can print the entire guide in chapter order
+- WHEN a chapter extends beyond one sheet THEN its text, tables, illustrations and static instructional examples flow across paper pages in the selected language
 - WHEN an internal installer set is requested for guide testing THEN all three installers come from the same commit that passed both complete Linux browser suites.
   **Notes:** `openspec/changes/add-in-app-html-guides/`.
 

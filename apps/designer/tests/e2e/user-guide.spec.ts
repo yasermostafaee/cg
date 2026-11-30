@@ -19,7 +19,7 @@ test('the bundled Designer guide opens from Home, Help, and Start Tutorial', asy
     ['English', 'en/workspace'],
     ['العربية', 'ar/workspace'],
     ['فارسی', 'workspace'],
-  ]) {
+  ] as const) {
     await guide.getByRole('button', { name: language, exact: true }).click();
     await expect(openingPhoto).toHaveAttribute('src', 'pictures/' + path + '.webp');
     await guide.locator('.shot').first().click();
