@@ -544,21 +544,27 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   expect(
     (await operator.ask('retake-for-clear-race', 'stack.take', { itemId })).payload,
   ).toMatchObject({ accepted: true });
-  const readStart = Promise.withResolvers<void>();
-  const resumeRead = Promise.withResolvers<void>();
+  let signalRead!: () => void;
+  let resumeRead!: () => void;
+  const readStarted = new Promise<void>((resolve) => {
+    signalRead = resolve;
+  });
+  const readResumed = new Promise<void>((resolve) => {
+    resumeRead = resolve;
+  });
   gateNextRead = () => {
-    readStart.resolve();
-    return resumeRead.promise;
+    signalRead();
+    return readResumed;
   };
   const beforeClear = programme.revision;
   const staleSolo = playlistAction('solo');
-  await readStart.promise;
+  await readStarted;
   try {
     expect(
       (await operator.ask('clear-while-solo-reads', 'stack.out', { itemId })).payload,
     ).toMatchObject({ accepted: true });
   } finally {
-    resumeRead.resolve();
+    resumeRead();
   }
   expect((await staleSolo).payload).toEqual({ ok: false, reason: 'owner-changed' });
   expect(programme).toEqual({ gainDb: 0, muted: false, revision: beforeClear });
