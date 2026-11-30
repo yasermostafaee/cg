@@ -33,4 +33,4 @@
       toolbar labels in English, Persian and Arabic on one display.
 - [ ] Verify the packaged app on two physical displays with different scaling.
 - [x] Exercise input-language changes inside the Inspector document and verify that the typed Latin and Persian digits reach the field and its committed value.
-- [ ] Record the carrying Linux Playwright result.
+- [x] Verify the docked Inspector keyboard cases in the full CG Control Playwright suite on `aeb45487`. [Linux run 46326354333](https://github.com/yasermostafaee/cg/actions/runs/46326354333).

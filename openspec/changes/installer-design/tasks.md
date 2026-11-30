@@ -120,5 +120,11 @@ Lane: FULL (delivery: the version, the floor and the guide a client follows).
       Defer it on silent or passive installs or when the guided installer receives `/NDI=defer`.
 - [x] Exercise the real language chooser before Welcome and read a docked Layers row from its own
       WebView2 document. Keep the separate engine-command and preserved-session assertions.
-- [ ] Verify actual installation, silent upgrades with open apps and the restored on-air row on
-      clean Windows runners. Run 46282429938 supplies the pre-fix evidence across 0.11.3–0.11.6.
+- [x] Verify fresh installation, silent upgrades with open apps and the restored on-air row on
+      clean Windows runners. All four upgrade cases from 0.11.3–0.11.6 passed on `aeb45487`.
+      [Windows acceptance jobs](https://github.com/yasermostafaee/cg/actions/runs/46330674515/attempts/1).
+
+The first [Windows smoke run](https://github.com/yasermostafaee/cg/actions/runs/46330674515/job/141564352067)
+verified the saved Persian and Arabic installer language requests. It could not read the language of
+the first window after Finish or verify nested fullscreen. The runner logged access denied on
+closing the launched processes and WebView2 rejected a scripted fullscreen request.

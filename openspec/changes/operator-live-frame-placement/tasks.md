@@ -73,5 +73,5 @@
       and both 16:9 frames in the second preset.
 - [x] The ten B-175 Designer tests verified that active Arrangement cells keep their existing
       resize behavior. Windows Chromium rechecked titled instances inside a managed preset.
-- [ ] Record the carrying Linux Playwright result for Designer Auto layout.
+- [x] Verify Designer Auto layout in the full Playwright suite on `aeb45487`. [Linux run 46326354333](https://github.com/yasermostafaee/cg/actions/runs/46326354333).
 - [x] Correct the Designer Inspector after the addition of preset effects. Only the registered preset's own composition exposes its Auto layout permission. Edge verified independent permissions in the exported presets and the absence of that control from the shared group.
