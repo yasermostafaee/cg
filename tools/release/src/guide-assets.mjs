@@ -3,7 +3,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../docs/user-guide/', import.meta.url));
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.csv': 'text/csv', '.json': 'application/json', '.png':'image/png', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.csv': 'text/csv', '.json': 'application/json', '.png':'image/png', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.cgproj': 'application/octet-stream' };
 
 /** Serve and bundle the printable, file-compatible manual for this product. */
 export function guideAssets(product) {
@@ -28,7 +28,7 @@ export function guideAssets(product) {
         const file = files.get(req.url?.split('?')[0]);
         if (!file) return next();
         const extension = extname(file);
-        res.setHeader('Content-Type', mime[extension] + (['.webp', '.woff2', '.xlsx', '.png'].includes(extension) ? '' : '; charset=utf-8'));
+        res.setHeader('Content-Type', mime[extension] + (['.webp', '.woff2', '.xlsx', '.png', '.cgproj'].includes(extension) ? '' : '; charset=utf-8'));
         res.end(readFileSync(file));
       });
     },

@@ -27,6 +27,11 @@ test('the bundled Control guide starts in the interface language and can be read
       html.evaluate(async () => (await document.fonts.load('16px Vazirmatn', 'راهنما')).length),
     )
     .toBeGreaterThan(0);
+  await expect(guide.getByRole('heading', { name: 'آشنایی با CG Control' })).toBeVisible();
+  for (const chapter of ['connect-sign-in', 'console-workspace', 'start']) {
+    await guide.locator('#adjacent a').last().click();
+    await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'fa-' + chapter);
+  }
   await expect(guide.getByRole('heading', { name: 'تمرین اول با یک قالب گرافیکی' })).toBeVisible();
   // Chromium can report the boundary crossing to the embedding document.
   await frame.dispatchEvent('pointerover', { pointerType: 'mouse' });

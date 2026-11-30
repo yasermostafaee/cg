@@ -162,6 +162,7 @@
         "$TURBO_ROOT$/apps/designer/src-tauri/capabilities/**",
         "$TURBO_ROOT$/Cargo.lock",
         "$TURBO_ROOT$/docs/release/**",
+        "$TURBO_ROOT$/docs/user-guide/**",
         "$TURBO_ROOT$/apps/runtime/public/fonts/vazirmatn/**",
         "$TURBO_ROOT$/apps/runtime/src-tauri/starting/start.js",
         "$TURBO_ROOT$/apps/runtime/src/renderer/features/firstRun/**",

@@ -30,9 +30,9 @@
   );
   const steps = [
     tr(
-      'On Home open <bdi lang="fa">زیرنویس حرکت افقی</bdi> (horizontal news crawl). Save As a practice copy. In Compositions open <bdi lang="fa">نوار خبر (روی آنتن)</bdi> and select the element named <bdi>crawl</bdi> in the timeline. The dark band and red breaking-news label are separate layers.',
+      'Download the <a href="examples/en/news-crawl.cgproj" download>Evening headlines project</a>. On Home, click Import project and open the saved file. In Compositions, open News strap, then select <bdi>crawl</bdi> in the timeline. The navy band and the red NEWS label are separate layers.',
       'در صفحهٔ خانه نمونهٔ «زیرنویس حرکت افقی» را باز کنید و با Save As یک کپی تمرینی بگیرید. در پنل Compositions، «نوار خبر (روی آنتن)» را باز کنید و از تایم‌لاین عنصر <bdi>crawl</bdi> را انتخاب کنید. نوار تیره و بخش قرمز «خبر فوری» هرکدام لایهٔ جداگانه‌ای دارند.',
-      'من الصفحة الرئيسية افتح النموذج الفارسي <bdi lang="fa">زیرنویس حرکت افقی</bdi> واحفظ نسخة تدريب عبر Save As. من Compositions افتح <bdi lang="fa">نوار خبر (روی آنتن)</bdi> وحدّد عنصر <bdi>crawl</bdi> في المخطط الزمني. للشريط الداكن ولافتة الخبر العاجل الحمراء طبقتان مستقلّتان.',
+      'نزّل <a href="examples/ar/news-crawl.cgproj" download>مشروع شريط العناوين</a>. من الصفحة الرئيسية اضغط <bdi dir="ltr">Import project</bdi> وافتح الملف. من <bdi dir="ltr">Compositions</bdi> افتح «شريط الأخبار المباشر»، ثم حدّد <bdi dir="ltr">crawl</bdi> في الخط الزمني. للشريط الكحلي ولافتة «أخبار عاجلة» طبقتان منفصلتان.',
     ),
     tr(
       'Download the marker above. In <b>Project Assets → + → Image…</b> import <code>news-marker.png</code>. Keep the file in Project Assets. You will assign it to the Crawl through its separator picker.',
@@ -40,14 +40,14 @@
       'نزّل العلامة أعلاه واستورد <code>news-marker.png</code> من <bdi>Project Assets → + → Image…</bdi>. اترك الصورة ضمن أصول المشروع. ستربطها بالشريط في الخطوة التالية من منتقي الفواصل.',
     ),
     tr(
-      'In <b>Crawl</b> keep direction <code>rtl</code> and speed <b>120 px/s</b>. Set gap to <b>32 px</b>. Switch separator from text to image, open the image chooser and select <b>news-marker (project)</b>. Set width and height to 40 px and its vertical offset to −4 px.',
+      'In <b>Crawl</b> set direction to <code>ltr</code> for the English headlines and keep speed at <b>120 px/s</b>. Set gap to <b>32 px</b>. Switch separator from text to image, open the image chooser and select <b>news-marker (project)</b>. Set width and height to 40 px and its vertical offset to −4 px.',
       'در بخش <bdi>Crawl</bdi>، direction را روی <code>rtl</code> و سرعت را روی ۱۲۰ پیکسل‌برثانیه بگذارید. gap را ۳۲ پیکسل کنید. برای separator به‌جای text گزینهٔ image را بزنید، در فهرست تصویرها <bdi>news-marker (project)</bdi> را انتخاب کنید، عرض و ارتفاع را ۴۰ پیکسل و vertical offset تصویر را منفی ۴ پیکسل بدهید.',
       'في قسم <bdi>Crawl</bdi> اضبط direction على <code>rtl</code> والسرعة على ١٢٠ بكسلاً في الثانية وgap على ٣٢ بكسلاً. غيّر separator من text إلى image، وافتح منتقي الصور واختر <bdi>news-marker (project)</bdi>. اضبط العرض والارتفاع على ٤٠ بكسلاً والإزاحة الرأسية للصورة على سالب ٤ بكسلات.',
     ),
     tr(
-      'Return to the main composition <bdi lang="fa">زیرنویس حرکت افقی</bdi> and open Preview. In the Headlines list enter <bdi lang="fa">هوا امروز آفتابی است</bdi> and <bdi lang="fa">مسابقه ساعت ۱۸ آغاز می‌شود</bdi> in the first two rows. Press Play. Watch the two lines cross the dark bar from left to right, separated by one moving logo. The red label stays in position. Use Stop when finished.',
+      'Return to the main composition Evening headlines and open Preview. In the Headlines list check the first two rows, <bdi>Clear skies this afternoon</bdi> and <bdi>Kickoff at 18:00</bdi>. Press Play. The two headlines cross the band from right to left with one moving logo between them. The red label stays in position. Use Stop when finished.',
       'به کامپوزیشن اصلی «زیرنویس حرکت افقی» برگردید و Preview را باز کنید. در فهرست تیترها، دو ردیف اول را به «هوا امروز آفتابی است» و «مسابقه ساعت ۱۸ آغاز می‌شود» تغییر دهید. Play را بزنید. دو خبر از چپ به راست در نوار تیره حرکت می‌کنند، بینشان یک نشان متحرک است و برچسب قرمز سر جای خود می‌ماند. در پایان Stop را بزنید.',
-      'عُد إلى التركيب الرئيسي <bdi lang="fa">زیرنویس حرکت افقی</bdi> وافتح Preview. أدخل <bdi lang="fa">هوا امروز آفتابی است</bdi> و<bdi lang="fa">مسابقه ساعت ۱۸ آغاز می‌شود</bdi> في أول صفّين من قائمة العناوين، ثم اضغط Play. يعبر الخبران الشريط الداكن من اليسار إلى اليمين وبينهما شعار متحرّك واحد، بينما تبقى اللافتة الحمراء ثابتة. اضغط Stop عند الانتهاء.',
+      'عُد إلى التركيب الرئيسي «شريط العناوين» وافتح <bdi dir="ltr">Preview</bdi>. في قائمة العناوين تحقّق من السطرين الأولين «سماء صافية بعد الظهر» و«تنطلق المباراة الساعة السادسة». اضغط <bdi dir="ltr">Play</bdi>. يعبر الخبران الشريط من اليسار إلى اليمين وبينهما شعار متحرّك، وتبقى اللافتة الحمراء ثابتة. اضغط <bdi dir="ltr">Stop</bdi> عند الانتهاء.',
     ),
   ];
   const sections = [

@@ -1,4 +1,4 @@
-figure(['start', 'console-workspace', 'layers'], 'workspace', [
+figure(['introduction', 'start', 'console-workspace', 'layers'], 'workspace', [
   'PVW and PGM sit above the layer bank. The Inspector follows the selected row.',
   'مانیتورهای PVW و PGM بالای لایه‌ها هستند. پنل ویژگی‌ها ردیف انتخاب‌شده را دنبال می‌کند.',
   'تظهر شاشتا PVW وPGM أعلى الطبقات. تعرض لوحة الخصائص بيانات الصف المحدّد.',

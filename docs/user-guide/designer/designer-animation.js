@@ -17,10 +17,13 @@
   const examples = (items) => (lang) =>
     '<p>' +
     items
-      .map(
-        ([file, labels]) =>
-          '<a href="../examples/' + file + '" download="' + file + '">' + labels[lang] + '</a>',
-      )
+      .map(([file, labels]) => {
+        const relative = Array.isArray(file) ? pick(file, lang) : file;
+        const name = relative.split('/').at(-1);
+        return (
+          '<a href="../examples/' + relative + '" download="' + name + '">' + labels[lang] + '</a>'
+        );
+      })
       .join(' · ') +
     '</p>';
   const related = (id, labels) => (lang) =>
@@ -32,7 +35,11 @@
       entries
         .map(
           ([label, ...entry]) =>
-            '<dt><bdi>' + label + '</bdi></dt><dd>' + pick(entry, lang) + '</dd>',
+            '<dt><bdi>' +
+            (Array.isArray(label) ? pick(label, lang) : label) +
+            '</bdi></dt><dd>' +
+            pick(entry, lang) +
+            '</dd>',
         )
         .join('') +
       '</dl>';
@@ -837,17 +844,17 @@
       'تحديث صفحات الطقس من ملف واحد',
     ],
     paragraph(
-      'Use the starter named <bdi>آب‌وهوای مراکز استان‌ها</bdi>. The composition <bdi>ردیف آب‌وهوای شهر</bdi> draws one city, <bdi>صفحه شهرها</bdi> repeats up to eight cities per page, and the outer Sequence <bdi>صفحات شهرها</bdi> turns the pages. A nine-row file fills page one with eight cities and puts the ninth on page two.',
+      'Download <a href="examples/en/weather-pages.cgproj" download>Regional weather pages</a> and open it with Home → Import project. City weather row draws one city. City forecast page repeats up to eight rows, and the outer Sequence named City forecasts turns the pages. A nine-row file puts eight cities on page one and the ninth on page two.',
       'از قالب آمادهٔ «آب‌وهوای مراکز استان‌ها» استفاده کنید. ترکیب‌بندی «ردیف آب‌وهوای شهر» یک شهر را ترسیم می‌کند، در «صفحه شهرها» حداکثر هشت شهر زیر هم ظاهر می‌شوند و Sequence بیرونی با نام «صفحات شهرها» صفحه‌ها را عوض می‌کند. یک فایل نه‌ردیفی، هشت شهر را در صفحهٔ اول و شهر نهم را در صفحهٔ دوم قرار می‌دهد.',
-      'استخدم القالب الجاهز <bdi>آب‌وهوای مراکز استان‌ها</bdi>. ترسم التركيبة <bdi>ردیف آب‌وهوای شهر</bdi> مدينة واحدة، وتكرر <bdi>صفحه شهرها</bdi> حتى ثماني مدن في الصفحة، ويقلب التسلسل الخارجي <bdi>صفحات شهرها</bdi> الصفحات. يملأ الملف ذو التسعة صفوف الصفحة الأولى بثماني مدن ويضع التاسعة في الصفحة الثانية.',
+      'نزّل <a href="examples/ar/weather-pages.cgproj" download>نشرة الطقس الإقليمية</a> وافتحها من الصفحة الرئيسية عبر <bdi dir="ltr">Import project</bdi>. يعرض «صف طقس المدينة» مدينة واحدة، وتكرّر «صفحة توقعات المدن» حتى ثمانية صفوف. يتولى التسلسل الرئيسي «توقعات المدن» الانتقال بين الصفحات. يضع الملف ذو التسعة صفوف ثماني مدن في الصفحة الأولى والتاسعة في الثانية.',
     ),
     examples([
       [
-        'pages-weather.xlsx',
+        ['en/pages-weather.xlsx', 'pages-weather.xlsx', 'ar/pages-weather.xlsx'],
         ['Download the nine-city workbook', 'دریافت اکسل ۹ شهر', 'تنزيل مصنف المدن التسع'],
       ],
       [
-        'pages-weather.csv',
+        ['en/pages-weather.csv', 'pages-weather.csv', 'ar/pages-weather.csv'],
         [
           'Download the same weather rows as CSV',
           'دریافت همان ردیف‌ها در قالب CSV',
@@ -856,40 +863,44 @@
       ],
     ]),
     heading(
-      'Match the starter’s headings and weather choices',
+      'Match the headings and weather choices',
       'عنوان ستون‌ها و گزینه‌های واقعی وضعیت هوا',
       'مطابقة عناوين الأعمدة وخيارات حالة الطقس',
     ),
     reference(
       [
-        'شهر · city',
-        'The city name is text. Example: بوشهر (Bushehr).',
+        ['City · city', 'شهر · city', 'المدينة · city'],
+        'Enter the city name as text, for example Bushehr.',
         'نام شهر یک مقدار متنی است؛ مثلاً بوشهر.',
         'أدخل اسم المدينة كنص، مثل بوشهر.',
       ],
       [
-        'دما · temp',
+        ['Temperature · temp', 'دما · temp', 'درجة الحرارة · temp'],
         'Enter a number from −40 to 60. The template supplies the degree sign. To show 29°, enter 29.',
         'عدد بین منفی ۴۰ تا مثبت ۶۰ را وارد کنید. علامت درجه را خود قالب اضافه می‌کند؛ برای نمایش ۲۹ درجه فقط ۲۹ وارد کنید.',
         'أدخل رقمًا بين ‎−٤٠ و٦٠. يضيف القالب علامة الدرجة؛ لعرض ٢٩° أدخل ٢٩.',
       ],
       [
-        'نوع آب‌وهوا · weatherType',
-        'Use a choice from the workbook dropdown. آفتابی, ابری, بارانی, برفی and نیمه‌ابری are the starter’s actual values. Its image rules use this same field to choose the icon.',
+        [
+          'Weather condition · weatherType',
+          'نوع آب‌وهوا · weatherType',
+          'حالة الطقس · weatherType',
+        ],
+        'Select Sunny, Cloudy, Rain, Snow or Partly cloudy in the workbook. The image rules use this field to choose the icon.',
         'از فهرست اکسل یکی از «آفتابی»، «ابری»، «بارانی»، «برفی» و «نیمه‌ابری» را انتخاب کنید. در این قالب قواعد تغییر تصویر از همین فیلد برای انتخاب آیکون هوا استفاده می‌کنند.',
-        'اختر قيمة من قائمة المصنف. يقبل القالب القيم الفارسية آفتابی (مشمس)، ابری (غائم)، بارانی (ممطر)، برفی (مثلج)، نیمه‌ابری (غائم جزئيًا). تستخدم قواعد الصورة الحقل نفسه لتحديد رمز الطقس.',
+        'اختر من قائمة المصنف مشمس أو غائم أو ممطر أو مثلج أو غائم جزئياً. تستخدم قواعد الصورة هذا الحقل لتحديد رمز الطقس.',
       ],
     ),
     steps(
       [
-        'In the outer composition select <bdi>صفحات شهرها</bdi> and open Page data…. Choose Save and connect Excel file… and save a new file as pages-weather.xlsx in your test folder. Open that connected file in Excel. On Data, keep the headers, replace the starter’s existing body rows with all nine body rows of the downloaded example, and save. Remove any leftover city rows below the ninth.',
+        'In Regional weather pages, select City forecasts and open Page data…. Choose Save and connect Excel file… and save a new pages-weather.xlsx in your test folder. Open that connected file in Excel. Keep the headings on Data and replace the city rows with the nine rows of the downloaded workbook. Remove any rows below the ninth city and save.',
         'در ترکیب‌بندی اصلی «صفحات شهرها» را انتخاب کنید و Page data… را بزنید. با Save and connect Excel file… یک فایل تازه به نام pages-weather.xlsx در پوشهٔ تمرین ذخیره کنید. در اکسل همین فایل تازه را باز کنید. عنوان‌های برگهٔ Data را نگه دارید، ردیف‌های اولیه را با نه ردیف نمونهٔ دانلودشده جایگزین و ذخیره کنید. اگر بعد از شهر نهم ردیفی از دادهٔ قبلی باقی مانده، آن را حذف کنید.',
-        'في التركيبة الأم حدّد <bdi>صفحات شهرها</bdi> وافتح Page data…. اختر Save and connect Excel file… واحفظ ملفًا جديدًا باسم pages-weather.xlsx في مجلد التمرين. افتح الملف المتصل في Excel. احتفظ بترويسة ورقة Data، واستبدل صفوف البداية بصفوف المثال التسعة ثم احفظ. امسح أي مدن متبقية أسفل الصف التاسع.',
+        'في «نشرة الطقس الإقليمية» حدّد «توقعات المدن» وافتح <bdi dir="ltr">Page data…</bdi>. اختر <bdi dir="ltr">Save and connect Excel file…</bdi> واحفظ ملفًا جديدًا باسم <bdi dir="ltr">pages-weather.xlsx</bdi> في مجلد التمرين. افتح الملف المتصل في Excel واحتفظ بعناوين الأعمدة في ورقة <bdi dir="ltr">Data</bdi>. استبدل صفوف المدن بالصفوف التسعة من الملف المنزّل. احذف أي صفوف تحت المدينة التاسعة واحفظ الملف.',
       ],
       [
-        'Click Reload connected file. Designer rebuilds the page items from the file. When editing directly in the page grid instead, use Apply and make pages to commit the grid. Open Preview and advance to page two using the authored page timing or Next when enabled. Bushehr should show 26 with the snow icon. Change 26 to 29 in Excel and select بارانی for the same row, then save, Reload and Play again. Confirm 29 and the rain icon on page two.',
+        'Click Reload connected file to rebuild the pages from the file. If you edit directly in the grid, use Apply and make pages. In Preview, wait for page two or use Next when enabled. Bushehr should show 26 and the snow icon. In Excel, set Bushehr to 29 and choose Rain. Save, reload and play again to check the new temperature and rain icon.',
         'Reload connected file را بزنید. Designer صفحه‌ها را با دادهٔ فایل دوباره می‌سازد. اگر مستقیم در جدول پنجره ویرایش می‌کنید، Apply and make pages تغییرات جدول را ثبت می‌کند. در Preview با زمان‌بندی صفحه‌ها یا با Next در صورت فعال بودن، به صفحهٔ دوم بروید. دمای بوشهر باید ۲۶ و آیکون آن برفی باشد. در اکسل دما را ۲۹ و وضعیت همین ردیف را «بارانی» کنید. ذخیره کنید، Reload را بزنید و دوباره پخش کنید؛ در صفحهٔ دوم باید ۲۹ و آیکون باران ببینید.',
-        'اضغط Reload connected file ليعيد Designer إنشاء الصفحات من صفوف الملف. عند التعديل داخل جدول النافذة استخدم Apply and make pages لاعتماد الصفوف. في Preview انتقل إلى الصفحة الثانية بحسب توقيت العرض أو باستخدام Next إذا كان مفعّلًا. يجب أن تظهر بوشهر بدرجة ٢٦ مع رمز الثلج. غيّر الدرجة في Excel إلى ٢٩ واختر بارانی للمدينة نفسها، ثم احفظ وأعد القراءة والتشغيل وتحقق من ظهور ٢٩ ورمز المطر في الصفحة الثانية.',
+        'اضغط <bdi dir="ltr">Reload connected file</bdi> لإعادة بناء الصفحات من الملف. عند التعديل داخل الجدول استخدم <bdi dir="ltr">Apply and make pages</bdi>. في <bdi dir="ltr">Preview</bdi> انتظر الصفحة الثانية أو استخدم <bdi dir="ltr">Next</bdi> إذا كان مفعّلًا. تظهر بوشهر بدرجة ٢٦ مع رمز الثلج. غيّر الدرجة في Excel إلى ٢٩ واختر «ممطر». احفظ الملف وأعد قراءته وشغّل المعاينة للتحقق من الدرجة الجديدة ورمز المطر.',
       ],
       [
         'Export the outer composition. Place the working workbook in the station’s Shared files folder at the exact relative path printed beside CG Control file. In CG Control load it on a test row. In Inspector use the all pages section for the outer Sequence. Its first read uses the authored file. After an external edit press its Reload, check the page and row counts, then Update or Update on air to commit. Editing Excel alone will not refresh the broadcast. With no column locks, a seventeenth row creates a third page in this layout.',

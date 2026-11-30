@@ -1,4 +1,24 @@
 chapter(
+  'introduction',
+  'start',
+  ['Meet CG Control', 'آشنایی با CG Control', 'التعرّف إلى CG Control'],
+  [
+    `<p>CG Control is the operator’s desk for graphics. A designer supplies a template; you load it onto a numbered layer, enter the text for this programme and decide when the graphic appears on the channel.</p>
+<h3>Read the console</h3><p>Each row in <strong>Layers</strong> represents a layer on the selected channel. Select a loaded row to see its editable fields in the <strong>Inspector</strong>. The <strong>PVW</strong> monitor is your local rehearsal picture. The <strong>PGM</strong> monitor shows the return from the channel.</p>
+<h3>Rehearse a graphic for the first time</h3><ol><li>Sign in and check the channel name. Use a test channel and an empty row. If this is the station’s first connection, follow the connection chapter next.</li><li>Choose <strong>Load</strong> on the empty row and select a station template. Enable <strong>ON PVW</strong> for that row.</li><li>Click <strong>Play</strong> inside the Preview monitor. Watch the graphic enter PVW while PGM continues to show the existing channel output. Click <strong>Stop</strong> in Preview to rehearse its exit.</li></ol>
+<p>The Play button on the layer row sends that graphic to the channel. The first playout exercise later in this section walks through that step on a test channel.</p>`,
+    `<p>اپراتور با <bdi>CG Control</bdi> گرافیک‌های برنامه را آماده و پخش می‌کند. طراح قالب را می‌سازد؛ شما آن را روی یک لایهٔ شماره‌دار بارگذاری می‌کنید، متن همان برنامه را می‌نویسید و زمان نمایش گرافیک روی آنتن را تعیین می‌کنید.</p>
+<h3>پنل‌های کنسول را بشناسید</h3><p>در بخش «لایه‌ها»، هر ردیف مربوط به یک لایه از کانال انتخاب‌شده است. یک ردیفِ بارگذاری‌شده را انتخاب کنید تا فیلدهای قابل ویرایش آن در پنل «ویژگی‌ها» دیده شود. مانیتور <bdi>PVW</bdi> برای تمرین روی همین کنسول است. مانیتور <bdi>PGM</bdi> تصویر برگشتی کانال را نشان می‌دهد.</p>
+<h3>اولین گرافیک را در پیش‌نمایش ببینید</h3><ol><li>وارد حساب خود شوید و نام کانال را بررسی کنید. برای تمرین یک کانال آزمایشی و یک ردیف خالی انتخاب کنید. اگر این اولین اتصال ایستگاه است، ابتدا فصل بعد را بخوانید.</li><li>در ردیف خالی «بارگذاری» را بزنید و یکی از قالب‌های ایستگاه را انتخاب کنید. «نمایش در PVW» را برای همان ردیف فعال کنید.</li><li>«پخش» را در خودِ مانیتور پیش‌نمایش بزنید. گرافیک در <bdi>PVW</bdi> ظاهر می‌شود و در <bdi>PGM</bdi> همچنان خروجی قبلی کانال را می‌بینید. برای تمرین خروج گرافیک، «توقف» را در همان مانیتور بزنید.</li></ol>
+<p>دکمهٔ «پخش» در ردیف لایه، گرافیک را روی آنتن می‌فرستد. در تمرین پخش این بخش، همین مرحله را روی کانال آزمایشی انجام می‌دهید.</p>`,
+    `<p>يستخدم المشغّل <bdi>CG Control</bdi> لتحضير رسومات البرنامج وبثّها. يسلّمك المصمّم قالباً، فتحمّله على طبقة مرقّمة وتدخل النص الخاص بالحلقة وتختار لحظة عرضه على القناة.</p>
+<h3>تعرّف إلى لوحة التشغيل</h3><p>يمثّل كل صف في «الطبقات» طبقة في القناة المحددة. اختر صفاً يحتوي على قالب لتظهر حقوله القابلة للتعديل في لوحة «الخصائص». تعرض شاشة <bdi>PVW</bdi> المعاينة المحلية، وتعرض شاشة <bdi>PGM</bdi> الصورة الراجعة من القناة.</p>
+<h3>عاين أول رسم</h3><ol><li>سجّل الدخول وتحقق من اسم القناة. اختر قناة اختبار وصفاً فارغاً. إذا كان هذا أول اتصال للمحطة، اتبع خطوات الاتصال في الفصل التالي أولاً.</li><li>اضغط «تحميل» في الصف الفارغ واختر أحد قوالب المحطة. فعّل عرضه في <bdi>PVW</bdi> من الصف نفسه.</li><li>اضغط «تشغيل» داخل شاشة المعاينة. يظهر الرسم في <bdi>PVW</bdi> وتستمر شاشة <bdi>PGM</bdi> في عرض خرج القناة. اضغط «إيقاف» في شاشة المعاينة لتجربة خروج الرسم.</li></ol>
+<p>يرسل زر «تشغيل» الموجود في صف الطبقة الرسم إلى القناة. يشرح تمرين البث في هذا القسم كيفية تنفيذ هذه الخطوة على قناة اختبار.</p>`,
+  ],
+);
+
+chapter(
   'start',
   'start',
   ['First exercise with a graphic', 'تمرین اول با یک قالب گرافیکی', 'التمرين الأول على قالب رسومي'],

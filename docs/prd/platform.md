@@ -137,11 +137,11 @@ while using the apps, including on stations that lack internet access.
 **Acceptance:**
 
 - WHEN a Designer user opens the guide from Home or Help THEN the bundled HTML
-  opens in place and offers the first lower-third exercise and additional chapters
+  starts with the product, a simple text layer and the workspace, before the lower-third exercise and advanced workshops
 - WHEN a Control operator opens the guide from the application header THEN the
-  bundled HTML follows the interface language and offers a preview and playout exercise
+  bundled HTML introduces the operator console and previews a first graphic in the interface language before the playout exercise
 - WHEN a guide reader changes language THEN Persian and Arabic read right to left
-  and English reads left to right
+  and English reads left to right; Designer examples show names and artwork in the chosen language and enlarge in that language
 - WHEN a reader opens a feature chapter THEN it explains where to find the control, how to use it, and how to check the result
 - WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
 - WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched

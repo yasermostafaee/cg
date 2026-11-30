@@ -9,14 +9,14 @@ offer navigable instructions for the user's workflow.
 #### Scenario: Open Designer guidance from Home or Help
 
 - **WHEN** the user opens User guide from Home or Documentation from the editor's Help menu
-- **THEN** Designer shows its HTML guide and the first lower-third exercise
+- **THEN** Designer opens an introduction with a blank-project text exercise and a tour of its workspace
 - **AND** Start Tutorial from Help opens the same guide at the first exercise
 
 #### Scenario: Open Control guidance in the interface language
 
 - **WHEN** the operator opens User guide from the Control header
 - **THEN** the app displays the bundled guide in the current interface language
-- **AND** the operator can read the preview and playout instructions and return to the console
+- **AND** the first chapter explains the console, identifies the monitors, and walks through local rehearsal before live playout
 
 ### Requirement: Readers can change the guide language
 
@@ -29,6 +29,8 @@ reading direction appropriate to the selected language.
 - **THEN** headings, chapters, and navigation appear in that language and read right to left
 - **WHEN** the reader chooses English
 - **THEN** headings, chapters, and navigation appear in English and read left to right
+- **AND** Designer illustrations with authored text, their enlarged views and the cover use examples in the selected language, retaining actual interface labels
+- **AND** the contents and next-chapter links place orientation and first exercises ahead of advanced workshops, while keeping existing direct chapter links
 
 ### Requirement: Both manuals provide an illustrated feature reference
 

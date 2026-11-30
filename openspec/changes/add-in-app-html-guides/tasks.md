@@ -10,3 +10,13 @@
 - [x] Preserve the embedded Control guide's accessible name and frame title when the pointer enters it, including during chapter navigation.
 - [x] Verify `aeb45487` on Linux, including both in-app guides. Designer passed 497 Playwright tests and CG Control passed 590. [Linux run 46326354333](https://github.com/yasermostafaee/cg/actions/runs/46326354333).
 - [x] Copy the three 1.3.0 internal installers for `aeb45487` and verify their SHA-256 checksums. The installed application payloads contain 41 Control guide assets and 54 Designer guide assets matching that commit, including all 56 screenshots. [Windows installer run 46330674515](https://github.com/yasermostafaee/cg/actions/runs/46330674515).
+
+## Reader orientation and language-matched samples
+
+- [x] Begin both manuals with the product, its workspace and a first practice task. Keep the explicit Designer tutorial deep link and move advanced workshops to the end of the contents.
+- [x] Photograph 19 Designer examples separately in English and Arabic, keep the original Persian captures, and use the matching artwork in the library, chapter and enlarged image.
+- [x] Bundle editable English and Arabic practice projects for the guest title, crawl, weather cards and paged weather. Supply matching workbooks and CSV for the nine-city exercise.
+- [x] In Windows Edge, open both built guides through the application UI. Follow each introductory sequence, switch the Designer example between English, Arabic and Persian, enlarge it, and download a practice file.
+- [x] Open all 258 chapter routes from disk in Edge across English, Persian and Arabic. Check shelf links, narrow layout, search, figure zoom and downloads of eight localized Designer projects and the two localized weather workbooks.
+- [x] Verify the two localized weather workbooks against the application reader. Both match the corresponding CSV headings, nine city rows and weather choices.
+- [x] Verify both packaged guides and shelf links in four focused release tests. Confirm through a Turbo dry run that both builds and the release test hash the guide assets they use.

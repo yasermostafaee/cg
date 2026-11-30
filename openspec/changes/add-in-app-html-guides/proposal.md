@@ -5,7 +5,7 @@ The original quick-start left the author without a property reference and the op
 ## What Changes
 
 - Supply searchable, illustrated HTML manuals in English, Persian and Arabic.
-- Follow the actual editor and operator controls from a first exercise through detailed reference chapters, worked examples, and expected results.
+- Follow the actual editor and operator controls from a product introduction and workspace tour through first exercises, detailed reference chapters, worked examples, and expected results.
 - Illustrate panels with captures from the applications and explain changes over time with controllable diagrams.
 - Keep local, in-app and desktop documentation on the same files.
 

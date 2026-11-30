@@ -3,8 +3,7 @@
   const product = document.body.dataset.product;
   const langs = ['en', 'fa', 'ar'];
   const groups = {
-    start: ['First exercise', 'تمرین اول', 'التمرين الأول'],
-    workshops: ['Practical workshops', 'کارگاه‌های عملی', 'تمارين عملية'],
+    start: ['Getting started', 'شروع کار', 'الخطوات الأولى'],
     workspace: ['Workspace', 'محیط کار', 'مساحة العمل'],
     elements: ['Elements and their properties', 'عناصر و ویژگی‌ها', 'العناصر وخصائصها'],
     data: ['Fields and data', 'فیلدها و داده‌ها', 'الحقول والبيانات'],
@@ -13,6 +12,7 @@
     playout: ['Preview and playout', 'پیش‌نمایش و پخش', 'المعاينة والبث'],
     plates: ['Multi-plate graphics', 'گرافیک چندقاب', 'الرسومات متعددة الإطارات'],
     station: ['Station setup', 'تنظیمات ایستگاه', 'إعداد المحطة'],
+    workshops: ['Practical workshops', 'کارگاه‌های عملی', 'تمارين عملية'],
   };
   const labels = {
     title:
@@ -59,7 +59,7 @@
   navContent.append($('search-label'), search, menu);
   directory.append(navToggle, navContent);
   let activeLanguage = 'fa',
-    activeId = 'start',
+    activeId = 'introduction',
     languageIndex = 1;
   const txt = (values) => values[languageIndex];
   function expandDirectory(open) {
@@ -79,7 +79,7 @@
       ? id
       : manualChapters.has(oldLinks[id])
         ? oldLinks[id]
-        : 'start';
+        : 'introduction';
   }
   const fold = (s) =>
     s
@@ -115,10 +115,19 @@
     'refresh-file-data',
     'crawl-file-delimiters',
   ]);
-  const category = (item) => (workshopIds.has(item.id) ? 'workshops' : item.group);
+  const firstChapters =
+    product === 'designer'
+      ? ['introduction', 'projects', 'workspace', 'start']
+      : ['introduction', 'connect-sign-in', 'console-workspace', 'start'];
+  function category(item) {
+    if (firstChapters.includes(item.id)) return 'start';
+    return workshopIds.has(item.id) ? 'workshops' : item.group;
+  }
   function ordered() {
     return Object.keys(groups).flatMap((g) =>
-      Array.from(manualChapters.values()).filter((c) => category(c) === g),
+      g === 'start'
+        ? firstChapters.map((id) => manualChapters.get(id))
+        : Array.from(manualChapters.values()).filter((c) => category(c) === g),
     );
   }
   function renderMenu() {
@@ -169,7 +178,7 @@
     button.className = 'shot';
     button.type = 'button';
     button.setAttribute('aria-label', txt(labels.enlarge) + ' · ' + cap);
-    img.src = 'pictures/' + pic.image + '.webp';
+    img.src = 'pictures/' + (pic.localizedImages[activeLanguage] ?? pic.image) + '.webp';
     img.alt = cap;
     button.append(img);
     fig.append(button, caption);
@@ -183,6 +192,7 @@
     return fig;
   }
   function render(resetScroll) {
+    if (lightbox.open) lightbox.close();
     route();
     document.documentElement.lang = activeLanguage;
     document.documentElement.dir = activeLanguage === 'en' ? 'ltr' : 'rtl';

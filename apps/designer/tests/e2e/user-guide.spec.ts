@@ -13,7 +13,27 @@ test('the bundled Designer guide opens from Home, Help, and Start Tutorial', asy
   await expect(html).toHaveAttribute('dir', 'ltr');
   await expect(guide.getByRole('heading', { name: 'CG Designer user guide' })).toBeVisible();
 
-  await guide.getByRole('button', { name: 'فارسی', exact: true }).click();
+  await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'en-introduction');
+  const openingPhoto = guide.locator('.shot img').first();
+  for (const [language, path] of [
+    ['English', 'en/workspace'],
+    ['العربية', 'ar/workspace'],
+    ['فارسی', 'workspace'],
+  ]) {
+    await guide.getByRole('button', { name: language, exact: true }).click();
+    await expect(openingPhoto).toHaveAttribute('src', 'pictures/' + path + '.webp');
+    await guide.locator('.shot').first().click();
+    const enlarged = guide.locator('#lightbox img');
+    await expect(enlarged).toHaveAttribute('src', new RegExp('/pictures/' + path + '\\.webp$'));
+    await expect
+      .poll(() => enlarged.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(100);
+    await guide.locator('#close-photo').click();
+  }
+  for (const chapter of ['projects', 'workspace', 'start']) {
+    await guide.locator('#adjacent a').last().click();
+    await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'fa-' + chapter);
+  }
   await expect(html).toHaveAttribute('lang', 'fa');
   await expect(html).toHaveAttribute('dir', 'rtl');
   await expect
@@ -73,4 +93,9 @@ test('the bundled Designer guide opens from Home, Help, and Start Tutorial', asy
   await page.getByRole('menuitem', { name: 'Start Tutorial', exact: true }).click();
   await expect(guide.locator('#reading > section')).toHaveAttribute('id', 'en-start');
   await expect(guide.getByRole('heading', { name: 'First lower-third exercise' })).toBeInViewport();
+  const projectDownload = page.waitForEvent('download');
+  await guide.getByRole('link', { name: 'Guest lower third project' }).click();
+  const project = await projectDownload;
+  expect(project.suggestedFilename()).toBe('guest-lower-third.cgproj');
+  expect(await project.failure()).toBeNull();
 });
