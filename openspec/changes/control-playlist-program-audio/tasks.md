@@ -82,5 +82,5 @@
 
 - [x] Carry the revision-matched configured gain in native mute requests from both mixer entry points, automatic preset or Focus changes and the final owned restore.
 - [x] Exercise HTTP refusal of a missing gain, preserved non-unity gain, unity mute and restoration, and confirmation of original mute before enabling a soloed frame. The strict HTTP fixture rejected the previous Bridge at −6 dB and passed with the correction; 34 focused Bridge tests passed.
-- [x] Verify refusal and Refresh in the live plate dialog at normal and narrow widths, including RTL. Chromium and Edge exercised refusal and Refresh at 1100, 500 and 380 pixels.
+- [x] Verify refusal and Refresh in the live plate dialog at normal and narrow widths, including RTL. Chromium and Edge exercised refusal and Refresh at 1100, 500 and 380 pixels. The full [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/46504228437/job/142150178436) passed on `26527d92`.
 - [ ] Confirm OFF, audible frame SOLO, and Stop/Clear restoration on the target Playout output with an authorized operator.
