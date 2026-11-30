@@ -146,6 +146,8 @@ while using the apps, including on stations that lack internet access.
 - WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
 - WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched
 - WHEN the reader prints from either guide THEN the current chapter prints by default and the reader can print the entire guide in chapter order
+- WHEN the reader right-clicks in either guide or in the header or footer of its app dialog THEN the context menu offers Print in the guide language and prints the open chapter
+- WHEN the reader chooses Print from the standalone library's right-click menu THEN the library index prints in its selected language
 - WHEN a chapter extends beyond one sheet THEN its text, tables, illustrations and static instructional examples flow across paper pages in the selected language
 - WHEN an internal installer set is requested for guide testing THEN all three installers come from the same commit that passed both complete Linux browser suites.
   **Notes:** `openspec/changes/add-in-app-html-guides/`.

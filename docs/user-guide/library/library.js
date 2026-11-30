@@ -24,3 +24,4 @@ for (const button of document.querySelectorAll('[data-lang]'))
   });
 window.addEventListener('hashchange', showLanguage);
 showLanguage();
+installGuidePrintMenu(() => window.print());

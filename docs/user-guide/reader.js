@@ -324,10 +324,17 @@
     event.preventDefault();
     if (!event.repeat) void printGuide('chapter');
   });
+  const openPrintMenu = installGuidePrintMenu(() => void printGuide('chapter'));
   window.addEventListener('message', (event) => {
     if (!embedded || event.source !== window.parent) return;
     const { type, scope } = event.data ?? {};
-    if (type === 'cg-user-guide:sync') publishPrintContent('chapter', false);
+    if (
+      type === 'cg-user-guide:context-menu' &&
+      Number.isFinite(event.data.x) &&
+      Number.isFinite(event.data.y)
+    ) {
+      openPrintMenu(event.data.x, event.data.y);
+    } else if (type === 'cg-user-guide:sync') publishPrintContent('chapter', false);
     else if (type === 'cg-user-guide:print' && (scope === 'chapter' || scope === 'manual'))
       void printGuide(scope);
   });

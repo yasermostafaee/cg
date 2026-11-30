@@ -26,3 +26,5 @@
 - [x] Add chapter and whole-guide print actions with clean paged flow, localized figures and static illustration stages.
 - [x] Keep a printable chapter in the host document while the guide is open, and route the reader’s chapter and whole-guide actions through the same native print dialog.
 - [x] Print the open chapter from both built apps and from disk in Edge, in English, Persian and Arabic. The two-page A4 outputs include both figures and the final instructions. Print the complete Persian Designer and Arabic Control manuals through both entry points and verify chapter order. A small-paper table spans three pages with its header repeated.
+- [x] Add localized Print to the right-click menu inside both readers and their application dialogs. Print the current chapter from either location and the index from the standalone library.
+- [x] Verify the single Print item in both built applications and the standalone readers and library. Six focused Edge tests cover the native PDF, modal and document context menus, keyboard dismissal, Arabic and Persian labels, and a narrow viewport. Native browser inspection confirmed exactly one context action in both products.

@@ -63,3 +63,20 @@
 .book li {
   margin-block: 0.25rem;
 }
+
+@media print {
+  .mast {
+    display: none;
+  }
+  .library {
+    padding: 0;
+  }
+  .book-grid {
+    display: block;
+  }
+  .book {
+    break-inside: avoid-page;
+    margin-block-end: 4mm;
+    overflow: visible;
+  }
+}

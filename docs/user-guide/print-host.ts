@@ -135,6 +135,28 @@ export function attachGuidePrint(frame: HTMLIFrameElement): () => void {
   function sync() {
     frame.contentWindow?.postMessage({ type: 'cg-user-guide:sync' }, '*');
   }
+  // Pointer events inside a frame stay in that document. Forward a click on the
+  // surrounding guide dialog to the same menu, at the nearest edge of the reader.
+  const dialog = frame.closest<HTMLElement>('[role="dialog"]');
+  function openContextMenu(x: number, y: number) {
+    const bounds = frame.getBoundingClientRect();
+    frame.contentWindow?.postMessage(
+      { type: 'cg-user-guide:context-menu', x: x - bounds.left, y: y - bounds.top },
+      '*',
+    );
+  }
+  function contextMenu(event: MouseEvent) {
+    event.preventDefault();
+    openContextMenu(event.clientX, event.clientY);
+  }
+  function contextKey(event: KeyboardEvent) {
+    if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+    event.preventDefault();
+    const anchor = doc.activeElement?.getBoundingClientRect() ?? frame.getBoundingClientRect();
+    openContextMenu(anchor.left, anchor.bottom);
+  }
+  dialog?.addEventListener('contextmenu', contextMenu);
+  dialog?.addEventListener('keydown', contextKey);
   win.addEventListener('message', message);
   win.addEventListener('beforeprint', beforePrint);
   win.addEventListener('afterprint', afterPrint);
@@ -143,6 +165,8 @@ export function attachGuidePrint(frame: HTMLIFrameElement): () => void {
   return () => {
     disposed = true;
     if (savedTitle !== undefined) doc.title = savedTitle;
+    dialog?.removeEventListener('contextmenu', contextMenu);
+    dialog?.removeEventListener('keydown', contextKey);
     frame.removeEventListener('load', sync);
     win.removeEventListener('message', message);
     win.removeEventListener('beforeprint', beforePrint);

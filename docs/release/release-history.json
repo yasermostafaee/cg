@@ -650,9 +650,9 @@
               "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
             },
             {
-              "fa": "با کلیک‌راست می‌توانید فصل باز را چاپ کنید. در منوی چاپ راهنما، چاپ فصل جاری و چاپ تمام فصل‌ها به زبان انتخابی در دسترس است. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
-              "en": "Right-click to print the open chapter. The guide’s Print menu also prints the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
-              "ar": "انقر بزر الفأرة الأيمن لطباعة الفصل المفتوح. تتيح قائمة الطباعة في الدليل أيضاً طباعة الفصول كلها باللغة المختارة. يتوزع النص والصور والجداول على صفحات الورق."
+              "fa": "داخل هر راهنما راست‌کلیک کنید و «چاپ» را بزنید تا فصل باز چاپ شود. از منوی چاپ بالای راهنما می‌توانید کل راهنما را هم به زبان انتخابی چاپ کنید. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
+              "en": "Right-click inside either guide and choose Print to print the open chapter. Use the Print menu at the top of the guide to print the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
+              "ar": "انقر بزر الفأرة الأيمن داخل أيٍّ من الدليلين واختر «طباعة» لطباعة الفصل المفتوح. يمكنك طباعة الدليل كاملاً باللغة المحددة من قائمة الطباعة أعلى الدليل. يتوزع النص والصور والجداول على صفحات الورق."
             }
           ]
         },

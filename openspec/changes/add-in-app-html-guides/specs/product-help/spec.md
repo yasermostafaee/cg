@@ -64,11 +64,19 @@ controls. It SHALL include static stages of the instructional illustrations.
 
 #### Scenario: Print the current chapter from the application or browser
 
-- **WHEN** the reader invokes Print in either guide or uses the chapter print action
+- **WHEN** the reader right-clicks inside either guide in the application or browser, or in the header or footer of its application dialog
+- **THEN** the context menu offers Print in the selected guide language
+- **WHEN** the reader chooses Print from that menu or uses the chapter print action
 - **THEN** the current chapter is printed in full, independently of the screen scroll position
 - **AND** a chapter that needs more than one sheet continues on the next sheet and repeats table headings
+- **AND** context menus elsewhere in the application continue to handle their own actions
 
 #### Scenario: Print the whole manual
 
 - **WHEN** the reader chooses the whole-guide print action
 - **THEN** all chapters appear in the same order as the contents, in the selected language
+
+#### Scenario: Print the standalone guide library index
+
+- **WHEN** the reader chooses Print from the standalone library's right-click menu
+- **THEN** the library index prints in its selected language
