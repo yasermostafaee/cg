@@ -1275,23 +1275,72 @@ async function controlDrive() {
   {
     const name = 'CG Control keeps native app fullscreen when a fullscreen preview closes';
     const readFullscreen = () => page.evaluate(() => window.cg.windowFullscreen.read());
-    const toggleFullscreen = () => page.evaluate(() => window.cg.windowFullscreen.toggle());
     const readNativeFullscreen = () =>
       page.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_fullscreen'));
+    const clickFullscreen = async (action) => {
+      const point = await page.evaluateWith((step) => {
+        let preview = document.getElementById('cg-smoke-fullscreen-preview');
+        if (preview === null) {
+          // First Run covers the footer here. Exercise the same API behind a trusted click
+          // without dismissing the gate. The preview button remains accessible inside fullscreen.
+          preview = document.createElement('div');
+          preview.id = 'cg-smoke-fullscreen-preview';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.style.cssText = 'position:fixed;top:8px;right:8px;z-index:2147483647';
+          preview.append(button);
+          document.body.append(preview);
+        }
+        const button = preview.querySelector('button');
+        button.textContent = step;
+        delete button.dataset.result;
+        button.onclick = async (event) => {
+          const activated = navigator.userActivation.isActive;
+          try {
+            if (!event.isTrusted) throw new Error('The fullscreen button needs a trusted click');
+            if (step === 'Enter preview fullscreen') await preview.requestFullscreen();
+            else if (step === 'Exit preview fullscreen') await document.exitFullscreen();
+            else await window.cg.windowFullscreen.toggle();
+            button.dataset.result = 'ok';
+          } catch (error) {
+            button.dataset.result = String(error) + '; user activation: ' + activated;
+          }
+        };
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (document.elementFromPoint(x, y) !== button)
+          throw new Error(step + ': click is covered');
+        return { x, y };
+      }, action);
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await page.send('Input.dispatchMouseEvent', {
+          ...point,
+          type,
+          button: 'left',
+          clickCount: 1,
+        });
+      }
+      const result = await until(
+        action,
+        () =>
+          page.evaluate(
+            () => document.querySelector('#cg-smoke-fullscreen-preview button')?.dataset.result,
+          ),
+        5000,
+      );
+      if (result !== 'ok') throw new Error(action + ': ' + result);
+    };
     try {
+      await page.send('Page.bringToFront');
       const initial = await readFullscreen();
       const initialNative = await readNativeFullscreen();
       if (initial || initialNative) throw new Error('Expected to start in windowed mode');
       try {
-        await toggleFullscreen();
+        await clickFullscreen('Enter app fullscreen');
         await until('native app fullscreen', readNativeFullscreen, 5000);
-        await page.evaluate(async () => {
-          const preview = document.createElement('div');
-          preview.id = 'cg-smoke-fullscreen-preview';
-          document.body.append(preview);
-          await preview.requestFullscreen();
-        });
-        await page.evaluate(() => document.exitFullscreen());
+        await clickFullscreen('Enter preview fullscreen');
+        await clickFullscreen('Exit preview fullscreen');
         await until(
           'the console to remain in app fullscreen',
           async () => (await readFullscreen()) && (await readNativeFullscreen()),
@@ -1301,9 +1350,8 @@ async function controlDrive() {
         await page.evaluate(async () => {
           const preview = document.getElementById('cg-smoke-fullscreen-preview');
           if (preview && document.fullscreenElement === preview) await document.exitFullscreen();
-          preview?.remove();
         });
-        if (await readFullscreen()) await toggleFullscreen();
+        if (await readFullscreen()) await clickFullscreen('Exit app fullscreen');
         await until(
           'the original window mode',
           async () => !(await readFullscreen()) && !(await readNativeFullscreen()),
@@ -1312,7 +1360,19 @@ async function controlDrive() {
       }
       check(name, true);
     } catch (error) {
-      check(name, false, String(error));
+      const state = await page
+        .evaluate(() => ({
+          focus: document.hasFocus(),
+          visibility: document.visibilityState,
+          enabled: document.fullscreenEnabled,
+          element: document.fullscreenElement?.nodeName ?? null,
+        }))
+        .catch(() => null);
+      check(name, false, String(error) + '; ' + JSON.stringify(state));
+    } finally {
+      await page.evaluate(() => {
+        document.getElementById('cg-smoke-fullscreen-preview')?.remove();
+      });
     }
   }
   page.close();

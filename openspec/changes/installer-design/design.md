@@ -79,8 +79,9 @@ WebView2 or replacing files cannot be interrupted safely.
 ("Service CGBridge · running"); the engine's first `WARNINGS:` line in caution ink, with "Open log".
 "Launch when ready" (apps) / "Open CG Bridge status" (CG Bridge) is the one option, ticked; Finish acts
 on it — the app through its Start-menu shortcut (its AppUserModelID), CG Bridge's `/health` in the
-browser — both opened through the desktop's own shell, so nothing launched from CG Bridge's elevated
-setup runs elevated. **Error**: the reason in words (CG Bridge: the step its log says failed; the apps:
+browser. A wizard running with an unelevated process token opens the target directly. An elevated
+wizard, or one whose token cannot be read, uses the existing desktop-shell route and fallback.
+**Error**: the reason in words (CG Bridge: the step its log says failed; the apps:
 the step that was running), "Open log" (CG Bridge's `install.log`; the apps' setup log in `%TEMP%`),
 Close. Exit codes stay the engine's contract: 0 done, 1 cancelled, 2 failed.
 

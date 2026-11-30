@@ -766,6 +766,11 @@
               "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
               "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
               "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها با عرض معمول، دکمه‌های ورق زدن، شمارهٔ صفحه و دکمهٔ «برو» در یک ردیف جا می‌گیرند، حتی وقتی کتاب بیش از صد صفحه دارد.",
+              "en": "In the default Inspector, Previous, the page number, Next and Go fit on one line, including in books with more than 100 pages.",
+              "ar": "في لوحة الخصائص بعرضها المعتاد، تظهر أزرار السابق والتالي والانتقال ورقم الصفحة في صف واحد، حتى في الكتب التي تتجاوز مئة صفحة."
             }
           ]
         },
@@ -795,15 +800,20 @@
         },
         {
           "title": {
-            "fa": "نصب بی‌صدای CG Control",
-            "en": "Unattended CG Control installation",
-            "ar": "تثبيت CG Control دون تدخل المستخدم"
+            "fa": "نصب و اجرای نخست",
+            "en": "Installation and first launch",
+            "ar": "التثبيت والتشغيل الأول"
           },
           "items": [
             {
               "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
               "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
               "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
+            },
+            {
+              "fa": "وقتی نصاب را با حساب معمولی اجرا می‌کنید، دکمهٔ «پایان» برنامه را با همان سطح دسترسی باز می‌کند.",
+              "en": "When you run Setup without elevation, Finish opens the application with the same permissions.",
+              "ar": "عند تشغيل برنامج التثبيت بصلاحيات عادية، يفتح زر «إنهاء» التطبيق بالصلاحيات نفسها."
             }
           ]
         },

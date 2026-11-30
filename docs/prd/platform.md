@@ -4018,6 +4018,9 @@ keyboard and UI Automation, sharp at 150 % and 200 %, still under reduced motion
 unavailable THEN the first screen opens all the same; WHEN packed THEN each installer is at most 15 MB
 larger than its engine.
 
+When the operator finishes an unelevated setup, the installed app opens through its shortcut
+with the setup process’s permissions. Elevated setup requests the launch through the desktop shell.
+
 CG Control includes the vendor installer for the direct NDI preview runtime. Guided installation
 offers it when missing. Silent and passive installation defer this system-wide prerequisite, as
 does an explicit `/NDI=defer` during guided installation. Administrators can provision the

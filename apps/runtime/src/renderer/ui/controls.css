@@ -2988,6 +2988,13 @@ textarea.cg-field--autogrow {
   flex-wrap: wrap;
   min-width: 0;
 }
+.cg-book__turn {
+  column-gap: var(--r-space-1);
+}
+.cg-book__turn .cg-btn {
+  padding-inline: var(--r-space-2);
+  gap: var(--r-space-1);
+}
 .cg-book-count {
   font-variant-numeric: tabular-nums;
   color: var(--r-text-muted);

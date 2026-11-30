@@ -33,6 +33,9 @@
       the narrow PGM/PVW companions, the four-preset row and Sequence fields at 200% text.
 - [x] Windows Edge passed all seven Inspector geometry cases, including Timing and Position
       borders with the English, Persian and Arabic disclosures.
+- [x] Chromium and Edge verified same-line Sequence navigation in the indented Fields section
+      at 1280×720 with a 105-page book in English, Persian and Arabic. At 200% text the controls
+      wrap within the panel. All 20 focused geometry and book cases passed across both browsers.
 
 The [Linux run for c019352a](https://github.com/yasermostafaee/cg/actions/runs/43015973303/job/130509988163)
 found five layout failures that prompted the companion-width and Sequence-width follow-up.

@@ -128,3 +128,7 @@ The first [Windows smoke run](https://github.com/yasermostafaee/cg/actions/runs/
 verified the saved Persian and Arabic installer language requests. It could not read the language of
 the first window after Finish or verify nested fullscreen. The runner logged access denied on
 closing the launched processes and WebView2 rejected a scripted fullscreen request.
+
+- [x] Read the setup process token before opening the installed shortcut. Unelevated setup launches
+      it directly. Elevated or unknown setup retains the desktop-shell route and fallback.
+- [ ] Verify the first app window after Finish on a clean Windows runner.

@@ -163,10 +163,11 @@ test('delta A — the book block at 1280×720 and 200 % text, in RTL: no empty b
   const page = app.page;
   await page.setViewportSize({ width: 1280, height: 720 });
   const templateId = 'tpl-e2e-load-fit';
-  await app.importVcg('load-fit.vcg', await buildTelavat2Vcg({ templateId, pages: 4 }));
+  await app.importVcg('load-fit.vcg', await buildTelavat2Vcg({ templateId, pages: 105 }));
   await app.selectStackRow(templateId);
   const block = app.inspector.locator('[data-book]');
   const caption = block.locator('[data-book-thumb][data-current] figcaption');
+  await expect(block.getByTestId('book-counter')).toHaveText('1 / 105');
   const captionAtRest = (await caption.boundingBox())?.height ?? 0;
 
   // The instrument, proved live: a bare `1 / 4` in an RTL span IS drawn reversed, and it says so.
@@ -193,7 +194,7 @@ test('delta A — the book block at 1280×720 and 200 % text, in RTL: no empty b
       },
       [size, dir] as const,
     );
-    // Page 1 of 4: three faces, every one a page.
+    // The first page has three faces and a three-digit total in the turning row.
     const thumbs = block.locator('[data-book-thumb]');
     await expect(thumbs, label).toHaveCount(3);
     for (const thumb of await thumbs.all()) {
@@ -201,6 +202,25 @@ test('delta A — the book block at 1280×720 and 200 % text, in RTL: no empty b
     }
     // The block, its strip and its management row inside the Inspector, side to side.
     const panel = await app.inspector.boundingBox();
+    const turns = await block.locator('.cg-book__turn').evaluate((row) =>
+      [...row.querySelectorAll('button, input')].map((control) => {
+        const { left, right, top, height } = control.getBoundingClientRect();
+        return { left, right, centre: top + height / 2 };
+      }),
+    );
+    expect(turns, `${label}: four turning controls`).toHaveLength(4);
+    for (const control of turns) {
+      expect(control.left, `${label}: turning control left`).toBeGreaterThanOrEqual(panel!.x - 0.5);
+      expect(control.right, `${label}: turning control right`).toBeLessThanOrEqual(
+        panel!.x + panel!.width + 0.5,
+      );
+      if (size === '') {
+        expect(
+          Math.abs(control.centre - turns[0]!.centre),
+          `${label}: one turning row`,
+        ).toBeLessThan(1);
+      }
+    }
     for (const part of ['.cg-book__strip', '[data-book-load]']) {
       const box = await block.locator(part).boundingBox();
       expect(box, `${label}: ${part}`).not.toBeNull();
@@ -216,16 +236,16 @@ test('delta A — the book block at 1280×720 and 200 % text, in RTL: no empty b
         `${label}: the Manage pages button`,
       ).toBeLessThanOrEqual((panel?.x ?? 0) + (panel?.width ?? 0) + 0.5);
     }
-    // The readouts say `1 / 4`, never `4 / 1`: the strip's counter and the row's.
+    // Both readouts keep the current page before the total.
     expect(await caption.evaluate(readsLeftToRight), `${label}: the strip's counter`).toBe(true);
     const rowCounter = app.stackRow(templateId).first().locator('[data-page-counter]');
     expect(await rowCounter.evaluate(readsLeftToRight), `${label}: the row's counter`).toBe(true);
-    // The page box, then its ` / 4`, left to right.
+    // The page box and its total stay left to right.
     const pageBox = await block
       .getByRole('textbox', { name: 'Page number of Sequence' })
       .boundingBox();
     const of = await block.locator('.cg-book__of').boundingBox();
-    expect((pageBox?.x ?? 0) < (of?.x ?? 0), `${label}: the page box before its / 4`).toBe(true);
+    expect((pageBox?.x ?? 0) < (of?.x ?? 0), `${label}: the page box before its total`).toBe(true);
     if (size === '200%') {
       // The positive control: the text really grew.
       expect((await caption.boundingBox())?.height ?? 0, label).toBeGreaterThan(

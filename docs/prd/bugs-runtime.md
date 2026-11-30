@@ -14400,11 +14400,13 @@ timing, including each look's title visibility.
 The original heading and section drew two rules. Removing one left extra space before
 Position and no divider above Timing.
 
-**Expected.** Each section after the layer summary starts with one divider. Collapsed
-sections have equal vertical spacing in English, Persian and Arabic.
+**Expected.** Draw one divider at the end of each section. Indent the body under its heading.
+Collapsed sections have equal vertical spacing in English, Persian and Arabic. The book’s
+Previous, page number, Next and Go controls fit on one line at the default Inspector width.
 
 **Regression.** The Inspector browser test checks section heights and divider widths
-in all three interface languages, including after expanding Timing again.
+in all three interface languages, including after expanding Timing again. The Sequence
+book tests check the turning controls at 1280 × 720 and containment at 200% text size.
 
 ## [~] B-469 — Animate an on-air frame past a neighbouring frame ⟨priority: high — owner, 2026-11-29⟩ — `openspec/changes/animate-live-frame-placement/`
 

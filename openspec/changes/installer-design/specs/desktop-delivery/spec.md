@@ -103,6 +103,8 @@ multi-resolution source. The window SHALL carry no explanatory prose beyond the 
 - **WHEN** the engine exits `0` **THEN** Done reads "<product> is installed" (or "updated"), offers
   "Launch when ready" (CG Bridge: "Open CG Bridge status") and one primary, Finish — and Finish with the
   option ticked starts the app (opens `/health`)
+- **WHEN** a per-user setup has an unelevated process token **THEN** Finish opens the installed shortcut in that context, even when Explorer has greater permissions
+- **WHEN** the setup process is elevated or its token cannot be read **THEN** Finish requests the launch through the desktop shell
 - **WHEN** CG Bridge's engine warned **THEN** Done shows its first warning in one line, with "Open log"
 - **WHEN** the engine fails, or the installer is damaged **THEN** Error gives the reason in words, "Open
   log" and Close, and Close exits `2`

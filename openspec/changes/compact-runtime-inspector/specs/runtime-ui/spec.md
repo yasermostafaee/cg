@@ -96,3 +96,4 @@ SHALL group the available Preset effect and Input effect controls together.
 - **WHEN** the selected template has a Sequence field with page navigation and Manage pages
 - **THEN** the page strip and controls use the full width below the field name
 - **AND** page navigation and Manage pages fit on their respective rows at the normal Inspector width
+- **AND** Previous, the page number, Next and Go remain aligned inside the indented Fields section in both reading directions. Where larger text or a narrower panel requires wrapping, every control stays within the panel.

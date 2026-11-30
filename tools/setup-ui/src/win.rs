@@ -425,11 +425,45 @@ pub fn shell_open(target: &str) -> bool {
     r.0 as isize > 32
 }
 
-/// Open a file or a URL as the signed-in user — through the desktop's own shell — so a browser or
-/// an app launched from CG Bridge's elevated setup does not run elevated. Falls back to
-/// `shell_open` where the desktop shell cannot be reached.
+fn process_elevated() -> Option<bool> {
+    use windows::Win32::Security::{
+        GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+    };
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
+        let mut elevation = TOKEN_ELEVATION::default();
+        let mut returned = 0;
+        let result = GetTokenInformation(
+            token,
+            TokenElevation,
+            Some(std::ptr::from_mut(&mut elevation).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut returned,
+        );
+        let _ = CloseHandle(token);
+        result.ok().map(|_| elevation.TokenIsElevated != 0)
+    }
+}
+
+/// A per-user wizard can launch the shortcut itself. Its Explorer may run at a different
+/// integrity level. Elevated setup delegates to the desktop as before.
 pub fn shell_open_as_user(target: &str) -> bool {
-    desktop_shell_execute(target).unwrap_or(false) || shell_open(target)
+    open_in_user_context(
+        process_elevated(),
+        || shell_open(target),
+        || desktop_shell_execute(target).unwrap_or(false),
+    )
+}
+
+fn open_in_user_context(
+    elevated: Option<bool>,
+    from_setup: impl FnOnce() -> bool,
+    from_desktop: impl FnOnce() -> bool,
+) -> bool {
+    (elevated != Some(false) && from_desktop()) || from_setup()
 }
 
 fn desktop_shell_execute(target: &str) -> windows::core::Result<bool> {
@@ -503,7 +537,7 @@ pub fn var_bstr(s: &str) -> Variant {
 
 #[cfg(test)]
 mod tests {
-    use super::{bytes_written_since, file_state};
+    use super::{bytes_written_since, file_state, open_in_user_context, process_elevated};
     use std::fs::{self, OpenOptions};
     use std::io::Write;
     use std::os::windows::fs::OpenOptionsExt;
@@ -514,6 +548,29 @@ mod tests {
     impl Drop for TempDir {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn shell_launch_uses_the_existing_token_or_delegates_when_needed() {
+        assert!(process_elevated().is_some());
+        assert!(open_in_user_context(
+            Some(false),
+            || true,
+            || panic!("unexpected delegation")
+        ));
+        assert!(!open_in_user_context(
+            Some(false),
+            || false,
+            || panic!("unexpected delegation")
+        ));
+        for elevation in [Some(true), None] {
+            assert!(open_in_user_context(
+                elevation,
+                || panic!("unexpected fallback"),
+                || true
+            ));
+            assert!(open_in_user_context(elevation, || true, || false));
         }
     }
 
