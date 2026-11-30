@@ -375,6 +375,8 @@ export const SourceDefinitionSchema = z.object({
    * Present: the box is ALWAYS at `VOLUME 0` (`isPlaylistOutput`), whatever the operator asks.
    */
   playlistOf: z.number().int().positive().optional(),
+  /** This station's logical channel, verified from D10's explicit Playlist host and channel. */
+  playlistStationChannel: z.number().int().positive().optional(),
   /** `PLAYOUT-SOURCES-01` — a media item's facts, for the picker's second line. Media only. */
   media: z
     .object({

@@ -290,11 +290,12 @@ test('the local preview caveats are available without painting a stamp over the 
   await expect(page.locator('#rehearsal-caveats')).toHaveCount(0);
 
   const stage = page.getByRole('group', { name: 'Local preview', exact: true });
-  const caveats = await stage.getAttribute('aria-description');
-  expect(caveats ?? '', 'the browser-vs-CEF caveat').toMatch(
+  await expect(stage, 'the browser-vs-CEF caveat').toHaveAccessibleDescription(
     /can differ from the programme output/i,
   );
-  expect(caveats ?? '', 'the Live Source placeholder caveat').toMatch(/placeholder/i);
+  await expect(stage, 'the Live Source placeholder caveat').toHaveAccessibleDescription(
+    /placeholder/i,
+  );
 });
 
 test('an applied position reaches the SELECTED row’s frame and no other', async ({ app }) => {

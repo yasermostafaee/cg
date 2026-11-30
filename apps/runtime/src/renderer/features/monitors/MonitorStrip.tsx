@@ -269,10 +269,8 @@ export function MonitorStrip({
         internal item number — the visible surface is not where the roadmap gets
         tracked. The pointers live in `MonitorPanel`'s comment.
 
-        The two panes are DIFFERENT ON PURPOSE. PREVIEW is a local browser render
-        with no server involvement, so it has nothing to connect to and a "no
-        signal" label would send an operator hunting for a link that is not part of
-        the design. Only PROGRAM has a feed — the Playout's own return (C-016).
+        Preview renders the rehearsal locally. Its optional clean Playlist background
+        does not use PROGRAM's Playout return (C-016).
       */}
       {/*
         R-022 — PREVIEW is no longer a reserved empty box: it renders the

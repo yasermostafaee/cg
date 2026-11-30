@@ -304,6 +304,14 @@ describe('C-023 independent source previews through authenticated Bridge WebSock
       ]);
       b.setInputs([
         {
+          id: 'pl-reserve-local',
+          name: 'Reserve Playlist',
+          casparHost: '127.0.0.1',
+          producer: { kind: 'route', channel: 2, layer: 7 },
+          playlistOf: { casparHost: '127.0.0.1', casparChannel: 2 },
+          available: true,
+        },
+        {
           id: 'li-replica-studio-b',
           name: 'Studio reserve',
           casparHost: '127.0.0.1',
@@ -400,6 +408,13 @@ describe('C-023 independent source previews through authenticated Bridge WebSock
           presence.sources[sourceId]?.A === 'missing' && presence.sources[sourceId]?.B === 'present'
         );
       }, 'A missing and independently mapped B present');
+      expect(await ask(client, 'pgmReturn.topology', { channel: 1 })).toMatchObject({
+        active,
+        members: [
+          { engine: 'A', physicalChannel: 1, sourcePreviewEngine: 'A' },
+          { engine: 'B', physicalChannel: 2, sourcePreviewEngine: 'B' },
+        ],
+      });
       const before = (await rig.lines()).length;
       const routedId = inputSourceId('li-input3');
       const missingId = inputSourceId('li-input4');
@@ -497,6 +512,18 @@ describe('C-023 independent source previews through authenticated Bridge WebSock
         state: 'ready',
       });
       if (active === 'B') {
+        expect((await pvw(client, viewId, [PLAYLIST])).frames).toMatchObject([
+          {
+            sourceId: PLAYLIST,
+            engine: 'B',
+            playlistPhysicalChannel: 2,
+            jpegBase64: FRAME_B.toString('base64'),
+          },
+        ]);
+        expect(passiveB.starts.at(-1)?.source).toEqual({
+          kind: 'playlist',
+          playlistOf: { casparHost: '127.0.0.1', casparChannel: 2 },
+        });
         await a.goOffline();
         expect((await pvw(client, viewId, [sourceId])).frames).toMatchObject([
           { sourceId, engine: 'B' },
@@ -548,6 +575,7 @@ describe('C-023 independent source previews through authenticated Bridge WebSock
         {
           sourceId: PLAYLIST,
           engine: 'A',
+          playlistPhysicalChannel: 1,
           signal: 'unknown',
           jpegBase64: FRAME_B.toString('base64'),
           width: 64,
@@ -712,6 +740,7 @@ describe('C-023 independent source previews through authenticated Bridge WebSock
     const playlistFrame = {
       sourceId: PLAYLIST,
       engine: 'A',
+      playlistPhysicalChannel: 1,
       signal: 'unknown',
       jpegBase64: FRAME_B.toString('base64'),
       width: 64,

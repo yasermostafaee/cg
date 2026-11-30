@@ -3034,6 +3034,9 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
           hostIsOurs,
           channelFor: (host, channel) =>
             hostIsOurs(host) && runtime.isDeclaredChannel(channel) ? channel : null,
+          ownsPlaylistHost: hostIsOursFor(sourcesPlayoutHost, () => [
+            runtime.config().servers.A.host,
+          ]),
           authoredMediaIds: () => {
             const ids = new Set<string>();
             for (const channel of runtime.declaredChannels()) {
@@ -3296,18 +3299,23 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
       members: topology.members.map((member) => {
         if (member.physicalChannel === null) return member;
         const origin = pgmMonitors.sourceOrigin(channel, member.engine, member.resourceKey);
+        if (origin === pgmMonitors.origin.origin && member.physicalChannel === channel) {
+          return {
+            ...member,
+            ...(playoutMeters !== null && { meterEngine: 'A' }),
+            ...(member.engine === 'A' && { sourcePreviewEngine: 'A' }),
+          };
+        }
         if (
-          playoutMeters !== null &&
-          origin === pgmMonitors.origin.origin &&
-          member.physicalChannel === channel
-        )
-          return { ...member, meterEngine: 'A' };
-        if (
-          backupPlayoutMeters !== null &&
           origin === backupOrigin &&
           member.physicalChannel === backupChannels.channelOnB(channel)
-        )
-          return { ...member, meterEngine: 'B' };
+        ) {
+          return {
+            ...member,
+            ...(backupPlayoutMeters !== null && { meterEngine: 'B' }),
+            ...(member.engine === 'B' && { sourcePreviewEngine: 'B' }),
+          };
+        }
         return member;
       }),
     };

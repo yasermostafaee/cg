@@ -406,6 +406,8 @@ export interface PlayoutCatalogInput {
    * names, or `null` when it names none of ours. The SAME rule D4's rows join by.
    */
   readonly channelFor: (casparHost: string, casparChannel: number) => number | null;
+  /** Whether this Playlist identity belongs to the engine that supplied the catalogue. */
+  readonly ownsPlaylistHost?: ((casparHost: string) => boolean) | undefined;
 }
 
 /** A D10 format read case-insensitively; `undefined` for one this product does not know. */
@@ -506,6 +508,12 @@ export function buildPlayoutSourceCatalog(input: PlayoutCatalogInput): SourceCat
         : PLAYLIST_ROW_ID.test(i.id) && producer.kind === 'route'
           ? producer.channel
           : null;
+    const playlistStationChannel =
+      departed ||
+      i.playlistOf === undefined ||
+      input.ownsPlaylistHost?.(i.playlistOf.casparHost) === false
+        ? null
+        : input.channelFor(i.playlistOf.casparHost, i.playlistOf.casparChannel);
     const unusable = unusableReason(i, producer, input.hostIsOurs);
     const status: SourceDefinition['status'] = departed
       ? 'unavailable'
@@ -539,6 +547,7 @@ export function buildPlayoutSourceCatalog(input: PlayoutCatalogInput): SourceCat
       ...(channels !== undefined ? { channels } : {}),
       ...(ownOutputOf !== null ? { ownOutputOf } : {}),
       ...(playlistOf !== null ? { playlistOf } : {}),
+      ...(playlistStationChannel !== null ? { playlistStationChannel } : {}),
     };
   };
 

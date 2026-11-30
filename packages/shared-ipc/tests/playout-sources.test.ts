@@ -558,9 +558,34 @@ describe('PLAYOUT-FEATURES-01 — `ownOutputOf` and the playlist output', () => 
     expect(isPlaylistOutput(catalogOf([input3]).sources[0] ?? {})).toBe(false);
   });
 
+  it('R-131 joins the explicit Playlist identity to a station channel without guessing from its route', () => {
+    const owned = playlist({ playlistOf: { casparHost: '127.0.0.1', casparChannel: 7 } });
+    const foreign = playlist({ playlistOf: { casparHost: '192.0.2.99', casparChannel: 1 } });
+    const catalogue = buildPlayoutSourceCatalog({
+      ...station,
+      channelFor: (host, physical) => (station.hostIsOurs(host) && physical === 7 ? 2 : null),
+      inputs: { inputs: [owned], departed: [] },
+      media: [],
+    });
+    expect(catalogue.sources[0]).toMatchObject({ playlistOf: 7, playlistStationChannel: 2 });
+    const catalogueWithPeer = buildPlayoutSourceCatalog({
+      ...station,
+      ownsPlaylistHost: station.hostIsOurs,
+      channelFor: (_host, physical) => physical,
+      inputs: { inputs: [foreign], departed: [] },
+      media: [],
+    });
+    expect(catalogueWithPeer.sources[0]).toMatchObject({ playlistOf: 1 });
+    expect(catalogueWithPeer.sources[0]).not.toHaveProperty('playlistStationChannel');
+    expect(catalogOf([foreign]).sources[0]).toMatchObject({ playlistOf: 1 });
+    expect(catalogOf([foreign]).sources[0]).not.toHaveProperty('playlistStationChannel');
+    expect(catalogOf([], [], [playlist()]).sources[0]).not.toHaveProperty('playlistStationChannel');
+  });
+
   it('C — a `pl-` row that lost `playlistOf` to a malformed value is STILL locked, by its id', () => {
     const c = catalogOf([playlist({ playlistOf: undefined })]);
     expect(c.sources[0]?.playlistOf).toBe(1);
+    expect(c.sources[0]).not.toHaveProperty('playlistStationChannel');
   });
 
   it('C — `available: false` reads in words: `unlicensed` says the Playout clears the channel; an unknown code is shown as it came', () => {

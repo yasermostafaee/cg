@@ -130,10 +130,11 @@ function projectGeometry(
 function projectFrame(
   sourceId: string,
   frame: UpstreamFrame,
-  kind: SourcePreviewSelector['kind'],
+  source: SourcePreviewSelector,
   session?: SourcePreviewSession,
 ): SourcePreviewFrame {
   const result = { sourceId, signal: frame.signal };
+  const { kind } = source;
   if (
     !frame.supported ||
     frame.state !== 'ready' ||
@@ -147,6 +148,7 @@ function projectFrame(
   const geometry = session === undefined ? undefined : projectGeometry(frame, session);
   return {
     ...result,
+    ...(source.kind === 'playlist' && { playlistPhysicalChannel: source.playlistOf.casparChannel }),
     jpegBase64: frame.jpegBase64,
     width: frame.geometry.deliveredWidth,
     height: frame.geometry.deliveredHeight,
@@ -290,7 +292,7 @@ export class SourcePreviewService {
       frames: wanted.flatMap(([sourceId, source], index) => {
         if (!this.#sameSelector(owner, req.channel, sourceId, source)) return [];
         const frame = result.value.items[index]?.frame;
-        if (frame != null) return [projectFrame(sourceId, frame, source.kind)];
+        if (frame != null) return [projectFrame(sourceId, frame, source)];
         // An authenticated, otherwise valid snapshot batch omitted this source. Keep that
         // observation distinct from a refused, throttled, or malformed batch.
         return result.value.omitted?.includes(index) === true
@@ -314,7 +316,10 @@ export class SourcePreviewService {
       (frame.requestedPositionMs != null && frame.requestedPositionMs !== media.atMs)
     )
       return undefined;
-    return { ...projectFrame(media.sourceId, frame, 'media'), previewPositionMs: media.atMs };
+    return {
+      ...projectFrame(media.sourceId, frame, { kind: 'media', mediaId }),
+      previewPositionMs: media.atMs,
+    };
   }
 
   async drop(owner: AuthSession): Promise<void> {
@@ -497,7 +502,7 @@ export class SourcePreviewService {
       }
       return null;
     }
-    lease.frame = projectFrame(id, result.value.frame, source.kind, lease.session);
+    lease.frame = projectFrame(id, result.value.frame, source, lease.session);
     lease.frameAt = Date.now();
     return lease.frame;
   }

@@ -536,6 +536,7 @@
 }
 
 [data-monitor-pgm-strip],
+[data-pvw-controls]:has([data-pvw-playlist-background-status]),
 .cg-monitor-strip__status,
 .cg-pgm-source-controls {
   flex-wrap: wrap;

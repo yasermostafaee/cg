@@ -22,6 +22,8 @@ const frame = z
     sourceId,
     /** The independently authenticated node which delivered this frame. */
     engine: z.enum(['A', 'B']).optional(),
+    /** Physical source channel of the authenticated clean Playlist selector that supplied this picture. */
+    playlistPhysicalChannel: channel.optional(),
     signal: z.enum(['present', 'absent', 'unknown']),
     jpegBase64: z.string().max(174764).optional(),
     width: z.number().int().min(1).max(640).optional(),

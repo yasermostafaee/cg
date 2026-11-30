@@ -9,6 +9,7 @@ import {
   Crop,
   Frame,
   Hand,
+  Image,
   Play,
   Sparkles,
   Scan,
@@ -75,6 +76,11 @@ import { sourceDisplayName, templateName } from '../../ui/operatorNaming.js';
 import type { PvwPage } from '../../../shared/pvwPage.js';
 import { rowNameFor, subjectsFor, type RehearsalSubject } from './rehearsalFrames.js';
 import { usePreserveFrameAspect } from './previewResizePreferences.js';
+import {
+  setPlaylistBackgroundPreference,
+  usePlaylistBackgroundPreference,
+} from './previewBackgroundPreference.js';
+import { usePvwPlaylistBackground } from './usePvwPlaylistBackground.js';
 import { useFrameTransitionPreference } from '../inspector/frameTransitionPreference.js';
 import { ControlLayoutFocus } from '../liveLayouts/ControlLayoutFocus.js';
 
@@ -83,10 +89,8 @@ import { ControlLayoutFocus } from '../liveLayouts/ControlLayoutFocus.js';
  *
  * Empty until a row is put into REHEARSE (R-022), and then it renders EVERY
  * rehearsing row's graphic locally, composited in the channel's own stacking
- * order. It will never "connect" to anything: R-022 specifies PVW as a LOCAL
- * browser render, so a connection state is meaningless here and telling an
- * operator that PREVIEW is "not connected" would send them hunting for a link
- * that is not part of the design. What it waits for is a graphic to rehearse.
+ * order. The optional clean Playlist image is a local backdrop for the same
+ * render. Playlist availability and template readiness are independent.
  *
  * IT SHOWS ALL OF THEM, and that replaced a rule rather than extending one.
  * This panel used to pick ONE rehearsal to show — the selected row if it was
@@ -179,6 +183,14 @@ export function PreviewPanel({
   const channelSettings = useChannelSettings();
   // `MULTI-CHANNEL-01` — the SELECTED channel's bank: PREVIEW is the channel on screen.
   const { bank, viewChannel } = useChannelBankState();
+  const playlistBackgroundEnabled = usePlaylistBackgroundPreference();
+  const playlistBackground = usePvwPlaylistBackground(
+    viewChannel ?? undefined,
+    playlistBackgroundEnabled && !hidden,
+  );
+  const backgroundAction = localizeUi(
+    playlistBackgroundEnabled ? 'Show transparency checkerboard' : 'Show Playlist behind preview',
+  );
   const [editTool, setEditTool] = useState<{ tool: PreviewEditTool; channel: number | null }>();
   const capabilities = useAuthCapabilities();
   const supportsFramePlacement = capabilities?.liveFramePlacement === true;
@@ -699,6 +711,17 @@ export function PreviewPanel({
               <Icon icon={Scan} size={13} />
             </Button>
           )}
+          <Button
+            variant="icon"
+            active={playlistBackgroundEnabled}
+            aria-label={backgroundAction}
+            aria-pressed={playlistBackgroundEnabled}
+            data-monitor-playlist-background=""
+            title={backgroundAction}
+            onClick={() => setPlaylistBackgroundPreference(!playlistBackgroundEnabled)}
+          >
+            <Icon icon={Image} size={13} />
+          </Button>
           {companionActions}
         </>
       }
@@ -774,6 +797,11 @@ export function PreviewPanel({
         <span className="cg-monitor-fact" data-rehearsal-caption="">
           {rehearsalCaption(renderableCount, subjects.length, localizeUi)}
         </span>
+        {playlistBackground.unavailable && (
+          <span className="cg-monitor-fact" role="status" data-pvw-playlist-background-status="">
+            {localizeUi('Playlist picture unavailable')}
+          </span>
+        )}
         {previewAudio.inputs.length > 0 && <PreviewInputAudio audio={previewAudio} />}
         {previewAudio.failure !== undefined && (
           <span className="cg-monitor-fact" role="status" dir={feedbackDirection}>
@@ -792,7 +820,7 @@ export function PreviewPanel({
         />
       )}
       <div className="cg-pvw-stage" ref={stageRef} style={{ position: 'relative' }}>
-        {subjects.length === 0 ? (
+        {subjects.length === 0 && !playlistBackgroundEnabled ? (
           <div
             style={styles.screen}
             role="img"
@@ -826,6 +854,17 @@ export function PreviewPanel({
               raster={raster}
               presetFramePeriodMs={presetFramePeriodMs}
               visible={!hidden}
+              showBackground={playlistBackgroundEnabled}
+              background={
+                playlistBackground.picture != null ? (
+                  <div
+                    data-pvw-playlist-background=""
+                    style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+                  >
+                    {playlistBackground.picture}
+                  </div>
+                ) : null
+              }
               onTransport={setTransport}
               onSelectItem={onSelectItem}
               panOpen={panOpen}

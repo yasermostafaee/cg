@@ -4,13 +4,14 @@ import { playoutEngineWording, useEngineName } from '../../ui/engineWording.js';
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 // The raster type comes from `@cg/shared-ipc` (`ChannelRaster`), not from
 // `@cg/template-runtime`'s structurally-identical `Raster` — a `{width, height}`
 // type belongs to the package this app already speaks to the bridge with.
@@ -306,6 +307,8 @@ interface Props {
   raster: ChannelRaster;
   presetFramePeriodMs?: number | undefined;
   visible?: boolean;
+  showBackground?: boolean;
+  background?: ReactNode;
   panOpen?: boolean;
   moveOpen?: boolean;
   frameEditOpen?: boolean;
@@ -408,6 +411,8 @@ export function RehearsalStage({
   raster,
   presetFramePeriodMs,
   visible = true,
+  showBackground = false,
+  background,
   panOpen = false,
   moveOpen = false,
   frameEditOpen = false,
@@ -420,6 +425,7 @@ export function RehearsalStage({
 }: Props): JSX.Element {
   const localizeUi = useUiText();
   const engine = useEngineName();
+  const descriptionId = useId();
   const fitRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState(1);
   const mediaForeground = useModalForeground(fitRef);
@@ -771,20 +777,13 @@ export function RehearsalStage({
   });
   const editablePlacements = placements.filter(({ itemId }) => !transitioningItems.has(itemId));
 
+  const showRaster = renderable.length > 0 || showBackground;
+
   // The FIT scale — preview only. Measured rather than assumed, so the rehearsal
   // stays whole at any panel width, including mid divider-drag.
   //
-  // `renderable.length` IS A DEPENDENCY, and leaving the equivalent out was a
-  // real defect rather than a missing optimisation. The fit box is only rendered
-  // once at least one page has arrived — the empty branch below returns a
-  // different tree entirely — so on the first pass `fitRef.current` is null,
-  // this effect bails, and NO ResizeObserver is ever attached. With deps of
-  // raster alone nothing re-ran when a page landed, so `fit` stayed at its
-  // initial 1 and the rehearsal rendered UNSCALED, filling the panel. It looked
-  // self-correcting because any unrelated remount fixed it. The rule the two
-  // occurrences of this shape produced: an effect that attaches an observer must
-  // not silently no-op when its target is absent — it either takes what gates
-  // the target's existence into its DEPS, or it reports that it did not attach.
+  // The fit box appears when the first local page arrives or the background is turned on.
+  // Reattach the observer when that box becomes available.
   // Measure before paint. A passive effect leaves one real frame at the initial
   // `fit = 1`, so a slower browser can expose a full-width 1920px rehearsal
   // before the following render shrinks it into the panel.
@@ -803,7 +802,7 @@ export function RehearsalStage({
     return () => {
       observer.disconnect();
     };
-  }, [raster.width, raster.height, renderable.length]);
+  }, [raster.width, raster.height, showRaster]);
 
   // The transport is live once EVERY rendered frame has booted. Gating on "any"
   // would arm PLAY while a frame was still blank, and a take-off that ran some
@@ -875,7 +874,7 @@ export function RehearsalStage({
     previewAudioInputs,
   ]);
 
-  if (renderable.length === 0) {
+  if (!showRaster) {
     // Nothing to draw: the one line per row that has no page, or — while the pages are still being
     // read — the empty ground, never a sentence about a state that is not settled yet.
     return (
@@ -906,8 +905,11 @@ export function RehearsalStage({
         style={styles.fitBox}
         role="group"
         aria-label={localizeUi('Local preview')}
-        aria-description={playoutEngineWording(REHEARSAL_CAVEATS, engine)}
+        aria-describedby={descriptionId}
       >
+        <span className="cg-visually-hidden" id={descriptionId}>
+          {playoutEngineWording(REHEARSAL_CAVEATS, engine)}
+        </span>
         {/*
           Sized to the frame AS DISPLAYED (raster × fit) rather than scaled with
           it: a `transform: scale()` here would shrink the 24px squares too, and a
@@ -922,7 +924,9 @@ export function RehearsalStage({
             width: `${String(raster.width * fit)}px`,
             height: `${String(raster.height * fit)}px`,
           }}
-        />
+        >
+          {background}
+        </div>
         {renderable.map(({ subject, html }, index) => (
           <RehearsalFrame
             key={subject.itemId}

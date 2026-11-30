@@ -316,6 +316,7 @@ export interface PlayoutSourcesOptions {
   /** D4's join, for an input's `casparHost` and for `compatibleChannels` (§0.9). */
   readonly hostIsOurs: (casparHost: string) => boolean;
   readonly channelFor: (casparHost: string, casparChannel: number) => number | null;
+  readonly ownsPlaylistHost?: (casparHost: string) => boolean;
   /** D11 IDs referenced by the defaults of saved live layouts. */
   readonly authoredMediaIds?: () => ReadonlySet<string>;
   /** The persisted stores; absent = memory only (tests, embedders). */
@@ -334,6 +335,7 @@ export class PlayoutSources {
   readonly #signedIn: () => boolean;
   readonly #hostIsOurs: (casparHost: string) => boolean;
   readonly #channelFor: (casparHost: string, casparChannel: number) => number | null;
+  readonly #ownsPlaylistHost: PlayoutSourcesOptions['ownsPlaylistHost'];
   readonly #authoredMediaIds: PlayoutSourcesOptions['authoredMediaIds'];
   readonly #inputsPath: string | undefined;
   readonly #boundMediaPath: string | undefined;
@@ -377,6 +379,7 @@ export class PlayoutSources {
     this.#signedIn = options.signedIn;
     this.#hostIsOurs = options.hostIsOurs;
     this.#channelFor = options.channelFor;
+    this.#ownsPlaylistHost = options.ownsPlaylistHost;
     this.#authoredMediaIds = options.authoredMediaIds;
     this.#inputsPath = options.inputsPath;
     this.#boundMediaPath = options.boundMediaPath;
@@ -886,6 +889,7 @@ export class PlayoutSources {
       layerRange: this.#layerRange,
       hostIsOurs: this.#hostIsOurs,
       channelFor: this.#channelFor,
+      ownsPlaylistHost: this.#ownsPlaylistHost,
     });
   }
 

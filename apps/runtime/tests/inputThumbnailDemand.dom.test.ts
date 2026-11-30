@@ -19,9 +19,13 @@ it('shares the batch budget and drops replies for a closed or replaced viewport 
     subscribeInputThumbnail({ channel: 1, sourceId: `input-${index}`, publish }),
   );
   const shared = vi.fn();
-  stop.push(subscribeInputThumbnail({ channel: 1, sourceId: 'input-1', publish: shared }));
+  const requestStarted = vi.fn();
+  stop.push(
+    subscribeInputThumbnail({ channel: 1, sourceId: 'input-1', requestStarted, publish: shared }),
+  );
   try {
     expect(thumbnails).not.toHaveBeenCalled();
+    expect(requestStarted).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(0);
     expect(thumbnails.mock.calls).toEqual([
       [{ channel: 1, sourceIds: Array.from({ length: 8 }, (_, index) => `input-${index}`) }],
@@ -31,6 +35,8 @@ it('shares the batch budget and drops replies for a closed or replaced viewport 
     stop.push(subscribeInputThumbnail({ channel: 1, sourceId: 'input-0', publish: replacement }));
     await vi.advanceTimersByTimeAsync(999);
     expect(thumbnails).toHaveBeenCalledTimes(1);
+    expect(requestStarted.mock.calls).toEqual([[0]]);
+    expect(shared).not.toHaveBeenCalled();
     release?.({
       frames: [
         { sourceId: 'input-0', signal: 'present' },

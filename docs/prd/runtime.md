@@ -5614,3 +5614,26 @@ relative to the base once, with the upper plate's existing independent source an
 - WHEN the operator edits a plate THEN Overlay on is below Focus label.
 - WHEN a plate moves or resizes during a preset or Focus transition THEN its mask, border,
   title and attached artwork travel with it through the transition.
+
+## [~] R-131 — Show the clean Playlist picture behind PVW graphics ⟨priority: medium — owner, 2026-12-01⟩ — `openspec/changes/pvw-playlist-background/`
+
+**What:** Add a PVW control that switches between the transparency checkerboard and the clean
+Playlist picture for the selected channel. Keep rendering graphics locally over the background.
+
+**Why:** Operators can check the placement, contrast and transparency of a graphic against the
+picture it will accompany on air.
+
+**Acceptance:**
+
+- WHEN the console has no saved preference THEN PVW uses the checkerboard and offers
+  **Show Playlist behind preview**. The choice persists on this console and follows PVW through
+  docking, maximizing and floating.
+- WHEN Playlist background is selected and its current picture is available THEN the clean
+  Playlist source for the selected logical channel on its verified active engine fills the
+  preview raster behind the graphics. Selecting **Show transparency checkerboard** restores it.
+- WHEN the channel or active engine changes, the connection is recovering, or the clean picture
+  cannot be confirmed THEN PVW shows the local graphics over the checkerboard and reports
+  **Playlist picture unavailable** until a current picture arrives. PVW never substitutes the
+  PGM return.
+- WHEN the operator switches the background or uses the preview transport THEN the background
+  remains silent and the programme output and controls stay untouched.

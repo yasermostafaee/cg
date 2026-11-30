@@ -7,6 +7,7 @@ interface Demand {
   channel: number;
   sourceId: string;
   publish: (frame: SourcePreviewFrame | undefined) => void;
+  requestStarted?: (at: number) => void;
 }
 
 interface MediaDemand {
@@ -101,13 +102,15 @@ function read(): void {
     }
   };
   void Promise.resolve()
-    .then(() =>
-      api.thumbnails({
+    .then(() => {
+      const requestedAt = performance.now();
+      for (const demand of subscribers) demand.requestStarted?.(requestedAt);
+      return api.thumbnails({
         channel,
         sourceIds: [...sourceIds],
         ...(position === undefined ? {} : { mediaPosition: position }),
-      }),
-    )
+      });
+    })
     .then(
       ({ frames, mediaFrame }) => publish(frames, mediaFrame),
       () => publish([]),

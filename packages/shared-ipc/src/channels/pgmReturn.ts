@@ -72,6 +72,8 @@ export const PgmTopologySchema = z.object({
         name: z.string().trim().min(1),
         physicalChannel: z.number().int().positive().nullable(),
         resourceKey: z.string().min(1),
+        /** Configured preview node with the same API origin and mapped physical channel. */
+        sourcePreviewEngine: z.enum(['A', 'B']).optional(),
         meterEngine: z.enum(['A', 'B']).optional(),
       }),
     )

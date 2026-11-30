@@ -706,6 +706,20 @@
         },
         {
           "title": {
+            "fa": "پس‌زمینهٔ پیش‌نمایش",
+            "en": "Preview background",
+            "ar": "خلفية المعاينة"
+          },
+          "items": [
+            {
+              "fa": "در PVW می‌توانید تصویر زنده و بی‌صدای لیست پخش کانال را پشت قالب ببینید تا جای گرافیک روی تصویر مشخص شود. شطرنجی پس‌زمینهٔ پیش‌فرض است و هنگام قطع تصویر لیست پخش هم نمایش داده می‌شود.",
+              "en": "PVW can show the channel’s clean Playlist picture behind a template to check placement. The picture is silent. The checkerboard is the default and returns when the picture is unavailable.",
+              "ar": "يمكن عرض الصورة الأصلية لقائمة تشغيل القناة خلف القالب في PVW للتحقق من موضع الرسوم من دون صوت. الخلفية المربّعة هي الافتراضية وتظهر عند تعذّر عرض الصورة."
+            }
+          ]
+        },
+        {
+          "title": {
             "fa": "صدای خروجی برنامه",
             "en": "Programme audio",
             "ar": "صوت خرج البرنامج"

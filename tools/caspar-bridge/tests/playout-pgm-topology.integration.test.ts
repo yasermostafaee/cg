@@ -76,6 +76,12 @@ it('scopes topology and every physical return ticket to the authorized logical c
     ['D', 4],
   ]);
   expect(observed.active).toBe('C');
+  expect(observed.members.map(({ sourcePreviewEngine }) => sourcePreviewEngine)).toEqual([
+    'A',
+    undefined,
+    undefined,
+    undefined,
+  ]);
   expect(feed.connections).toHaveLength(0);
 
   const denied = await operator.ask('topology-two', 'pgmReturn.topology', { channel: 2 });
