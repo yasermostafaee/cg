@@ -4222,6 +4222,12 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
     Date.now,
     (channel) => runtime.multiPlateAirState(channel),
     (channel) => runtime.multiPlatePlaylistMute(channel),
+    {
+      ...(options.stackPath === undefined
+        ? {}
+        : { receiptPath: `${options.stackPath}.playlist-mutes.json` }),
+      retryDelaysMs: [250, 1_000, 3_000],
+    },
   );
   const stopPlaylistGainWatch = runtime.onMultiPlateOutputEnded((channel) => {
     void playlistGain.layoutEnded(channel, currentAuthSession());
@@ -4230,6 +4236,9 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
     void playlistGain.layoutChanged(channel, currentAuthSession());
   });
   const stopPlaylistGainRetryWatch = runtime.stackChanged.subscribe(() => {
+    playlistGain.retryLayoutRestores();
+  });
+  const stopPlaylistGainHealthWatch = runtime.healthChanged.subscribe(() => {
     playlistGain.retryLayoutRestores();
   });
   const routes = buildRoutes(runtime, {
@@ -4778,7 +4787,7 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
           // next tick, so the names arrive with the sign-in. A station-admin's sign-in also reads
           // D9 at once with that admin's own token (C4) — the read that introduces this machine.
           pushStationChannels();
-          void playoutCatalogue?.refresh();
+          void playoutCatalogue?.refresh().then(() => playlistGain.resume(session));
           // `PLAYOUT-FEATURES-01` D — and the CG license, through its sign-in floor.
           void playoutLicense?.refresh({ soon: true });
           // `PLAYOUT-FEATURES-01` E — a meters stream waiting for a bearer connects now.
@@ -5039,6 +5048,8 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
       stopPlaylistGainWatch();
       stopAutomaticPlaylistGainWatch();
       stopPlaylistGainRetryWatch();
+      stopPlaylistGainHealthWatch();
+      playlistGain.dispose();
       for (const client of wss.clients) client.terminate();
       await livePreview.dispose();
       await sourcePreviews.dispose();

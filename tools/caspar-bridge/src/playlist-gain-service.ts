@@ -10,6 +10,7 @@ import type {
 import type { AuthSession } from './auth-session.js';
 import { CommandBuilder } from './command-builder.js';
 import type { LiveLayerRecord } from './live-layers.js';
+import { readPlaylistMuteReceipts, savePlaylistMuteReceipts } from './playlist-mute-store.js';
 import { isPlayoutRouteRecord } from './route-plates.js';
 import { PlayoutProgrammeGain, type PlayoutProgrammeGainState } from './playout-programme-gain.js';
 
@@ -82,6 +83,12 @@ interface LayoutMute {
   ending: boolean;
 }
 
+interface PendingAutomaticMute {
+  actor: AuthSession;
+  authEpoch: number;
+  target?: PlaylistGainTarget;
+}
+
 type LayoutAirState = 'on-air' | 'unsettled' | 'off-air';
 
 function sameProgrammeOwner(a: LayoutMute['target'], b: LayoutMute['target']): boolean {
@@ -115,7 +122,11 @@ export class PlaylistGainService {
   readonly #authEpochs = new WeakMap<AuthSession, number>();
   readonly #writes = new Map<number, Promise<void>>();
   readonly #layoutMutes = new Map<number, LayoutMute>();
-  readonly #restoreRetries = new Set<number>();
+  readonly #reconciling = new Set<number>();
+  readonly #pendingAutomaticMutes = new Map<number, PendingAutomaticMute>();
+  readonly #retryTimers = new Map<number, NodeJS.Timeout>();
+  readonly #retries = new Map<number, number>();
+  #disposed = false;
 
   constructor(
     private readonly targetFor: (owner: AuthSession, channel: number) => TargetResult,
@@ -123,7 +134,21 @@ export class PlaylistGainService {
     private readonly now: () => number = Date.now,
     private readonly layoutAirState: (channel: number) => LayoutAirState = () => 'off-air',
     private readonly automaticMuteOf: (channel: number) => boolean | undefined = () => false,
-  ) {}
+    private readonly options: { receiptPath?: string; retryDelaysMs?: readonly number[] } = {},
+  ) {
+    const { receiptPath } = options;
+    if (receiptPath === undefined) return;
+    for (const { channel, ...receipt } of readPlaylistMuteReceipts(receiptPath)) {
+      this.#layoutMutes.set(channel, { ...receipt, actor: null, ending: false });
+    }
+  }
+
+  dispose(): void {
+    this.#disposed = true;
+    for (const timer of this.#retryTimers.values()) clearTimeout(timer);
+    this.#retryTimers.clear();
+    this.#pendingAutomaticMutes.clear();
+  }
 
   drop(owner: AuthSession): void {
     this.#edits.delete(owner);
@@ -131,6 +156,20 @@ export class PlaylistGainService {
     for (const mute of this.#layoutMutes.values()) {
       if (mute.actor === owner) mute.actor = null;
     }
+    for (const [channel, pending] of this.#pendingAutomaticMutes) {
+      if (pending.actor === owner) this.#pendingAutomaticMutes.delete(channel);
+    }
+  }
+
+  /** A fresh operator session can recover acknowledged ownership without resurrecting credentials. */
+  resume(owner: AuthSession): void {
+    for (const [channel, mute] of this.#layoutMutes) {
+      const resolved = this.targetFor(owner, channel);
+      if (!resolved.ok || !sameProgrammeOwner(mute.target, resolved.target)) continue;
+      if (mute.actor === null) mute.actor = owner;
+      this.#resetRetries(channel);
+    }
+    this.retryLayoutRestores();
   }
 
   async get(owner: AuthSession | null, channel: number): Promise<PlaylistGainReply> {
@@ -191,8 +230,13 @@ export class PlaylistGainService {
 
     const target = resolved.target;
     const automatic = this.automaticMuteOf(channel);
-    if (automatic === undefined && muted === false && this.#layoutMutes.has(channel))
-      return { ok: false, reason: 'busy' };
+    if (automatic === undefined && muted === false) {
+      return {
+        ok: false,
+        reason: 'busy',
+        current: this.#project(owner, channel, target, edit.state),
+      };
+    }
     const effectiveMute = muted !== undefined && automatic ? true : muted;
     if (
       automatic &&
@@ -224,6 +268,7 @@ export class PlaylistGainService {
           return { ok: false, reason: 'conflict' };
         held.manual = muted;
         held.actor = owner;
+        this.#saveReceipts();
       }
       if (!muted && this.automaticMuteOf(channel) === false && held !== undefined) {
         held.ending = true;
@@ -262,6 +307,7 @@ export class PlaylistGainService {
 
   /** Only the Runtime's confirmed Stop/Clear path ends this scope, including bulk operations. */
   layoutEnded(channel: number, actor: AuthSession | null): Promise<void> {
+    this.#resetRetries(channel);
     if (!this.#writes.has(channel) && !this.#layoutMutes.has(channel)) return Promise.resolve();
     const authEpoch = actor === null ? undefined : this.#authEpoch(actor);
     return this.#enqueue(channel, async () => {
@@ -278,62 +324,104 @@ export class PlaylistGainService {
   }
 
   retryLayoutRestores(): void {
-    for (const [channel, mute] of this.#layoutMutes) {
-      if (!mute.ending || !this.#canRestore(channel, mute) || this.#restoreRetries.has(channel))
-        continue;
-      this.#restoreRetries.add(channel);
-      const done = () => {
-        this.#restoreRetries.delete(channel);
-      };
-      void this.layoutEnded(channel, null).then(done, done);
+    const channels = new Set([...this.#pendingAutomaticMutes.keys(), ...this.#layoutMutes.keys()]);
+    for (const channel of channels) {
+      if (this.#retryTimers.has(channel)) continue;
+      const mute = this.#layoutMutes.get(channel);
+      const automaticReady =
+        this.#pendingAutomaticMutes.has(channel) && this.automaticMuteOf(channel) !== undefined;
+      if (automaticReady || (mute?.actor != null && this.#canRestore(channel, mute))) {
+        this.#reconcileChannel(channel);
+      }
     }
   }
 
   /** Re-read the confirmed output when a preset or focused plate changes. */
   layoutChanged(channel: number, actor: AuthSession | null): Promise<void> {
+    const automatic = this.automaticMuteOf(channel);
+    const authEpoch = actor === null ? undefined : this.#authEpoch(actor);
+    if (actor !== null && authEpoch !== undefined && automatic !== false) {
+      this.#pendingAutomaticMutes.set(channel, { actor, authEpoch });
+    }
+    if (automatic === false) this.#pendingAutomaticMutes.delete(channel);
     if (
-      this.automaticMuteOf(channel) !== true &&
+      !this.#pendingAutomaticMutes.has(channel) &&
       !this.#layoutMutes.has(channel) &&
       !this.#writes.has(channel)
     )
       return Promise.resolve();
-    const authEpoch = actor === null ? undefined : this.#authEpoch(actor);
+    this.#resetRetries(channel);
     return this.#enqueue(channel, async () => {
-      const automatic = this.automaticMuteOf(channel);
+      const current = this.automaticMuteOf(channel);
       const held = this.#layoutMutes.get(channel);
-      if (automatic !== true) {
-        if (automatic === false && held !== undefined && !held.manual) {
+      if (current !== true) {
+        if (current === false && held !== undefined && !held.manual) {
           held.ending = true;
           await this.#restoreLayoutMute(channel, actor, authEpoch);
         }
         return;
       }
       if (held !== undefined) held.ending = false;
-      if (actor === null || authEpoch === undefined || this.#authEpoch(actor) !== authEpoch) return;
-      const resolved = this.targetFor(actor, channel);
-      if (!resolved.ok) return;
-      const { target } = resolved;
-      const client = this.#client(target);
-      const mayApply = () =>
-        this.automaticMuteOf(channel) === true &&
-        this.#stillOwns(actor, channel, target, authEpoch);
-      for (let attempt = 0; attempt < 2 && mayApply(); attempt += 1) {
-        const before = await client.get();
-        if (!before.ok) {
-          if (before.status === 0 || before.status >= 500) continue;
-          return;
-        }
-        if (before.state.muted !== false || !mayApply()) return;
-        const updated = await client.set({ muted: true, expectedRevision: before.state.revision });
-        if (updated.ok) {
-          const validActor = this.#stillOwns(actor, channel, target, authEpoch) ? actor : null;
-          this.#recordLayoutMute(channel, target, before.state, updated.state, true, validActor);
-          return;
-        }
-        // Only a definite revision refusal can safely start another read and write.
-        if (updated.reason !== 'conflict' && updated.reason !== 'busy') return;
-      }
+      await this.#applyAutomaticMute(channel);
     });
+  }
+
+  async #applyAutomaticMute(channel: number): Promise<void> {
+    const pending = this.#pendingAutomaticMutes.get(channel);
+    if (pending === undefined) return;
+    const { actor, authEpoch } = pending;
+    const finished = () => {
+      if (this.#pendingAutomaticMutes.get(channel) === pending)
+        this.#pendingAutomaticMutes.delete(channel);
+    };
+    const automatic = this.automaticMuteOf(channel);
+    if (automatic === false || this.#authEpoch(actor) !== authEpoch) {
+      finished();
+      return;
+    }
+    if (automatic === undefined) return;
+    const resolved = this.targetFor(actor, channel);
+    if (!resolved.ok) {
+      if (resolved.reason !== 'unavailable' || !this.#scheduleRetry(channel)) finished();
+      return;
+    }
+    const { target } = resolved;
+    if (pending.target !== undefined && !sameTarget(pending.target, target)) {
+      finished();
+      return;
+    }
+    pending.target = target;
+    const client = this.#client(target);
+    const mayApply = () =>
+      this.#pendingAutomaticMutes.get(channel) === pending &&
+      this.automaticMuteOf(channel) === true &&
+      this.#stillOwns(actor, channel, target, authEpoch);
+    for (let attempt = 0; attempt < 2 && mayApply(); attempt += 1) {
+      const before = await client.get();
+      if (!before.ok) {
+        if (before.status === 0 || before.status >= 500) continue;
+        finished();
+        return;
+      }
+      if (!mayApply()) return;
+      if (before.state.muted !== false) {
+        finished();
+        return;
+      }
+      const updated = await client.set({ muted: true, expectedRevision: before.state.revision });
+      if (updated.ok) {
+        const validActor = this.#stillOwns(actor, channel, target, authEpoch) ? actor : null;
+        this.#recordLayoutMute(channel, target, before.state, updated.state, true, validActor);
+        finished();
+        return;
+      }
+      // A lost response cannot prove CG owns a mute even if another read finds it muted.
+      if (updated.reason !== 'conflict' && updated.reason !== 'busy') {
+        finished();
+        return;
+      }
+    }
+    if (mayApply() && !this.#scheduleRetry(channel)) finished();
   }
 
   #recordLayoutMute(
@@ -370,10 +458,16 @@ export class PlaylistGainService {
       held.state = ownedState;
       if (actor !== null) held.actor = actor;
       if (manual !== undefined) held.manual = manual;
+      this.#saveReceipts();
       return;
     }
-    this.#layoutMutes.delete(channel);
-    if (requestedMute === true && before.muted === false && sameProgrammeTarget(before, after)) {
+    const released = this.#layoutMutes.delete(channel);
+    if (
+      requestedMute === true &&
+      before.muted === false &&
+      after.muted === true &&
+      sameProgrammeTarget(before, after)
+    ) {
       // A successful explicit false → true is the only way to own the channel mute.
       const { origin, code, casparChannel, generation } = target;
       this.#layoutMutes.set(channel, {
@@ -383,6 +477,9 @@ export class PlaylistGainService {
         manual: manual === true,
         ending: false,
       });
+      this.#saveReceipts();
+    } else if (released) {
+      this.#saveReceipts();
     }
   }
 
@@ -393,33 +490,110 @@ export class PlaylistGainService {
   ): Promise<void> {
     const mute = this.#layoutMutes.get(channel);
     if (mute?.ending !== true || !this.#canRestore(channel, mute)) return;
-    const acting = actor !== null && this.#authEpoch(actor) === authEpoch ? actor : mute.actor;
-    if (acting === null) return;
-    const actingEpoch = this.#authEpoch(acting);
-    const resolved = this.targetFor(acting, channel);
-    if (!resolved.ok) return;
-    const { target } = resolved;
-    if (!sameProgrammeOwner(mute.target, target)) {
-      this.#layoutMutes.delete(channel);
+    const candidates = new Set([
+      actor !== null && this.#authEpoch(actor) === authEpoch ? actor : null,
+      mute.actor,
+    ]);
+    let verifiedOwner: { actor: AuthSession; target: PlaylistGainTarget } | undefined;
+    let changed = false;
+    for (const candidate of candidates) {
+      if (candidate === null) continue;
+      const resolved = this.targetFor(candidate, channel);
+      if (!resolved.ok) continue;
+      if (sameProgrammeOwner(mute.target, resolved.target)) {
+        verifiedOwner = { actor: candidate, target: resolved.target };
+        break;
+      }
+      changed = true;
+    }
+    if (verifiedOwner === undefined) {
+      if (changed) this.#forgetMute(channel);
+      else if (mute.actor !== null) this.#scheduleRetry(channel);
       return;
     }
+    const { actor: acting, target } = verifiedOwner;
+    const actingEpoch = this.#authEpoch(acting);
+    mute.actor = acting;
 
     const client = this.#client(target);
     const current = await client.get();
-    if (!current.ok || !this.#stillOwns(acting, channel, target, actingEpoch)) return;
+    if (!this.#stillOwns(acting, channel, target, actingEpoch)) return;
+    if (!current.ok) {
+      if (current.status === 0 || current.status >= 500) this.#scheduleRetry(channel);
+      return;
+    }
+    if (current.state.revision < mute.state.revision) {
+      // An older read cannot supersede the mute that Playout already acknowledged.
+      this.#scheduleRetry(channel);
+      return;
+    }
     if (
-      mute.state.revision !== current.state.revision ||
       !sameProgrammeTarget(mute.state, current.state) ||
+      current.state.revision > mute.state.revision ||
       current.state.muted === false
     ) {
-      this.#layoutMutes.delete(channel);
+      this.#forgetMute(channel);
       return;
     }
     if (current.state.muted !== true || !this.#canRestore(channel, mute)) return;
     const restored = await client.set({ muted: false, expectedRevision: current.state.revision });
-    if (restored.ok) this.#layoutMutes.delete(channel);
+    if (restored.ok) this.#forgetMute(channel);
+    else if (restored.reconcile && restored.reason !== 'peer-owner') this.#scheduleRetry(channel);
     // A failed or uncertain write stays pending. The next attempt must prove the same
     // revision still owns the mute from a fresh read before it can write anything.
+  }
+
+  #forgetMute(channel: number): void {
+    if (this.#layoutMutes.delete(channel)) this.#saveReceipts();
+  }
+
+  #saveReceipts(): void {
+    if (this.options.receiptPath === undefined) return;
+    savePlaylistMuteReceipts(
+      this.options.receiptPath,
+      [...this.#layoutMutes].map(([channel, { target, state, manual }]) => ({
+        channel,
+        target,
+        state,
+        manual,
+      })),
+    );
+  }
+
+  #resetRetries(channel: number): void {
+    const timer = this.#retryTimers.get(channel);
+    if (timer !== undefined) clearTimeout(timer);
+    this.#retryTimers.delete(channel);
+    this.#retries.delete(channel);
+  }
+
+  #scheduleRetry(channel: number): boolean {
+    if (this.#disposed) return false;
+    if (this.#retryTimers.has(channel)) return true;
+    const attempt = this.#retries.get(channel) ?? 0;
+    const delay = this.options.retryDelaysMs?.[attempt];
+    if (delay === undefined) return false;
+    this.#retries.set(channel, attempt + 1);
+    const timer = setTimeout(() => {
+      this.#retryTimers.delete(channel);
+      this.#reconcileChannel(channel);
+    }, delay);
+    timer.unref();
+    this.#retryTimers.set(channel, timer);
+    return true;
+  }
+
+  #reconcileChannel(channel: number): void {
+    if (this.#disposed || this.#reconciling.has(channel)) return;
+    this.#reconciling.add(channel);
+    const done = () => this.#reconciling.delete(channel);
+    void this.#enqueue(channel, async () => {
+      await this.#applyAutomaticMute(channel);
+      const mute = this.#layoutMutes.get(channel);
+      if (mute === undefined || !this.#canRestore(channel, mute)) return;
+      mute.ending = true;
+      await this.#restoreLayoutMute(channel, null, undefined);
+    }).then(done, done);
   }
 
   #canRestore(channel: number, mute: LayoutMute): boolean {
@@ -463,7 +637,12 @@ export class PlaylistGainService {
     authEpoch: number,
   ): boolean {
     const current = this.targetFor(owner, channel);
-    return this.#authEpoch(owner) === authEpoch && current.ok && sameTarget(current.target, target);
+    return (
+      !this.#disposed &&
+      this.#authEpoch(owner) === authEpoch &&
+      current.ok &&
+      sameTarget(current.target, target)
+    );
   }
 
   #project(
@@ -484,6 +663,14 @@ export class PlaylistGainService {
     const automaticMute =
       automaticRequested && muted === true && state.application.state !== 'pending';
     const held = this.#layoutMutes.get(channel);
+    const sameMuteTarget =
+      held !== undefined &&
+      sameProgrammeOwner(held.target, target) &&
+      sameProgrammeTarget(held.state, state);
+    const confirmedMute =
+      sameMuteTarget && held.state.revision === state.revision && muted === true;
+    const restorePending =
+      sameMuteTarget && held.ending && (confirmedMute || state.revision < held.state.revision);
     edits.set(channel, {
       id,
       target,
@@ -493,10 +680,10 @@ export class PlaylistGainService {
     return {
       gainDb: state.gainDb,
       ...(muted !== undefined && { muted, layoutOnAir }),
-      ...(automaticRequested && { manualMute: held?.manual ?? false }),
+      ...(automaticRequested && { manualMute: confirmedMute && held.manual }),
       ...(automaticMute && { automaticMute: true }),
       ...(automaticRequested && !automaticMute && { automaticMutePending: true }),
-      ...(held?.ending === true && { restorePending: true }),
+      ...(restorePending && { restorePending: true }),
       application: state.application.state,
       usage: this.usageOf(channel),
       editToken: id,

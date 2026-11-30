@@ -22,9 +22,10 @@ ticket requires a fresh read. Both IPC channels are optional for older Bridge ve
 
 The active Live Source ledger reports whether a visible frame currently uses the Playlist output.
 It compares the recorded route to the current catalogue and reports unknown when an adopted or
-old-epoch record cannot confirm that match. The operator opens **Playlist gain** in **Live plates**.
-The control applies to the original output even when a frame uses it. **0 dB** stages unity and
-**Apply** sends it. A saved change awaiting native acknowledgement is shown as pending and read again.
+old-epoch record cannot confirm that match. The dedicated Playlist row lives alongside the frame
+gain controls in **Live plate audio**. The slider preserves the configured gain while muted and
+becomes editable when audio resumes. **0 dB** sets unity gain. A saved change awaiting native
+acknowledgement is shown as pending and read again.
 
 The current console session is issued by Engine A. While B is the active owner the control displays
 the need for a B-authorized operator session. The backup's station service session remains scoped to
@@ -73,3 +74,21 @@ forward through subsequent authorized gain edits. A pending revision may gain a 
 when Playout confirms it. A conflicting known generation, target or revision preserves Playout's
 current state. When the final layout's Stop or Clear is confirmed before the Runtime's off-air state
 settles, retry the owned release on that state change without a console read.
+
+A confirmed look change can reach Bridge while the programme status or channel catalogue is still
+settling. Keep the acting session in memory for that request, then reconcile through the per-channel
+queue when the status settles. Recheck the current look policy, channel owner and acting session
+before writing. If the status is unsettled, an explicit manual unmute waits until Bridge can
+determine which requests remain active.
+
+Save acknowledged ownership beside the retained Bridge stack. Record the Engine and programme
+target, the acknowledged revision and Core generation if supplied, and whether a manual mute
+remains active. Keep bearer credentials in memory. A fresh authorized operator session can recover
+this receipt after Bridge restart. The same target and exact owned revision must still be confirmed
+when releasing it. An older read keeps the receipt pending and a newer verified revision supersedes
+it. Failed releases retry from a fresh read with a short bounded delay. An already applied release
+settles on readback without a repeat write.
+
+When the initial mute write loses its response before Bridge can record its acknowledgement, a
+later matching muted value cannot prove who changed it. Keep that output under Playout ownership.
+An authorized operator can explicitly unmute it after the layout ends.

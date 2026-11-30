@@ -14,7 +14,7 @@ const requestSchema = z
     rampMs: rampMs.optional(),
   })
   .refine((request) => request.gainDb !== undefined || request.muted !== undefined);
-const stateSchema = z.object({
+export const PlayoutProgrammeGainStateSchema = z.object({
   contractVersion: z.literal(1),
   channelCode: z.string().min(1),
   unit: z.literal('dB').optional(),
@@ -32,13 +32,13 @@ const stateSchema = z.object({
     state: z.enum(['pending', 'ramping', 'applied']),
     limited: z.boolean().optional(),
     rampEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
-    coreGeneration: revision.optional(),
+    coreGeneration: revision.nullish().transform((value) => value ?? undefined),
   }),
 });
 const errorSchema = z.object({ error: z.string().max(80), currentRevision: revision.optional() });
 
 export type PlayoutProgrammeGainRequest = z.infer<typeof requestSchema>;
-export type PlayoutProgrammeGainState = z.infer<typeof stateSchema>;
+export type PlayoutProgrammeGainState = z.infer<typeof PlayoutProgrammeGainStateSchema>;
 export type PlayoutProgrammeGainResult =
   | { ok: true; status: 200 | 202; state: PlayoutProgrammeGainState }
   | {
@@ -107,7 +107,7 @@ export class PlayoutProgrammeGain {
       const status = response.statusCode ?? 0;
       const body = await readJson(response);
       if (status === 200 || (status === 202 && request !== undefined)) {
-        const parsed = stateSchema.safeParse(body);
+        const parsed = PlayoutProgrammeGainStateSchema.safeParse(body);
         if (parsed.success && this.#matches(parsed.data, status, request)) {
           return { ok: true, status, state: parsed.data };
         }
@@ -140,7 +140,7 @@ export class PlayoutProgrammeGain {
       (state.rampMs === undefined ||
         (request.gainDb === undefined && request.rampMs === undefined) ||
         state.rampMs === (request.rampMs ?? 0)) &&
-      (application.state === 'pending') === (status === 202)
+      (status === 200 || application.state === 'pending')
     );
   }
 }

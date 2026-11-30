@@ -31,6 +31,15 @@ and visibility of the Playlist frame. The operator SHALL be able to read the mut
 distinguish changes awaiting Playout confirmation from confirmed changes. Numeric programme gain
 SHALL remain available independently of multi-plate playback.
 
+#### Scenario: Adjust the Playlist row in Live plate audio
+
+- **WHEN** the operator opens Live plate audio **THEN** the Playlist row SHALL provide the original
+  output's level slider and Mute or Unmute beside the frame volume controls
+- **WHEN** the Playlist is muted **THEN** its configured level SHALL remain visible and the gain
+  slider SHALL stay disabled until the original output is audible
+- **WHEN** the operator sets the slider or selects unity gain **THEN** the control SHALL identify
+  0 dB as unity and keep the original Playlist mute separate from the gain
+
 #### Scenario: Mute with the Playlist frame absent
 
 - **WHEN** the operator mutes Playlist programme audio with the Playlist frame visible or absent
@@ -77,6 +86,10 @@ SHALL request no automatic mute. The focused frame's setting SHALL apply while t
   the original Playlist mute SHALL remain unchanged
 - **WHEN** the layout enters a target that does not request mute **THEN** its CG-owned automatic
   mute SHALL release once no other confirmed request or manual request requires it
+- **WHEN** the confirmed layout change arrives while the programme status is unsettled **THEN**
+  Bridge SHALL re-evaluate the saved request when it can confirm the current status and owner
+- **WHEN** the operator asks to unmute while the programme policy is unsettled **THEN** Bridge
+  SHALL defer the request and expose the current known mute state
 
 #### Scenario: Clear after setting gain to unity and muting
 
@@ -85,3 +98,14 @@ SHALL request no automatic mute. The focused frame's setting SHALL apply while t
   SHALL release at 0 dB without a further read from the console
 - **AND** subsequent authorized gain edits SHALL preserve ownership of that mute while it is active
 - **AND** a pre-existing or superseding Playout-owned mute SHALL remain in effect
+
+#### Scenario: Restore a verifiable mute after a delayed reply or restart
+
+- **WHEN** a release is uncertain or the owner reports a revision older than the acknowledged
+  mute **THEN** Bridge SHALL keep the mute receipt and check the revision again before writing
+- **WHEN** the read confirms the release already applied **THEN** Bridge SHALL settle without
+  repeating that write
+- **WHEN** Bridge restarts with a saved mute receipt **THEN** only a fresh authorized session and
+  matching Engine, target and revision shall allow Bridge to release it
+- **WHEN** the original mute write lost its acknowledgement **THEN** Bridge SHALL leave automatic
+  release to a future explicitly verified action and SHALL preserve the output's reported state

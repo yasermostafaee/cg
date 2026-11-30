@@ -53,3 +53,16 @@
 - [ ] 5.5 Verify gain at unity and both automatic and manual restoration with native Playout audio.
 - [x] 5.6 Windows Edge covered row policy controls, gain bounds, preserved controls after a
       rejected edit, and table alignment with long mixed-direction names in all interface languages.
+
+## 6. Playlist row and mute recovery
+
+- [x] 6.1 Place the Playlist alongside the frame controls. Keep the configured dB level visible
+      while muted and make the slider editable again when the output is audible.
+- [x] 6.2 Preserve confirmed automatic actions through unsettled status. Persist acknowledged mute
+      ownership without credentials and recheck the current owner and revision before release.
+- [x] 6.3 Seventy-two focused Bridge tests passed across the service, HTTP client, authenticated
+      loopback and route scope, with Bridge typecheck and scoped lint. Cases include a stale
+      revision after Clear, 0 dB restore, process restart, lost apply and release replies, manual
+      unmute while unsettled, and preservation of pre-existing or superseding Playout mute.
+- [ ] 6.4 Confirm the latest slider layout and the restored native programme audio on the target
+      station. Automated loopback checks the authorized contract and simulated output state.

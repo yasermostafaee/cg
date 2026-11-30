@@ -9,8 +9,10 @@ Playlist `route://N-L` copy above zero duplicates programme audio by approximate
 - Add programme-output gain as a Playout-owned, authenticated control.
 - Report whether the output is currently referenced by any on-air frame.
 - Preserve `VOLUME 0` on every Playlist route-copy layer.
+- Place a Playlist row beside the frame volume controls with a level slider and a mute action.
 - Let the operator configure automatic mute for each preset and focused frame and restore the owned
-  mute when the corresponding target or layout leaves programme.
+  mute when the corresponding target or layout leaves programme, including after a transient reply
+  failure or restart when ownership can still be verified.
 
 The [2.18.17 Playout API](../../../docs/integration/playout/source-previews-2.18.17-adoption.md)
 defines read/set semantics, range, persistence, authorization and peer replication. CG Bridge

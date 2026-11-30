@@ -131,6 +131,19 @@ describe('R-110 programme gain Playout client', () => {
     expect(calls.map(({ body }) => JSON.parse(body))).toEqual([muteOnly, unmuteAndSetGain]);
   });
 
+  it('accepts a validated HTTP 200 pending mute even with a nullable Core generation', async () => {
+    const pending = { ...state(5, 0, 'pending'), muted: true };
+    const { client } = await fixture({
+      status: 200,
+      body: { ...pending, application: { ...pending.application, coreGeneration: null } },
+    });
+    expect(await client.set({ muted: true, expectedRevision: 4 })).toMatchObject({
+      ok: true,
+      status: 200,
+      state: { revision: 5, gainDb: 0, muted: true, application: { state: 'pending' } },
+    });
+  });
+
   it('does not confirm mute when a newer revision omits or contradicts the requested state', async () => {
     const older = state(5, 0, 'applied');
     const { client, calls } = await fixture(

@@ -5124,12 +5124,10 @@ mix owned by Playout; the duplicated `route://N-L` frame remains `VOLUME 0` unde
 the active multi-box look, without creating the approximately +6 dB duplicate path the existing
 anti-interference rule prevents.
 
-**2026-11-29 owner follow-up:** Provide a dedicated mute and unmute control for the original
-Playlist audio while a multi-plate layout is on air. It acts on the programme output independently
-of the current preset, Focus selection and whether the Playlist picture is visible. Identify it
-as an on-air action alongside the existing gain control. If CG Control mutes an audible Playlist
-output for the layouts, restore it at the configured level when the last such layout stops or
-clears. Keep a Playlist output that was already muted by Playout in that state.
+The operator can mute the original Playlist output from Live plate audio while a multi-plate
+layout is on air, whether or not its picture is used. Show the Playlist alongside the frame volume
+controls with a level slider and a Mute or Unmute button. Disable the slider while the output is muted
+and keep its configured level visible for when sound returns.
 
 **Acceptance:**
 
@@ -5150,19 +5148,23 @@ clears. Keep a Playlist output that was already muted by Playout in that state.
   changing its configured gain, pictures or the audio of other sources. The control remains usable
   with the Playlist frame visible, absent, or superseded by Focus.
 - WHEN opening Live plate audio THEN the same original Playlist gain and mute controls are
-  available alongside the live plate controls. Editable gain shows the accepted range of
-  −60 to +12 dB and identifies 0 dB as unity. A refused edit keeps the current controls usable.
+  available as a row alongside the live plate controls. The slider shows the accepted range of
+  −60 to +12 dB and identifies 0 dB as unity. An actual mute preserves the configured level and
+  disables the slider until the output is audible. A refused edit keeps the current controls usable.
 - WHEN configuring automatic Playlist mute on a layer THEN the operator can enable it for
   individual presets and focused plates, initially off. Confirmed Focus uses the focused plate's
   choice. Return uses the preset's choice. A preview or refused switch does not change programme
   audio. Existing manual or external mute keeps precedence.
 - WHEN the operator sets gain to 0 dB while muting the original Playlist THEN clearing the last
   eligible layout releases the CG-owned mute and keeps the configured 0 dB gain.
-- WHEN the operator changes a preset or Focus THEN the Playlist output retains its mute state.
+- WHEN the operator changes a preset or Focus with a manual mute active THEN that manual mute
+  stays in effect.
 - WHEN Stop or Clear completes for that channel's final on-air multi-plate layout, individually or
   through a bulk action, THEN a mute made by CG Control for those layouts is released and the
-  Playlist resumes at its configured level. Stopping or clearing one layout while another remains
-  on air preserves the mute. A pre-existing Playout mute remains in effect.
+  Playlist resumes at its configured level without reopening the dialog. The Bridge verifies the
+  owning Engine and most recent owned revision, retries transient failures after a fresh read and
+  can recover an acknowledged mute after a Bridge restart with a fresh authorized session.
+  An external Playout mute and any still-active automatic or manual request remain in effect.
 - WHEN no multi-plate layout is on air THEN the existing numeric gain remains available for an
   authorized operator on a compatible Playout Engine.
 - WHEN a Playout Engine supports gain only THEN numeric programme gain remains available and the mute

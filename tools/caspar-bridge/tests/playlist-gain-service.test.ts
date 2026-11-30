@@ -1,8 +1,12 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthSession } from '../src/auth-session.js';
 import type { LiveLayerRecord } from '../src/live-layers.js';
 import { PlayoutProgrammeGain } from '../src/playout-programme-gain.js';
 import { PlaylistGainService, playlistFrameUsage } from '../src/playlist-gain-service.js';
+import { track } from './support/harness.js';
 
 const primary = {
   origin: 'https://fixture.example',
@@ -294,6 +298,220 @@ describe('R-110 programme gain service', () => {
     await service.layoutChanged(3, owner);
     expect(read).toHaveBeenCalledTimes(1);
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('keeps the confirmed look action through transitional programme status and releases only its own mute', async () => {
+    let automatic: boolean | undefined;
+    let air: 'on-air' | 'off-air' | 'unsettled' = 'unsettled';
+    const read = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, -13.5, false, false))
+      .mockResolvedValueOnce(snapshot(5, -13.5, false, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, -13.5, false, true))
+      .mockResolvedValueOnce(snapshot(6, -13.5, false, false));
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => air,
+      () => automatic,
+    );
+    const owner = new AuthSession();
+    await service.layoutChanged(3, owner);
+    expect(read).not.toHaveBeenCalled();
+    air = 'on-air';
+    automatic = true;
+    service.retryLayoutRestores();
+    await expect.poll(() => write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+    automatic = false;
+    await service.layoutChanged(3, owner);
+    expect(write.mock.calls).toEqual([
+      [{ muted: true, expectedRevision: 4 }],
+      [{ muted: false, expectedRevision: 5 }],
+    ]);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('rechecks an uncertain release without a console read and without repeating an applied PUT', async () => {
+    const read = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, -6, false, false))
+      .mockResolvedValueOnce(snapshot(5, 0, false, true))
+      .mockResolvedValueOnce(snapshot(6, 0, false, false));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, 0, false, true))
+      .mockResolvedValueOnce({ ok: false, status: 0, reason: 'uncertain', reconcile: true });
+    const owner = new AuthSession();
+    let onAir = true;
+    const service = track(
+      new PlaylistGainService(
+        (actor) =>
+          actor === owner ? { ok: true, target: primary } : { ok: false, reason: 'forbidden' },
+        () => 'unused',
+        Date.now,
+        () => (onAir ? 'on-air' : 'off-air'),
+        () => false,
+        { retryDelaysMs: [20] },
+      ),
+      (item) => item.dispose(),
+    );
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('expected an edit ticket');
+    expect(
+      await service.set(owner, {
+        channel: 3,
+        muted: true,
+        gainDb: 0,
+        editToken: current.state.editToken,
+      }),
+    ).toMatchObject({ ok: true });
+    onAir = false;
+    await service.layoutEnded(3, new AuthSession());
+    await expect.poll(() => read.mock.calls.length).toBe(3);
+    expect(write.mock.calls).toEqual([
+      [{ gainDb: 0, muted: true, expectedRevision: 4 }],
+      [{ muted: false, expectedRevision: 5 }],
+    ]);
+  });
+
+  it('keeps the acknowledged mute through a stale revision returned immediately after Clear', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, 0, false, false))
+      .mockResolvedValueOnce(snapshot(4, 0, false, false))
+      .mockResolvedValueOnce(snapshot(5, 0, false, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, 0, false, true))
+      .mockResolvedValueOnce(snapshot(6, 0, false, false));
+    let onAir = true;
+    const service = track(
+      new PlaylistGainService(
+        () => ({ ok: true, target: primary }),
+        () => 'unused',
+        Date.now,
+        () => (onAir ? 'on-air' : 'off-air'),
+        () => false,
+        { retryDelaysMs: [20] },
+      ),
+      (item) => item.dispose(),
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('expected an edit ticket');
+    expect(
+      await service.set(owner, { channel: 3, muted: true, editToken: current.state.editToken }),
+    ).toMatchObject({ ok: true });
+    onAir = false;
+    await service.layoutEnded(3, owner);
+    expect(write).toHaveBeenCalledTimes(1);
+    await expect
+      .poll(() => write.mock.calls)
+      .toEqual([[{ muted: true, expectedRevision: 4 }], [{ muted: false, expectedRevision: 5 }]]);
+  });
+
+  it('defers manual unmute while the programme policy is unsettled even without a receipt', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get').mockResolvedValue(snapshot(4, 0, false, true));
+    const write = vi.spyOn(PlayoutProgrammeGain.prototype, 'set');
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => 'unsettled',
+      () => undefined,
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('expected an edit ticket');
+    expect(
+      await service.set(owner, { channel: 3, muted: false, editToken: current.state.editToken }),
+    ).toMatchObject({
+      ok: false,
+      reason: 'busy',
+      current: { muted: true },
+    });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('does not claim or release an applied mute after losing its original write response', async () => {
+    vi.spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, 0, false, false))
+      .mockResolvedValueOnce(snapshot(5, 0, false, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce({ ok: false, status: 0, reason: 'uncertain', reconcile: true });
+    let onAir = true;
+    const service = new PlaylistGainService(
+      () => ({ ok: true, target: primary }),
+      () => 'unused',
+      Date.now,
+      () => (onAir ? 'on-air' : 'off-air'),
+    );
+    const owner = new AuthSession();
+    const current = await service.get(owner, 3);
+    if (!current.ok) throw new Error('expected an edit ticket');
+    expect(
+      await service.set(owner, { channel: 3, muted: true, editToken: current.state.editToken }),
+    ).toMatchObject({
+      ok: false,
+      reason: 'uncertain',
+      current: { muted: true },
+    });
+    onAir = false;
+    await service.layoutEnded(3, owner);
+    expect(write.mock.calls).toEqual([[{ muted: true, expectedRevision: 4 }]]);
+  });
+
+  it('rehydrates a mute receipt without a bearer and restores only after a fresh authorized sign-in', async () => {
+    const directory = track(fs.mkdtempSync(path.join(os.tmpdir(), 'cg-playlist-mute-')), (dir) => {
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const receiptPath = path.join(directory, 'playlist-mutes.json');
+    let onAir = true;
+    const former = new AuthSession();
+    const next = new AuthSession();
+    const service = () =>
+      new PlaylistGainService(
+        (actor) => ({
+          ok: true,
+          target: {
+            ...primary,
+            bearer: actor === former ? 'expired-bearer-fixture' : 'recent-bearer-fixture',
+          },
+        }),
+        () => 'unused',
+        Date.now,
+        () => (onAir ? 'on-air' : 'off-air'),
+        () => false,
+        { receiptPath },
+      );
+    const read = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'get')
+      .mockResolvedValueOnce(snapshot(4, 0, false, false))
+      .mockResolvedValueOnce(snapshot(5, 0, false, true));
+    const write = vi
+      .spyOn(PlayoutProgrammeGain.prototype, 'set')
+      .mockResolvedValueOnce(snapshot(5, 0, false, true))
+      .mockResolvedValueOnce(snapshot(6, 0, false, false));
+    const before = service();
+    const current = await before.get(former, 3);
+    if (!current.ok) throw new Error('expected an edit ticket');
+    expect(
+      await before.set(former, { channel: 3, muted: true, editToken: current.state.editToken }),
+    ).toMatchObject({ ok: true });
+    expect(fs.readFileSync(receiptPath, 'utf8')).not.toContain('expired-bearer-fixture');
+    before.dispose();
+    const restarted = service();
+    onAir = false;
+    restarted.retryLayoutRestores();
+    expect(read).toHaveBeenCalledTimes(1);
+    restarted.resume(next);
+    await expect
+      .poll(() => write.mock.calls)
+      .toEqual([[{ muted: true, expectedRevision: 4 }], [{ muted: false, expectedRevision: 5 }]]);
+    await expect.poll(() => fs.readFileSync(receiptPath, 'utf8')).toContain('"receipts":[]');
   });
 
   it.each([true, false])(
