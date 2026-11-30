@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
-import { createMock } from '@cg/amcp-mock';
+import { createMock, defaultHandlers } from '@cg/amcp-mock';
 import {
   AUTHZ_ROLE_REFUSAL,
   LOCK_ENGAGED_REFUSAL,
   PlaylistGainGetChannel,
+  PlaylistGainMixerActionChannel,
   PlaylistGainSetChannel,
   PlaylistGainSetLayoutMutePolicyChannel,
   authzChannelRefusal,
@@ -19,12 +20,19 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   const actor = { authorization: '' };
   const programme = { revision: 4, gainDb: 0, muted: false };
   let pendingWrite = false;
+  let denyNextWrite = false;
+  let gateNextRead: (() => Promise<void>) | undefined;
   const playout = track(
     await startFakePlayout({
       programmeGain: async (req, res) => {
         if (req.headers.authorization !== actor.authorization) {
           res.writeHead(403).end();
           return;
+        }
+        if (req.method === 'GET' && gateNextRead !== undefined) {
+          const wait = gateNextRead;
+          gateNextRead = undefined;
+          await wait();
         }
         const chunks: Buffer[] = [];
         for await (const chunk of req as AsyncIterable<Buffer>) chunks.push(chunk);
@@ -36,8 +44,21 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
         });
         const pending = req.method === 'PUT' && pendingWrite;
         if (req.method === 'PUT') {
+          if (denyNextWrite) {
+            denyNextWrite = false;
+            res.writeHead(403).end();
+            return;
+          }
           pendingWrite = false;
-          const { gainDb, muted } = JSON.parse(body) as { gainDb?: number; muted?: boolean };
+          const { gainDb, muted, expectedRevision } = JSON.parse(body) as {
+            gainDb?: number;
+            muted?: boolean;
+            expectedRevision: number;
+          };
+          if (expectedRevision !== programme.revision) {
+            res.writeHead(409).end(JSON.stringify({ error: 'programmeGain.revisionConflict' }));
+            return;
+          }
           if (gainDb !== undefined) programme.gainDb = gainDb;
           if (muted !== undefined) programme.muted = muted;
           programme.revision += 1;
@@ -88,12 +109,20 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
             format: '1080i5000',
             producer: { kind: 'route', channel: 3 },
           },
+          {
+            id: 'playlist-copy',
+            name: 'Playlist copy',
+            format: '1080i5000',
+            producer: { kind: 'route', channel: 1, layer: 7 },
+            playlistOf: 1,
+          },
         ],
       },
       sourceAssignments: {
         assignments: [
           { templateId: 'test-multiplate', plateId: 'studio', sourceId: 'studio' },
           { templateId: 'test-multiplate', plateId: 'guest', sourceId: 'guest' },
+          { templateId: 'test-multiplate', plateId: 'playlist-copy', sourceId: 'playlist-copy' },
         ],
       },
     }),
@@ -158,6 +187,7 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   await runtime.whenServerHealthy(HEALTH_MS);
   const left = { x: 0, y: 0, width: 960, height: 540 };
   const right = { ...left, x: 960 };
+  const bottom = { ...left, y: 540 };
   const cut = { mode: 'cut' as const, authored: true as const };
   const noMotion = { motion: 'cut' as const, fade: false, durationMs: 160 };
   expect(
@@ -182,6 +212,12 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
               rect: right,
               dynamic: false,
             },
+            {
+              sourceId: 'playlist-copy',
+              elementId: 'plate-playlist-copy',
+              rect: bottom,
+              dynamic: false,
+            },
           ],
           defaultLookId: 'duo',
           looks: [
@@ -200,6 +236,12 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
             },
             { id: 'solo-studio', name: 'Studio Focus', entered: cut, rects: { studio: left } },
             { id: 'solo-guest', name: 'Guest Focus', entered: cut, rects: { guest: left } },
+            {
+              id: 'with-playlist',
+              name: 'With Playlist copy',
+              entered: cut,
+              rects: { studio: left, guest: right, 'playlist-copy': bottom },
+            },
           ],
         },
       },
@@ -348,13 +390,182 @@ it('R-110 reaches only the authorized owning Engine with the acting operator and
   await expect.poll(() => programme.muted).toBe(false);
   expect(programme.gainDb).toBe(0);
   expect(calls.filter(({ method }) => method === 'PUT').length - autoWritesBefore).toBe(6);
+  const writes = calls.filter(({ method }) => method === 'PUT');
+  expect(writes).toHaveLength(1 + clearVerbs.length * 2 + 2 + 6);
+  expect(writes[0]?.body).toBe(JSON.stringify({ gainDb: -6, expectedRevision: 4 }));
+
+  const itemId = 'layout-row';
+  const mixer = PlaylistGainMixerActionChannel.name;
+  let mixes = 0;
+  const playlistAction = (action: 'on' | 'off' | 'solo') =>
+    operator.ask(`playlist-mix-${++mixes}`, mixer, {
+      itemId,
+      target: { kind: 'playlist' },
+      action,
+    });
+  const plateSolo = () =>
+    operator.ask(`plate-solo-${++mixes}`, mixer, {
+      itemId,
+      target: { kind: 'plate', id: 'studio' },
+      action: 'solo',
+    });
+  expect((await playlistAction('solo')).payload).toEqual({
+    ok: false,
+    reason: 'layout-not-on-air',
+  });
+  expect((await show('duo')).payload).toMatchObject({ ok: true });
+  expect((await operator.ask('mixer-take', 'stack.take', { itemId })).payload).toMatchObject({
+    accepted: true,
+  });
+  await expect.poll(() => programme.muted).toBe(true);
+  const plateSlot = (id: string) => {
+    const slot = runtime
+      .liveLayers()
+      .get(itemId)
+      ?.find((record) => record.sourceId === id)?.slot;
+    if (slot === undefined) throw new Error('expected the fixture plate to be seated');
+    return slot;
+  };
+  const studio = plateSlot('studio');
+  const guest = plateSlot('guest');
+  const volume = (slot: typeof studio) => engine.layerState(slot)?.volume;
+  const setBoth = () => runtime.setLivePlateVolumes(itemId, { studio: 0.5, guest: 0.75 });
+  expect(await setBoth()).toMatchObject({ ok: true });
+  expect((await playlistAction('solo')).payload).toEqual({
+    ok: false,
+    reason: 'automatic-mute-active',
+  });
+  expect([volume(studio), volume(guest)]).toEqual([0.5, 0.75]);
+  expect((await setPolicy('preset', 'duo', false)).payload).toMatchObject({ ok: true });
+  await expect.poll(() => programme.muted).toBe(false);
+
+  programme.gainDb = -10;
+  programme.revision += 1;
+  expect((await playlistAction('off')).payload).toMatchObject({
+    ok: true,
+    state: { gainDb: -10, muted: true },
+  });
+  expect((await playlistAction('on')).payload).toMatchObject({
+    ok: true,
+    state: { gainDb: 0, muted: false },
+  });
+  expect([volume(studio), volume(guest)]).toEqual([0.5, 0.75]);
+
+  const mixerHandler = defaultHandlers().get('MIXER');
+  if (mixerHandler === undefined) throw new Error('expected MIXER handler');
+  const soloRaiseChecks: boolean[] = [];
+  let refuseGuestMute = false;
+  let refuseStudioRaise = false;
+  let changePlaylistWhileMuting = false;
+  engine.setHandler('MIXER', (command, context, socket) => {
+    if (command.raw.startsWith(`MIXER 1-${studio.layer} VOLUME 1`)) {
+      soloRaiseChecks.push(programme.muted && volume(guest) === 0);
+      if (refuseStudioRaise) return { kind: 'err', code: 502, verb: 'MIXER' };
+    }
+    if (command.raw.startsWith(`MIXER 1-${guest.layer} VOLUME 0`)) {
+      if (refuseGuestMute) return { kind: 'err', code: 502, verb: 'MIXER' };
+      if (changePlaylistWhileMuting) {
+        changePlaylistWhileMuting = false;
+        programme.muted = true;
+        programme.revision += 1;
+      }
+    }
+    return mixerHandler(command, context, socket);
+  });
+  pendingWrite = true;
+  expect((await plateSolo()).payload).toMatchObject({
+    ok: true,
+    state: { muted: true, application: 'applied' },
+  });
+  expect(soloRaiseChecks).toEqual([true]);
+  expect([volume(studio), volume(guest)]).toEqual([1, 0]);
+
+  expect(await setBoth()).toMatchObject({ ok: true });
+  refuseGuestMute = true;
+  const revisionBeforeRefusal = programme.revision;
+  expect((await playlistAction('solo')).payload).toMatchObject({
+    ok: false,
+    reason: 'sibling-audio-unconfirmed',
+  });
+  expect(programme).toEqual({ gainDb: 0, muted: true, revision: revisionBeforeRefusal });
+  expect([volume(studio), volume(guest)]).toEqual([0, 0.75]);
+  expect((await plateSolo()).payload).toMatchObject({
+    ok: false,
+    reason: 'sibling-audio-unconfirmed',
+  });
+  expect(soloRaiseChecks).toEqual([true]);
+  refuseGuestMute = false;
+  refuseStudioRaise = true;
+  expect((await plateSolo()).payload).toMatchObject({
+    ok: false,
+    reason: 'plate-raise-unconfirmed',
+    siblingsSilenced: true,
+  });
+  expect(soloRaiseChecks).toEqual([true, true]);
+  refuseStudioRaise = false;
+
+  denyNextWrite = true;
+  expect((await playlistAction('solo')).payload).toMatchObject({
+    ok: false,
+    reason: 'forbidden',
+    siblingsSilenced: true,
+  });
+  expect([volume(studio), volume(guest), programme.muted]).toEqual([0, 0, true]);
+  expect((await playlistAction('solo')).payload).toMatchObject({
+    ok: true,
+    state: { gainDb: 0, muted: false },
+  });
+  expect([volume(studio), volume(guest)]).toEqual([0, 0]);
+  expect((await show('with-playlist')).payload).toEqual({ ok: true });
+  const playlistCopy = plateSlot('playlist-copy');
+  expect(volume(playlistCopy)).toBe(0);
+  expect((await playlistAction('solo')).payload).toMatchObject({
+    ok: true,
+    state: { gainDb: 0, muted: false },
+  });
+  expect(volume(playlistCopy)).toBe(0);
+  changePlaylistWhileMuting = true;
+  expect((await playlistAction('solo')).payload).toMatchObject({
+    ok: false,
+    reason: 'conflict',
+    siblingsSilenced: true,
+    current: { gainDb: 0, muted: true },
+  });
+  expect((await playlistAction('on')).payload).toMatchObject({
+    ok: true,
+    state: { gainDb: 0, muted: false },
+  });
+  expect((await playlistAction('off')).payload).toMatchObject({ ok: true, state: { muted: true } });
+  expect((await operator.ask('mixer-clear', 'stack.out', { itemId })).payload).toMatchObject({
+    accepted: true,
+  });
+  await expect.poll(() => programme.muted).toBe(false);
+
+  expect(
+    (await operator.ask('retake-for-clear-race', 'stack.take', { itemId })).payload,
+  ).toMatchObject({ accepted: true });
+  const readStart = Promise.withResolvers<void>();
+  const resumeRead = Promise.withResolvers<void>();
+  gateNextRead = () => {
+    readStart.resolve();
+    return resumeRead.promise;
+  };
+  const beforeClear = programme.revision;
+  const staleSolo = playlistAction('solo');
+  await readStart.promise;
+  try {
+    expect(
+      (await operator.ask('clear-while-solo-reads', 'stack.out', { itemId })).payload,
+    ).toMatchObject({ accepted: true });
+  } finally {
+    resumeRead.resolve();
+  }
+  expect((await staleSolo).payload).toEqual({ ok: false, reason: 'owner-changed' });
+  expect(programme).toEqual({ gainDb: 0, muted: false, revision: beforeClear });
 
   expect((await operator.ask('lock', 'lock.engage', { pin: '1234' })).error).toBeUndefined();
   expect((await operator.ask('locked', get, { channel: 1 })).error).toBe(LOCK_ENGAGED_REFUSAL);
   expect(new Set(calls.map(({ url }) => url))).toEqual(
     new Set(['/api/v1/channels/fake-programme/programme-gain']),
   );
-  const writes = calls.filter(({ method }) => method === 'PUT');
-  expect(writes).toHaveLength(1 + clearVerbs.length * 2 + 2 + 6);
-  expect(writes[0]?.body).toBe(JSON.stringify({ gainDb: -6, expectedRevision: 4 }));
 });

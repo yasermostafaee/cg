@@ -559,6 +559,27 @@ export function createMockBridge(): RuntimeBridge {
       get: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
       set: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
       setLayoutMutePolicy: () => Promise.resolve({ ok: false, reason: 'unavailable' }),
+      mixerAction: (req) => {
+        if (req.target.kind !== 'plate')
+          return Promise.resolve({ ok: false, reason: 'unavailable' });
+        const item = mock.stackSnapshot().find((row) => row.itemId === req.itemId);
+        if (item?.status !== 'playing' && item?.status !== 'on-air')
+          return Promise.resolve({ ok: false, reason: 'layout-not-on-air' });
+        const { id } = req.target;
+        const frames = mock.liveLayersState().filter((frame) => frame.itemId === req.itemId);
+        if (!frames.some((frame) => frame.sourceId === id && frame.held !== true))
+          return Promise.resolve({ ok: false, reason: 'invalid-request' });
+        const siblings = Object.fromEntries(
+          frames.filter((frame) => frame.sourceId !== id).map((frame) => [frame.sourceId, 0]),
+        );
+        if (!mock.setPlateVolumes(req.itemId, siblings).ok)
+          return Promise.resolve({ ok: false, reason: 'sibling-audio-unconfirmed' });
+        return Promise.resolve(
+          mock.setPlateVolumes(req.itemId, { [id]: 1 }).ok
+            ? { ok: true }
+            : { ok: false, reason: 'plate-raise-unconfirmed', siblingsSilenced: true },
+        );
+      },
     },
 
     // R-021 stage 2a — fixed-bank parity (offline: occupancy honestly unknown).

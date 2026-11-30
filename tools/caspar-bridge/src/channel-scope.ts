@@ -390,6 +390,7 @@ export const ROUTE_SCOPE: Readonly<Record<string, ScopeEntry>> = {
   'playlistGain.get': INTENT,
   'playlistGain.set': INTENT,
   'playlistGain.setLayoutMutePolicy': INTENT,
+  'playlistGain.mixerAction': INTENT,
   'lock.engage': INTENT,
   'lock.release': INTENT,
   'playoutLayers.clear': INTENT,

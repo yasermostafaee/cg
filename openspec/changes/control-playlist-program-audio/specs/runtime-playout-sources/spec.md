@@ -34,11 +34,11 @@ SHALL remain available independently of multi-plate playback.
 #### Scenario: Adjust the Playlist row in Live plate audio
 
 - **WHEN** the operator opens Live plate audio **THEN** the Playlist row SHALL provide the original
-  output's level slider and Mute or Unmute beside the frame volume controls
+  output's level slider and On, Off and Solo beside the frame volume controls
 - **WHEN** the Playlist is muted **THEN** its configured level SHALL remain visible and the gain
   slider SHALL stay disabled until the original output is audible
 - **WHEN** the operator sets the slider or selects unity gain **THEN** the control SHALL identify
-  0 dB as unity and keep the original Playlist mute separate from the gain
+  100% as unity, support the Playout boost range and keep mute separate from the configured gain
 
 #### Scenario: Mute with the Playlist frame absent
 
@@ -109,3 +109,28 @@ SHALL request no automatic mute. The focused frame's setting SHALL apply while t
   matching Engine, target and revision shall allow Bridge to release it
 - **WHEN** the original mute write lost its acknowledgement **THEN** Bridge SHALL leave automatic
   release to a future explicitly verified action and SHALL preserve the output's reported state
+
+### Requirement: Playlist and frame Solo SHALL use the confirmed owning row
+
+For a confirmed multi-plate row the Bridge SHALL perform the combined Solo action as a single
+request. The original Playlist audio SHALL only use the authorized programme gain endpoint and
+the duplicated frame route SHALL remain silent. A failure or unconfirmed muting step SHALL prevent
+raising the target and SHALL disclose that some earlier legs may have changed.
+
+#### Scenario: Solo the Playlist or a frame
+
+- **WHEN** the operator solos the original Playlist **THEN** Bridge SHALL mute every frame of that
+  row before enabling the original at unity
+- **WHEN** the operator solos a frame in that row **THEN** Bridge SHALL confirm original Playlist
+  mute and silence the other frame inputs before raising that frame
+- **AND** it SHALL leave unrelated rows and channels unchanged
+- **WHEN** the Playlist is governed by an active automatic mute **THEN** Playlist On and Solo
+  SHALL be refused before modifying sibling levels
+
+#### Scenario: Set the original Playlist On or Off without changing frames
+
+- **WHEN** the operator selects On **THEN** Bridge SHALL set 0 dB and unmute the original Playlist
+- **WHEN** the operator selects Off **THEN** Bridge SHALL mute the original and retain its
+  configured gain
+- **WHEN** the final row stops or clears **THEN** an owned mute SHALL be released under the same
+  verified restoration rules as the manual Playlist mute

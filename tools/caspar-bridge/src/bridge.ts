@@ -107,6 +107,7 @@ import {
   SourceMediaCloseChannel,
   parsePlayoutMediaPage,
   PlaylistGainGetChannel,
+  PlaylistGainMixerActionChannel,
   PlaylistGainSetChannel,
   PlaylistGainSetLayoutMutePolicyChannel,
   playoutInputIdOf,
@@ -4251,6 +4252,7 @@ export async function createBridge(options: BridgeOptions = {}): Promise<BridgeH
     sourcePresence,
     mediaThumbnail,
     playlistGain,
+    playlistGainLinked: playlistGainOrigin !== null,
     logsAvailable: options.logsDir !== undefined,
     setupPhase,
     // `CENTRAL-BRIDGE-01` — this bridge's release, told to every console at connect.
@@ -5887,6 +5889,7 @@ export function buildRoutes(
       request: ChannelRequest<typeof PlayoutSourcePresenceChannel>,
     ) => Promise<SourcePresenceView>;
     playlistGain?: PlaylistGainService;
+    playlistGainLinked?: boolean;
     /** Does this bridge keep a log folder to download? */
     logsAvailable?: boolean;
   } = {},
@@ -6765,6 +6768,28 @@ export function buildRoutes(
       'operator',
       (req: ChannelRequest<typeof PlaylistGainSetLayoutMutePolicyChannel>) =>
         b.setPlaylistMutePolicy(req.itemId, req.target, req.muted),
+    ),
+    route(
+      PlaylistGainMixerActionChannel,
+      'operator',
+      'operator',
+      (req: ChannelRequest<typeof PlaylistGainMixerActionChannel>) =>
+        b.withPlaylistMixerRow(
+          req.itemId,
+          req.target.kind === 'plate' ? req.target.id : undefined,
+          async (row) => {
+            if (paths.playlistGainLinked === true && paths.playlistGain !== undefined) {
+              return paths.playlistGain.mixerAction(currentAuthSession(), req, row);
+            }
+            if (req.target.kind !== 'plate') return { ok: false, reason: 'unavailable' };
+            // A standalone station has no Playout-owned Playlist audio in this mixer.
+            if (!(await row.silenceSiblings()))
+              return { ok: false, reason: 'sibling-audio-unconfirmed' };
+            return (await row.raisePlate())
+              ? { ok: true }
+              : { ok: false, reason: 'plate-raise-unconfirmed', siblingsSilenced: true };
+          },
+        ),
     ),
     /*
       🔴 `CENTRAL-BRIDGE-01` (D9) — the picture is fetched by the console's `<img>`, which carries no

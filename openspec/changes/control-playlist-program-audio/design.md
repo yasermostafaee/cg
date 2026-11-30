@@ -92,3 +92,25 @@ settles on readback without a repeat write.
 When the initial mute write loses its response before Bridge can record its acknowledgement, a
 later matching muted value cannot prove who changed it. Keep that output under Playout ownership.
 An authorized operator can explicitly unmute it after the layout ends.
+
+## Shared mixer Solo
+
+Use one row-scoped request for On, Off and Solo on the Playlist and for frame Solo on a linked
+station. Resolve the current row, channel and plate set on Bridge. Serialize against concurrent
+fader and look changes and verify the same on-air row, authenticated owner and output identity
+through the action. Clear and Stop can still interrupt the mixer.
+
+On sets original Playlist gain to 0 dB and unmutes in the same revision-checked request. Off mutes
+at the configured level. Playlist Solo silences the selected row's plates before enabling the
+original at unity. Frame Solo confirms the original Playlist is muted via the owning Engine and
+confirms the other plates on the same row at zero before enabling its target. Hidden sibling
+intents are also set to zero. The duplicated Playlist frame remains locked at zero.
+
+Preflight an active automatic mute before changing sibling levels. A refused or unconfirmed mute
+leg prevents the raise. Report which stage could not be verified, and retain confirmed changes
+in the mixer instead of making a speculative raise or claiming full success. Standalone frames
+retain frame-only Solo where there is no Playout-owned original to control.
+
+Re-read the original after silencing siblings, even when it was already on at unity. A changed
+Playout revision cancels Playlist Solo and reports the completed sibling phase. Frame Solo also
+checks that the original is still silent immediately before raising the frame.

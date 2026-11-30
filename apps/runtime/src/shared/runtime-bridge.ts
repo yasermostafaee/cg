@@ -73,6 +73,7 @@ import type {
   SourceMediaCloseChannel,
   SourceNdiTargetsChannel,
   PlaylistGainGetChannel,
+  PlaylistGainMixerActionChannel,
   PlaylistGainSetChannel,
   PlaylistGainSetLayoutMutePolicyChannel,
   LivePreviewStatus,
@@ -919,6 +920,9 @@ export interface RuntimeBridge {
     setLayoutMutePolicy(
       req: ChannelRequest<typeof PlaylistGainSetLayoutMutePolicyChannel>,
     ): Promise<ChannelResponse<typeof PlaylistGainSetLayoutMutePolicyChannel>>;
+    mixerAction(
+      req: ChannelRequest<typeof PlaylistGainMixerActionChannel>,
+    ): Promise<ChannelResponse<typeof PlaylistGainMixerActionChannel>>;
   };
 
   lock: {

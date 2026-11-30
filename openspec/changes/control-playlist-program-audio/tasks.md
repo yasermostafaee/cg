@@ -56,7 +56,7 @@
 
 ## 6. Playlist row and mute recovery
 
-- [x] 6.1 Place the Playlist alongside the frame controls. Keep the configured dB level visible
+- [x] 6.1 Place the Playlist alongside the frame controls. Show the configured level as a percentage
       while muted and make the slider editable again when the output is audible.
 - [x] 6.2 Preserve confirmed automatic actions through unsettled status. Persist acknowledged mute
       ownership without credentials and recheck the current owner and revision before release.
@@ -66,3 +66,13 @@
       unmute while unsettled, and preservation of pre-existing or superseding Playout mute.
 - [ ] 6.4 Confirm the latest slider layout and the restored native programme audio on the target
       station. Automated loopback checks the authorized contract and simulated output state.
+
+## 7. Playlist On, Off and row-scoped Solo
+
+- [x] 7.1 Route Playlist On, Off and both Solo targets through the owning row's Bridge mixer.
+      Confirm mute legs before the raise and preserve the locked Playlist copy.
+- [x] 7.2 Authenticated loopback confirmed both Solo directions, unity On, gain-preserving Off and
+      final Clear. It also covered an active automatic policy, a refused sibling, a refused
+      Playout or frame raise after sibling mutes, a locked visible Playlist copy, an external gate
+      revision change at unity and Clear interrupting an in-flight Solo.
+- [ ] 7.3 Confirm both Solo directions on the target station's native programme audio.

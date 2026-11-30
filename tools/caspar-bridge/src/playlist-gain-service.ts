@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type {
   ChannelRequest,
   PlaylistGainFailure,
+  PlaylistGainMixerActionChannel,
+  PlaylistGainMixerReply,
   PlaylistGainReply,
   PlaylistGainSetChannel,
   PlaylistGainState,
@@ -87,6 +90,13 @@ interface PendingAutomaticMute {
   actor: AuthSession;
   authEpoch: number;
   target?: PlaylistGainTarget;
+}
+
+interface PlaylistMixerRow {
+  channel: number;
+  stillOwns: () => boolean;
+  silenceSiblings: (authorized?: () => boolean) => Promise<boolean>;
+  raisePlate: (authorized?: () => boolean) => Promise<boolean>;
 }
 
 type LayoutAirState = 'on-air' | 'unsettled' | 'off-air';
@@ -204,6 +214,175 @@ export class PlaylistGainService {
     if (owner === null) return { ok: false, reason: 'unavailable' };
     const authEpoch = this.#authEpoch(owner);
     return this.#enqueue(request.channel, () => this.#set(owner, request, authEpoch));
+  }
+
+  mixerAction(
+    owner: AuthSession | null,
+    request: ChannelRequest<typeof PlaylistGainMixerActionChannel>,
+    row: PlaylistMixerRow,
+  ): Promise<PlaylistGainMixerReply> {
+    if (owner === null) return Promise.resolve({ ok: false, reason: 'unavailable' });
+    const authEpoch = this.#authEpoch(owner);
+    return this.#enqueue(row.channel, () => this.#mix(owner, request, row, authEpoch));
+  }
+
+  async #mix(
+    owner: AuthSession,
+    request: ChannelRequest<typeof PlaylistGainMixerActionChannel>,
+    row: PlaylistMixerRow,
+    authEpoch: number,
+  ): Promise<PlaylistGainMixerReply> {
+    const { channel } = row;
+    if (!row.stillOwns()) return { ok: false, reason: 'layout-not-on-air' };
+    if (this.#authEpoch(owner) !== authEpoch) return { ok: false, reason: 'owner-changed' };
+    const resolved = this.targetFor(owner, channel);
+    if (!resolved.ok) return resolved;
+    const { target } = resolved;
+    const plateSolo = request.target.kind === 'plate';
+    const muted = plateSolo || request.action === 'off';
+    const gainDb = muted ? undefined : 0;
+    const policyRefusal = () => {
+      if (muted) return undefined;
+      const automatic = this.automaticMuteOf(channel);
+      return automatic === true
+        ? 'automatic-mute-active'
+        : automatic === undefined
+          ? 'busy'
+          : undefined;
+    };
+    const policy = policyRefusal();
+    if (policy !== undefined) return { ok: false, reason: policy };
+    const ownsMixer = () => row.stillOwns() && this.#stillOwns(owner, channel, target, authEpoch);
+    const client = this.#client(target);
+    const read = await client.get();
+    if (!ownsMixer()) return { ok: false, reason: 'owner-changed' };
+    if (!read.ok) return { ok: false, reason: read.reason };
+    if (typeof read.state.muted !== 'boolean') return { ok: false, reason: 'unavailable' };
+    let playlist = read.state;
+    const project = () => this.#project(owner, channel, target, playlist);
+    const recheck = policyRefusal();
+    if (recheck !== undefined) return { ok: false, reason: recheck, current: project() };
+
+    let siblingsSilenced = false;
+    if (!plateSolo && request.action === 'solo') {
+      if (!(await row.silenceSiblings(ownsMixer)))
+        return { ok: false, reason: 'sibling-audio-unconfirmed', current: project() };
+      siblingsSilenced = true;
+    }
+    const partial = siblingsSilenced ? { siblingsSilenced: true as const } : {};
+    if (!ownsMixer()) return { ok: false, reason: 'owner-changed', ...partial };
+    if (siblingsSilenced) {
+      const current = await client.get();
+      if (!ownsMixer()) return { ok: false, reason: 'owner-changed', ...partial };
+      if (!current.ok) return { ok: false, reason: current.reason, ...partial };
+      if (typeof current.state.muted !== 'boolean')
+        return { ok: false, reason: 'unavailable', ...partial };
+      const unchanged =
+        current.state.revision === playlist.revision &&
+        sameProgrammeTarget(playlist, current.state);
+      playlist = current.state;
+      if (!unchanged) return { ok: false, reason: 'conflict', current: project(), ...partial };
+    }
+    const finalPolicy = policyRefusal();
+    if (finalPolicy !== undefined)
+      return { ok: false, reason: finalPolicy, current: project(), ...partial };
+
+    if (playlist.muted !== muted || (gainDb !== undefined && gainDb !== playlist.gainDb)) {
+      const written = await client.set({
+        ...(gainDb !== undefined && { gainDb }),
+        muted,
+        expectedRevision: playlist.revision,
+      });
+      if (!written.ok) {
+        const current =
+          written.reconcile && ownsMixer()
+            ? await this.#read(owner, channel, authEpoch)
+            : undefined;
+        return {
+          ok: false,
+          reason: written.reason,
+          ...(current?.ok && { current: current.state }),
+          ...partial,
+        };
+      }
+      this.#recordLayoutMute(
+        channel,
+        target,
+        playlist,
+        written.state,
+        muted,
+        this.#stillOwns(owner, channel, target, authEpoch) ? owner : null,
+        muted,
+      );
+      playlist = written.state;
+    } else if (muted) {
+      const held = this.#layoutMutes.get(channel);
+      if (
+        held !== undefined &&
+        sameProgrammeOwner(held.target, target) &&
+        held.state.revision === playlist.revision &&
+        sameProgrammeTarget(held.state, playlist)
+      ) {
+        held.manual = true;
+        held.actor = owner;
+        this.#saveReceipts();
+      }
+    }
+
+    const expected = playlist;
+    for (
+      let attempt = 0;
+      attempt < 4 && playlist.application.state !== 'applied' && ownsMixer();
+      attempt += 1
+    ) {
+      await sleep(75);
+      if (!ownsMixer()) break;
+      const latest = await client.get();
+      if (!latest.ok || latest.state.revision < expected.revision) continue;
+      playlist = latest.state;
+      if (playlist.revision !== expected.revision || !sameProgrammeTarget(expected, playlist))
+        break;
+    }
+    if (!ownsMixer()) return { ok: false, reason: 'owner-changed', ...partial };
+    if (
+      playlist.revision !== expected.revision ||
+      playlist.application.state !== 'applied' ||
+      !sameProgrammeTarget(expected, playlist) ||
+      playlist.muted !== muted ||
+      (gainDb !== undefined && playlist.gainDb !== gainDb)
+    ) {
+      return { ok: false, reason: 'playlist-unconfirmed', current: project(), ...partial };
+    }
+    if (plateSolo) {
+      if (!(await row.silenceSiblings(ownsMixer)))
+        return { ok: false, reason: 'sibling-audio-unconfirmed', current: project() };
+      if (!ownsMixer()) return { ok: false, reason: 'owner-changed', siblingsSilenced: true };
+      const confirmed = await client.get();
+      if (!ownsMixer()) return { ok: false, reason: 'owner-changed', siblingsSilenced: true };
+      if (confirmed.ok) playlist = confirmed.state;
+      if (
+        !confirmed.ok ||
+        playlist.muted !== true ||
+        playlist.application.state !== 'applied' ||
+        !sameProgrammeTarget(expected, playlist) ||
+        playlist.revision < expected.revision
+      ) {
+        return {
+          ok: false,
+          reason: 'playlist-unconfirmed',
+          current: project(),
+          siblingsSilenced: true,
+        };
+      }
+      if (!(await row.raisePlate(ownsMixer)) || !ownsMixer())
+        return {
+          ok: false,
+          reason: 'plate-raise-unconfirmed',
+          current: project(),
+          siblingsSilenced: true,
+        };
+    }
+    return { ok: true, state: project() };
   }
 
   async #set(

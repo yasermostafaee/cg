@@ -217,6 +217,7 @@ import {
   framePlacementRects,
   type FramePlacementReset,
   type TemplateLiveSources,
+  type PlaylistGainMixerReply,
   type PgmPlateCropTarget,
   type PreviewPlateCropEdit,
   type PreviewPlateCropTarget,
@@ -20564,6 +20565,8 @@ export class CasparRuntime {
    * line list of a plain switch and was green before this lock existed.
    */
   readonly #liveSeatQueues = new Map<string, Promise<unknown>>();
+  readonly #audioMixerQueues = new Map<string, Promise<unknown>>();
+  readonly #playlistMixerInterrupts = new Map<string, AbortController>();
 
   #withLiveSeatLock<T>(itemId: string, fn: () => Promise<T>): Promise<T> {
     return chainOn(this.#liveSeatQueues, itemId, fn);
@@ -23735,6 +23738,18 @@ export class CasparRuntime {
     plateId: string,
     volume: number,
   ): Promise<{ ok: boolean; reason?: string; sent?: boolean }> {
+    return chainOn(this.#audioMixerQueues, itemId, () =>
+      this.#setLivePlateVolume(itemId, plateId, volume),
+    );
+  }
+
+  async #setLivePlateVolume(
+    itemId: string,
+    plateId: string,
+    volume: number,
+    stillOwns?: () => boolean,
+  ): Promise<{ ok: boolean; reason?: string; sent?: boolean }> {
+    if (stillOwns?.() === false) return { ok: false, reason: 'not-live' };
     /*
       THE PLATE MUST BE ONE THIS BRIDGE CAN ACCOUNT FOR — and there are TWO ways to account
       for one, not one.
@@ -23882,7 +23897,9 @@ export class CasparRuntime {
         this.#nextSeq(),
         'urgent',
       );
-      if (!ack.ok) return { ok: false, reason: ack.errorCode ?? 'amcp-error' };
+      if (!ack.ok || (stillOwns !== undefined && !ack.onPrimary))
+        return { ok: false, reason: ack.errorCode ?? 'amcp-error' };
+      if (stillOwns?.() === false) return { ok: false, reason: 'not-live' };
       sent = true;
       // The ledger's copy is what was SENT, so it is updated only after the send
       // LANDED. A ledger claiming a volume the layer never received would be
@@ -23890,10 +23907,12 @@ export class CasparRuntime {
       // standing lie about what is audible.
       this.registerLiveLayers(
         itemId,
-        records.map((r) =>
+        (this.#liveLayers.get(itemId) ?? []).map((r) =>
           // The SLOT, so the update lands on the record the send actually addressed — the
           // same reason the lookup above prefers the punched one.
-          adoptionKey(r.slot) === adoptionKey(record.slot) ? { ...r, intendedVolume: volume } : r,
+          adoptionKey(r.slot) === adoptionKey(record.slot) && liveSeatId(r) === liveSeatId(record)
+            ? { ...r, intendedVolume: volume }
+            : r,
         ),
       );
     }
@@ -24347,11 +24366,12 @@ export class CasparRuntime {
       // a plate twice is one statement sent twice.
       const plateIds = [...new Set(records.map((r) => r.sourceId))];
       if (plateIds.length === 0) continue;
+      this.#playlistMixerInterrupts.get(itemId)?.abort();
       rows.push({ itemId, plates: plateIds.length });
       for (const plateId of plateIds) {
         // ONE writer. The gate, the held rule, the ledger discipline and the intent write are
         // all its — this loop supplies the SCOPE and nothing else.
-        const verdict = await this.setLivePlateVolume(itemId, plateId, CREATED_MUTED_VOLUME);
+        const verdict = await this.#setLivePlateVolume(itemId, plateId, CREATED_MUTED_VOLUME);
         if (!verdict.ok) {
           failed.push({ itemId, plateId, reason: verdict.reason ?? 'unknown' });
           continue;
@@ -24455,6 +24475,95 @@ export class CasparRuntime {
       }
       return { ok: results.every((r) => r.ok), results };
     });
+  }
+
+  /** Serialize a cross-source mixer action against look changes and direct plate faders. */
+  withPlaylistMixerRow(
+    itemId: string,
+    plateId: string | undefined,
+    run: (row: {
+      channel: number;
+      stillOwns: () => boolean;
+      silenceSiblings: (authorized?: () => boolean) => Promise<boolean>;
+      raisePlate: (authorized?: () => boolean) => Promise<boolean>;
+    }) => Promise<PlaylistGainMixerReply>,
+  ): Promise<PlaylistGainMixerReply> {
+    return this.#withLiveSeatLock(itemId, () =>
+      chainOn(this.#audioMixerQueues, itemId, async () => {
+        const item = this.#reconciler.get(itemId);
+        const slot = this.#slots.get(itemId);
+        if (
+          item === null ||
+          slot === undefined ||
+          this.#multiBoxCountForItem(slot.channel, item) <= 1
+        )
+          return { ok: false, reason: 'layout-not-on-air' };
+        const { channel } = slot;
+        const seq = item.lastIntentSeq;
+        const generation = this.#amcpGeneration;
+        const owner = this.#adapter.primarySession;
+        const heldVersion = this.#templates.heldVersion(itemId);
+        const controller = new AbortController();
+        const stillOwns = () => {
+          const current = this.#reconciler.get(itemId);
+          return (
+            !controller.signal.aborted &&
+            current !== null &&
+            !current.pending &&
+            (current.status === 'on-air' || current.status === 'playing') &&
+            current.lastIntentSeq === seq &&
+            this.#slots.get(itemId) === slot &&
+            this.#templates.heldVersion(itemId) === heldVersion &&
+            owner === this.#adapter.primarySession &&
+            owner.state === 'healthy' &&
+            generation === this.#amcpGeneration
+          );
+        };
+        if (!stillOwns()) return { ok: false, reason: 'layout-not-on-air' };
+        const records = this.#liveLayers.get(itemId) ?? [];
+        if (
+          plateId !== undefined &&
+          (this.#plateAudioLocked(itemId, plateId) ||
+            !records.some(
+              (record) =>
+                record.role === 'fill' && record.sourceId === plateId && record.held !== true,
+            ))
+        )
+          return { ok: false, reason: 'invalid-request' };
+        const template =
+          heldVersion === undefined
+            ? this.#templateOfItem(itemId, item.templateId)
+            : this.#templates.infoOf(heldVersion);
+        const plates = new Set([
+          ...(template?.liveSources?.sources.map(({ sourceId }) => sourceId) ?? []),
+          ...records.map(({ sourceId }) => sourceId),
+        ]);
+        this.#playlistMixerInterrupts.set(itemId, controller);
+        try {
+          return await run({
+            channel,
+            stillOwns,
+            silenceSiblings: async (authorized) => {
+              const canWrite = () => stillOwns() && authorized?.() !== false;
+              for (const sibling of plates) {
+                if (sibling === plateId) continue;
+                const silenced = await this.#setLivePlateVolume(itemId, sibling, 0, canWrite);
+                if (!silenced.ok) return false;
+              }
+              return canWrite();
+            },
+            raisePlate: async (authorized) => {
+              const canWrite = () => stillOwns() && authorized?.() !== false;
+              if (plateId === undefined || !canWrite()) return false;
+              const raised = await this.#setLivePlateVolume(itemId, plateId, 1, canWrite);
+              return raised.ok && raised.sent === true && canWrite();
+            },
+          });
+        } finally {
+          this.#playlistMixerInterrupts.delete(itemId);
+        }
+      }),
+    );
   }
 
   /**

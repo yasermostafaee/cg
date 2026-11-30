@@ -42,6 +42,46 @@ export type PlaylistGainState = z.infer<typeof state>;
 export type PlaylistGainReply = z.infer<typeof reply>;
 export type PlaylistGainFailure = z.infer<typeof reason>;
 
+const mixerFailure = z.union([
+  reason,
+  z.enum([
+    'mixer-unavailable',
+    'sibling-audio-unconfirmed',
+    'plate-raise-unconfirmed',
+    'automatic-mute-active',
+    'playlist-unconfirmed',
+  ]),
+]);
+const mixerReply = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), state: state.optional() }),
+  z.object({
+    ok: z.literal(false),
+    reason: mixerFailure,
+    current: state.optional(),
+    siblingsSilenced: z.literal(true).optional(),
+  }),
+]);
+
+export type PlaylistGainMixerFailure = z.infer<typeof mixerFailure>;
+export type PlaylistGainMixerReply = z.infer<typeof mixerReply>;
+
+export const PlaylistGainMixerActionChannel = defineChannel(
+  'playlistGain.mixerAction',
+  z.union([
+    z.object({
+      itemId: IdSchema,
+      target: z.object({ kind: z.literal('playlist') }),
+      action: z.enum(['on', 'off', 'solo']),
+    }),
+    z.object({
+      itemId: IdSchema,
+      target: z.object({ kind: z.literal('plate'), id: IdSchema }),
+      action: z.literal('solo'),
+    }),
+  ]),
+  mixerReply,
+);
+
 export const PlaylistGainGetChannel = defineChannel(
   'playlistGain.get',
   z.object({ channel }),

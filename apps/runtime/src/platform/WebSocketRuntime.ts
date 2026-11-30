@@ -253,6 +253,7 @@ const OPTIONAL_CHANNELS = new Set([
   ipcChannels.PlaylistGainGetChannel.name,
   ipcChannels.PlaylistGainSetChannel.name,
   ipcChannels.PlaylistGainSetLayoutMutePolicyChannel.name,
+  ipcChannels.PlaylistGainMixerActionChannel.name,
   ipcChannels.SetupCheckStandaloneChannel.name,
 ]);
 /** `R-100` — one picture of a book may be 4 MB; see `pages.put`. */
@@ -2504,6 +2505,10 @@ export class WebSocketRuntime implements RuntimeBridge {
       (await this.#optionalChannelMissing(ipcChannels.PlaylistGainSetLayoutMutePolicyChannel.name))
         ? { ok: false, reason: 'unavailable' }
         : this.#invoke(ipcChannels.PlaylistGainSetLayoutMutePolicyChannel, req),
+    mixerAction: async (req) =>
+      (await this.#optionalChannelMissing(ipcChannels.PlaylistGainMixerActionChannel.name))
+        ? { ok: false, reason: 'mixer-unavailable' }
+        : this.#invoke(ipcChannels.PlaylistGainMixerActionChannel, req),
   };
 
   // R-021 stage 2a — the fixed-bank wire contract (facts only; verb

@@ -5126,8 +5126,9 @@ anti-interference rule prevents.
 
 The operator can mute the original Playlist output from Live plate audio while a multi-plate
 layout is on air, whether or not its picture is used. Show the Playlist alongside the frame volume
-controls with a level slider and a Mute or Unmute button. Disable the slider while the output is muted
-and keep its configured level visible for when sound returns.
+controls with a level slider and On, Off and Solo. Disable the slider while the output is muted and
+keep its configured level visible for when sound returns. On sets unity gain and unmutes. Off mutes
+while keeping the configured gain.
 
 **Acceptance:**
 
@@ -5148,9 +5149,15 @@ and keep its configured level visible for when sound returns.
   changing its configured gain, pictures or the audio of other sources. The control remains usable
   with the Playlist frame visible, absent, or superseded by Focus.
 - WHEN opening Live plate audio THEN the same original Playlist gain and mute controls are
-  available as a row alongside the live plate controls. The slider shows the accepted range of
-  −60 to +12 dB and identifies 0 dB as unity. An actual mute preserves the configured level and
+  available as a row alongside the live plate controls. The slider shows percentages, marks 100% as unity, and keeps
+  the boost range up to the Playout maximum (about 398%). Zero selects mute. An actual mute preserves the configured level and
   disables the slider until the output is audible. A refused edit keeps the current controls usable.
+- WHEN the operator solos the Playlist from a confirmed multi-plate row THEN CG Bridge silences
+  that row's plates before enabling the original Playlist at unity. WHEN the operator solos a frame
+  THEN Bridge confirms that the original Playlist and the other plates of that row are silent before
+  raising the selected frame. This leaves other rows and channels alone. An active automatic mute
+  blocks raising the Playlist before any sibling changes. A failed mute leg never enables the
+  selected target or reports Solo complete.
 - WHEN configuring automatic Playlist mute on a layer THEN the operator can enable it for
   individual presets and focused plates, initially off. Confirmed Focus uses the focused plate's
   choice. Return uses the preset's choice. A preview or refused switch does not change programme
