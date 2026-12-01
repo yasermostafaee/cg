@@ -277,9 +277,8 @@ test('the transport reads PLAY / NEXT / STOP, and is there before anything is', 
 
   await expect(pvw.getByRole('button', { name: /rehearsal does not prove/i })).toHaveCount(0);
   const stage = pvw.getByRole('group', { name: 'Local preview', exact: true });
-  const caveats = (await stage.getAttribute('aria-description')) ?? '';
-  expect(caveats).toMatch(/can differ from the programme output/i);
-  expect(caveats).toMatch(/placeholder/i);
+  await expect(stage).toHaveAccessibleDescription(/can differ from the programme output/i);
+  await expect(stage).toHaveAccessibleDescription(/placeholder/i);
 });
 
 test('the header prints one word per verb BUTTON, so no word names the wrong glyph', async ({
