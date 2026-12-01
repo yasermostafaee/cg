@@ -19,5 +19,5 @@
       Assert that background and PVW transport actions leave programme commands and audio alone.
       Five browser scenarios passed in pinned Chromium and Edge, including 4:3 geometry, A/B
       failover and floating PVW. Existing rehearsal and safe-guide cases were exercised in Edge.
-- [ ] Record the carrying Linux Playwright result.
+- [x] The full [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/46556687215/job/142333509708) passed on `05afee24`. It includes all six PVW background scenarios.
 - [ ] Verify the clean source and the visible overlay on a compatible station.
