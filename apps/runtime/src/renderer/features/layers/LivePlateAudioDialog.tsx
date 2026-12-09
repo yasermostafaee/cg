@@ -22,6 +22,7 @@ import {
   SOLO_ALONE_TITLE,
   SOLO_TITLE,
   LOCKED_PILL,
+  audioPlateIds,
   pct,
   plateAudioPill,
   soloMap,
@@ -211,7 +212,7 @@ export function LivePlateAudioDialog({
     playlistChannel !== undefined && (declared?.length ?? 0) > 1 && isOnAirStatus(item)
       ? item.itemId
       : undefined;
-  const ids = [...new Set([...(declared?.map((p) => p.sourceId) ?? []), ...seatedById.keys()])];
+  const ids = audioPlateIds(declared, seatedPlates);
   const plates: DialogPlate[] = ids.map((plateId, i) => ({
     plateId,
     index: i + 1,

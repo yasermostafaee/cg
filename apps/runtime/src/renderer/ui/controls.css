@@ -4124,6 +4124,33 @@ input[type='checkbox']:disabled:checked {
   color: var(--r-ready);
 }
 
+.cg-layer-audio-frames {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.cg-layer-audio-frame {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--r-text-xs);
+  font-weight: var(--r-weight-bold);
+}
+
+.cg-layer-audio-frame > svg {
+  flex: none;
+}
+
+.cg-layer-audio-frame > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── Pill (link / session indicators) ───────────────────────────────────── */
 
 /*

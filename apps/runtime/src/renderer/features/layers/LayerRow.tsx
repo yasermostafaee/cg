@@ -36,7 +36,11 @@ import { Tag } from '../../ui/Tag.js';
 import { bookOf } from './bookOf.js';
 import { ContextMenu } from '../../ui/ContextMenu.js';
 import { isContextMenuKey, useContextMenu } from '../../ui/useContextMenu.js';
-import { operatorRowName, type OperatorRowName } from '../../ui/operatorNaming.js';
+import {
+  operatorRowName,
+  plateDisplayName,
+  type OperatorRowName,
+} from '../../ui/operatorNaming.js';
 import { buttonActions, toMenuItems, withConfirm } from '../../ui/rowAction.js';
 import { useConfirm } from '../../ui/useDialog.js';
 import { DraftChip } from '../../ui/DraftChip.js';
@@ -57,7 +61,12 @@ import { LookPicker, lookOptionsOf } from './LookPicker.js';
 import { lookSwitchBanner, lookSwitchRefusal } from './lookSwitch.js';
 import { LivePlateAudioDialog } from './LivePlateAudioDialog.js';
 import { PlaylistMutePolicySection } from './PlaylistMutePolicySection.js';
-import { announcePlateAudio, audioSummary, type RowPlateAudio } from './plateAudio.js';
+import {
+  announcePlateAudio,
+  audioPlateIds,
+  audioSummary,
+  type RowPlateAudio,
+} from './plateAudio.js';
 import { rowState, type RowBinding } from './rowState.js';
 import { BackupStatus } from './BackupStatus.js';
 import { plateLabelOf, takeRefusalLine, TakeRefusalText } from './takeRefusalLine.js';
@@ -609,6 +618,8 @@ export function LayerRow({
   const hasPlates = (template?.liveSources?.sources.length ?? 0) > 0;
   const liveAudioSummary = item === null ? null : audioSummary(seatedPlates, localizeUi);
   const liveAudioOn = (liveAudioSummary?.audible ?? 0) > 0;
+  const frameIds =
+    liveAudioSummary === null ? [] : audioPlateIds(template?.liveSources?.sources, seatedPlates);
   // `R-100` — the row's book (null unless its template has a page list): the counter and NEXT / PREV.
   const rowBook = bookOf(template, item);
 
@@ -1460,6 +1471,35 @@ export function LayerRow({
         product's, and the header word is what retires that misread.
       */}
       {verbBlock}
+      {!airUnbackable &&
+        template !== null &&
+        liveAudioSummary !== null &&
+        liveAudioSummary.enabledPlateIds.length > 0 && (
+          <div className="cg-layer-audio-frames">
+            {liveAudioSummary.enabledPlateIds.map((plateId) => {
+              const name = plateDisplayName(
+                plateId,
+                template.liveSources?.sources,
+                template.controlLiveLayout,
+                frameIds.indexOf(plateId) + 1,
+                localizeUi,
+              );
+              const label = localizeUi('Programme audio enabled for {frame}', { frame: name });
+              return (
+                <Tag
+                  key={plateId}
+                  className="cg-layer-audio-frame cg-chip-audio--audible"
+                  role="img"
+                  aria-label={label}
+                  title={label}
+                >
+                  <Icon icon={Volume2} size={14} />
+                  <bdi dir={directionOf(name)}>{name}</bdi>
+                </Tag>
+              );
+            })}
+          </div>
+        )}
       {/*
         🔴 §14.5 / `tasks.md` 7.2 — THE LOOK PICKER, ON A SECOND LINE OUTSIDE THE VERB BLOCK.
 

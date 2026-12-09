@@ -180,6 +180,8 @@ export interface LiveLayerRowView {
      * 0, and every audio control is disabled with the reason. Absent: an ordinary plate.
      */
     locked?: true;
+    /** The seat came from disk and its current presence has not been confirmed. */
+    unverified?: true;
   } | null;
 }
 
@@ -394,7 +396,7 @@ export function liveLayerRow(
       // The RECORD is unconfirmed; the INTENT is not. `plateVolumes` is live stack state, and
       // arming a plate's audio before re-taking the row is exactly what an operator wants to
       // do here — so the strip is offered even though the layer's own state is a file claim.
-      audio,
+      audio: { ...audio, unverified: true },
       headline: 'Adopted — not confirmed',
       detail:
         `Seated for ${owner.row} according to the bridge’s saved ledger, read back after a ` +
@@ -808,6 +810,8 @@ export function rowPlateAudioOf(
         plateId: r.plate,
         volume: r.audio?.volume,
         held: r.audio?.held ?? false,
+        ...(r.audio?.locked === true && { locked: true as const }),
+        ...(r.audio?.unverified === true && { unverified: true as const }),
         ...(r.coordinate !== null && { coordinate: r.coordinate }),
       }))
   );

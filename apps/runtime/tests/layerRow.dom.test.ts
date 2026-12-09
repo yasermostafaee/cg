@@ -1080,6 +1080,39 @@ describe('LayerRow — the live-plate audio summary', () => {
     expect(button?.getAttribute('aria-label')).toContain('audio muted');
   });
 
+  it('names each enabled programme frame once and omits held, locked and unconfirmed seats', async () => {
+    rendered = await renderLayerRow({
+      item: itemWith('on-air'),
+      template: liveTemplate,
+      seatedPlates: [
+        plate('guest-1', 1),
+        plate('guest-1', 1, true),
+        plate('guest-2', 0.5),
+        plate('guest-2', 0.5),
+        plate('guest-3', 1, true),
+        { ...plate('guest-4', 1), locked: true },
+        { ...plate('guest-5', 1), unverified: true },
+      ],
+    });
+    const marks = [...rendered.container.querySelectorAll('.cg-layer-audio-frame')];
+    expect(marks.map((mark) => mark.getAttribute('aria-label'))).toEqual([
+      'Programme audio enabled for Plate 1',
+      'Programme audio enabled for Plate 2',
+    ]);
+    for (const mark of marks) expect(mark.querySelector('.lucide-volume-2')).not.toBeNull();
+  });
+
+  it('hides an enabled frame mark when the programme connection drops', async () => {
+    rendered = await renderLayerRow({
+      item: itemWith('on-air'),
+      template: liveTemplate,
+      link: 'live',
+      reach: 'caspar-down',
+      seatedPlates: [plate('guest-1', 1)],
+    });
+    expect(rendered.container.querySelector('.cg-layer-audio-frame')).toBeNull();
+  });
+
   /*
     🔴 B-164 — THE OWNER'S TABLE, DRIVEN.
 

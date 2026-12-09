@@ -5098,7 +5098,8 @@ it unclear whether current CG Control text/images or the edited file should win.
 
 **What:** Each Live Source placeholder in PVW carries a real volume-on or volume-muted icon beside
 its existing intent wording. The layer row's audio button uses the same ON/MUTED answer instead of
-always drawing the same volume icon.
+always drawing the same volume icon. The layer row also names each frame enabled for programme
+audio beside a speaker icon, visible with the mixer closed.
 **Why:** The compact row icon looked enabled even while every visible frame was muted, and the frame
 status depended too heavily on reading a small label.
 **Acceptance:**
@@ -5106,6 +5107,9 @@ status depended too heavily on reading a small label.
 - WHEN any shown plate on a row is asking for sound THEN the row audio button shows Volume On and
   names the state in its tooltip/accessibility label
 - WHEN no shown plate is asking for sound THEN that button shows Volume Muted
+- WHEN shown frames have confirmed seats and enabled programme audio THEN the layer row names each
+  beside a speaker icon. Held, muted, Playlist route-copy and unconfirmed seats do not get the mark.
+  The mark reports enabled routing without implying measured signal presence.
 - WHEN a PVW frame has no local listening control THEN its configured programme sound state
   can be read from its frame label
 - The Layers and PGM controls continue to show recorded programme audio intent.

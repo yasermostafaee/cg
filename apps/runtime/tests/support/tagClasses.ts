@@ -26,6 +26,7 @@ export const TAG_CLASSES: readonly string[] = [
   'cg-badge',
   'cg-chip-draft',
   'cg-chip-audio',
+  'cg-layer-audio-frame',
   'cg-meta-chip',
   'cg-file-chip',
   'cg-plate-pill',

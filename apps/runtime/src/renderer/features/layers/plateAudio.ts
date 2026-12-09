@@ -424,6 +424,8 @@ export interface RowPlateAudio {
   plateId: string;
   volume: number | undefined;
   held: boolean;
+  locked?: true;
+  unverified?: true;
   /**
    * The seat's coordinate (`1-10`), for a surface that names the layer in a sentence
    * (`R-028`: the real layer number stays visible). Optional because `audioSummary`'s callers
@@ -433,9 +435,24 @@ export interface RowPlateAudio {
   coordinate?: string | undefined;
 }
 
+/** Use the authored order, followed by any additional seats in ledger order. */
+export function audioPlateIds(
+  declared: readonly { sourceId: string }[] | undefined,
+  seated: readonly RowPlateAudio[],
+): string[] {
+  return [
+    ...new Set([
+      ...(declared?.map((plate) => plate.sourceId) ?? []),
+      ...seated.map((plate) => plate.plateId),
+    ]),
+  ];
+}
+
 export interface AudioSummary {
   /** Plates the active look SHOWS whose sound is being asked for. */
   audible: number;
+  /** Confirmed shown seats with enabled programme audio, once per plate. */
+  enabledPlateIds: readonly string[];
   /** Plates the active look SHOWS. The denominator, and the whole of `B-164`'s first half. */
   shown: number;
   /** Plates that are armed but HELD — outside the fraction, never folded into it. */
@@ -491,6 +508,18 @@ export function audioSummary(
   // and counting both would double every keyed guest.
   const unique = [...new Map(plates.map((p) => [p.plateId, p])).values()];
   if (unique.length === 0) return null;
+  const enabledPlateIds = [
+    ...new Set(
+      plates
+        .filter(
+          (plate) =>
+            !plate.locked &&
+            !plate.unverified &&
+            plateAudioVerdict(plate.volume, plate.held).audible,
+        )
+        .map((plate) => plate.plateId),
+    ),
+  ];
   let audible = 0;
   let shown = 0;
   let armedHidden = 0;
@@ -510,6 +539,7 @@ export function audioSummary(
     (armedHidden > 0 ? ` · ${t('{count} armed', { count: armedHidden })}` : '');
   return {
     audible,
+    enabledPlateIds,
     shown,
     armedHidden,
     label,

@@ -4,7 +4,7 @@ import {
   isLowBankLayer,
   layerAlias,
   placeName,
-  plateLabel,
+  plateNumber,
   type BankSet,
   type FixedLayerBank,
   type NameableSlot,
@@ -197,19 +197,16 @@ export function plateDisplayName(
   plates: readonly { readonly sourceId: string }[] | undefined,
   layout?: Pick<ControlLiveLayout, 'frames'> | undefined,
   fallbackIndex?: number,
+  localizeUi?: ReturnType<typeof useUiText>,
 ): string {
   const index = layout?.frames.findIndex(({ id }) => id === plateId) ?? -1;
   const frame = layout?.frames[index];
-  return (
-    displayName(frame?.focusAlias) ??
-    displayName(frame?.title) ??
-    plateLabel(plates, plateId) ??
-    (index >= 0
-      ? `Plate ${String(index + 1)}`
-      : fallbackIndex === undefined
-        ? 'Plate'
-        : `Plate ${String(fallbackIndex)}`)
-  );
+  const name = displayName(frame?.focusAlias) ?? displayName(frame?.title);
+  if (name !== undefined) return name;
+  const number = plateNumber(plates, plateId) ?? (index >= 0 ? index + 1 : fallbackIndex);
+  return number === undefined
+    ? (localizeUi?.('Plate') ?? 'Plate')
+    : (localizeUi?.('Plate {number}', { number }) ?? `Plate ${String(number)}`);
 }
 
 const UUID_LABEL = /^(?:[a-z][a-z\d]*[-:])*[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

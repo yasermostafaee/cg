@@ -8,6 +8,7 @@ plate is currently asking for sound.
 
 - Draw distinct Volume On/Muted icons on each PVW Live Source placeholder.
 - Make the row audio-button icon reflect the canonical row audio summary.
+- Identify each frame with programme audio enabled on its layer row with a speaker and frame name.
 - Carry the same state in tooltips and accessible names.
 
 ## Capabilities

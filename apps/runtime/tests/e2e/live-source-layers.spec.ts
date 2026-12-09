@@ -167,6 +167,13 @@ test('every seated plate carries its own audio strip, and ON / OFF / SOLO / PANI
   // …and it is NOT claimed to be audible, because the look is what decides that.
   await expect(stripOf(held, 'guest-2')).not.toContainText('Audible');
 
+  await app.page.getByRole('tab', { name: /^layers/i }).click();
+  const newsRow = app.layers.locator('[data-item-id="item-irib-news"]');
+  const programmeMarks = newsRow.getByRole('img', { name: /^Programme audio enabled for / });
+  await expect(programmeMarks).toHaveText(['Plate 1']);
+  await expect(programmeMarks.locator('.lucide-volume-2')).toBeVisible();
+  await app.liveSourcesTab.click();
+
   // ── SOLO raises one and silences its siblings, in one press and with no restore offered.
   await stripOf(onScreen, 'guest-1')
     .getByRole('button', { name: /^Solo Plate(?: \d+)? —/ })
@@ -202,7 +209,6 @@ test('every seated plate carries its own audio strip, and ON / OFF / SOLO / PANI
   // clause either — the armed-and-waiting case is covered in the unit suite, where a held
   // plate can be left raised.
   await app.page.getByRole('tab', { name: /^layers/i }).click();
-  const newsRow = app.layers.locator('[data-item-id="item-irib-news"]');
   await expect(newsRow.locator('[data-audio-summary]')).toHaveText('audio 1/1');
   await expect(newsRow.locator('[data-verb-block] button')).toHaveCount(6);
 
@@ -236,6 +242,7 @@ test('every seated plate carries its own audio strip, and ON / OFF / SOLO / PANI
   // the SHOWN plate; PANIC silences, it does not change which look is up.
   await app.page.getByRole('tab', { name: /^layers/i }).click();
   await expect(newsRow.locator('[data-audio-summary]')).toHaveText('audio 0/1');
+  await expect(programmeMarks).toHaveCount(0);
 
   // ── ON AIR, the same one press still works. Not a duplicate of the above: it is the case
   //    the OLD rule allowed, kept so removing the status filter cannot have broken it.
