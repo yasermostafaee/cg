@@ -45,7 +45,11 @@ import { Exporter } from './Exporter.js';
 import { Preview } from './preview.js';
 import { pickFiles } from './pickFiles.js';
 import { rewriteStarterAssetRefs } from './starter-asset-refs.js';
-import { BrowserTextSourceAccess, textSourceSampleMimeType } from './BrowserTextSourceAccess.js';
+import {
+  BrowserTextSourceAccess,
+  isBrowserFileAccessBlocked,
+  textSourceSampleMimeType,
+} from './BrowserTextSourceAccess.js';
 import {
   exportFailureOf,
   settleFailedFile,
@@ -299,7 +303,7 @@ export async function initDesignerPlatform(): Promise<DesignerBridge> {
           if (saved !== null && typeof saved !== 'string') {
             throw new Error('The native data sample save returned an invalid result.');
           }
-          return saved;
+          return saved === null ? null : { kind: 'saved', path: saved };
         }
         const picker = window.showSaveFilePicker;
         if (picker !== undefined) {
@@ -318,16 +322,20 @@ export async function initDesignerPlatform(): Promise<DesignerBridge> {
             });
           } catch (err) {
             if (err instanceof DOMException && err.name === 'AbortError') return null;
-            throw err;
+            if (!isBrowserFileAccessBlocked(err)) throw err;
+            triggerSampleDownload(bytes, suggestedName, mimeType);
+            return { kind: 'downloaded' };
           }
-          const writable = await handle.createWritable();
-          await writable.write(new Blob([Uint8Array.from(bytes).buffer], { type: mimeType }));
-          await writable.close();
-          browserTextSources.rememberStructuredRowsHandle(handle);
-          return handle.name;
+          try {
+            await writeInChunks(handle, bytes, () => undefined);
+            browserTextSources.rememberStructuredRowsHandle(handle);
+            return { kind: 'saved', path: handle.name };
+          } catch (err) {
+            if (!isBrowserFileAccessBlocked(err)) throw err;
+          }
         }
         triggerSampleDownload(bytes, suggestedName, mimeType);
-        return suggestedName;
+        return { kind: 'downloaded' };
       },
     },
 

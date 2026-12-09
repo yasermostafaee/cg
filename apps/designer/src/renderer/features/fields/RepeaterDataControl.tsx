@@ -364,7 +364,15 @@ export function RepeaterDataControl({
         content: await buildStructuredRowsXlsx({ fields: worksheetFields, ...workbook }),
         format: 'xlsx',
       });
-      if (saved !== null) connect(saved);
+      if (saved === null) return;
+      if (saved.kind === 'saved') {
+        connect(saved.path);
+      } else {
+        setError(null);
+        setNotice(
+          'Download started. Use Connect existing Excel file to attach the downloaded workbook.',
+        );
+      }
     } catch (cause) {
       setNotice(null);
       setError(
@@ -551,16 +559,14 @@ export function RepeaterDataControl({
                     : 'Connected'}
                 {connectedName === undefined ? '' : ` · ${connectedName}`}
               </span>
-              {repeater.schedule !== undefined && (
-                <Control
-                  variant="secondary"
-                  aria-label="Connect existing Excel file…"
-                  title="Connect existing Excel file…"
-                  onClick={() => void connectExisting()}
-                >
-                  <Icon icon={FolderOpen} size={14} />
-                </Control>
-              )}
+              <Control
+                variant="secondary"
+                aria-label="Connect existing Excel file…"
+                title="Connect existing Excel file…"
+                onClick={() => void connectExisting()}
+              >
+                <Icon icon={FolderOpen} size={14} />
+              </Control>
               <Control
                 variant="primary"
                 aria-label={saveLabel}

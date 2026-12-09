@@ -18,3 +18,18 @@ General, numeric, fraction and identifier cells SHALL retain their existing impo
 - **WHEN** an author enters a date and time together as a native Excel cell
 - **THEN** the imported row contains the local timestamp with the same date and time
 - **AND** workbooks using either supported date system resolve the same calendar date correctly
+
+### Requirement: Browser sample saving distinguishes a written file from a download
+
+Designer SHALL attach the selected file for Reload only after writing it successfully or after
+the author explicitly selects a readable copy. If the browser denies a filesystem write or
+does not provide a save picker, Designer SHALL start a download using the same sample bytes
+and expose the action to connect the downloaded file. Cancellation SHALL leave the current
+connection and disk contents unchanged. A denied save SHALL preserve any prior connection.
+
+#### Scenario: An Excel workbook is locked when saved from the browser
+
+- **WHEN** the author uses Save and connect and the browser denies writing the picked workbook
+- **THEN** Designer starts a download containing the populated native date-and-time cells
+- **AND** it keeps the current connection and explains how to open the downloaded workbook
+- **AND** explicitly connecting that file makes it available under Reload

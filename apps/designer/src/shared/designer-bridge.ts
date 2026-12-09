@@ -98,6 +98,9 @@ export interface DesignerStructuredRowsFile {
   content: string | Uint8Array;
 }
 
+/** A browser download has no readable file handle until the author selects the file. */
+export type DesignerSampleSave = { kind: 'saved'; path: string } | { kind: 'downloaded' };
+
 export type Unsubscribe = () => void;
 
 /** D-150 — which storage root the Designer is using, and why. */
@@ -155,12 +158,12 @@ export interface DesignerBridge {
     pickStructuredRows(): Promise<DesignerStructuredRowsFile | null>;
     /** Re-read the retained CSV/JSON/Excel source without asking for it again. */
     reloadStructuredRows(sourcePath: string): Promise<string | Uint8Array>;
-    /** Save a generated, template-specific JSON, CSV or Excel file and retain it for Reload. */
+    /** Save a generated sample and report whether it is available for Reload. Null means cancelled. */
     saveSample(req: {
       suggestedName: string;
       content: string | Uint8Array;
       format: 'json' | 'csv' | 'xlsx';
-    }): Promise<string | null>;
+    }): Promise<DesignerSampleSave | null>;
   };
 
   /**

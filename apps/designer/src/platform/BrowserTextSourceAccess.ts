@@ -11,6 +11,16 @@ const TEXT_SOURCE_ACCEPT =
 const STRUCTURED_ROWS_ACCEPT =
   '.csv,.json,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+/** A picker or file handle was blocked, so the browser can still offer explicit file input/download. */
+export function isBrowserFileAccessBlocked(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    (error.name === 'NoModificationAllowedError' ||
+      error.name === 'NotAllowedError' ||
+      error.name === 'SecurityError')
+  );
+}
+
 /** MIME essence accepted by Chromium's File System Access picker. */
 export function textSourceSampleMimeType(
   format: 'csv' | 'json' | 'xlsx',
@@ -114,9 +124,8 @@ export class BrowserTextSourceAccess {
   async pickStructuredRows(): Promise<DesignerStructuredRowsFile | null> {
     const openPicker = window.showOpenFilePicker;
     if (openPicker !== undefined) {
-      let handles: FileSystemFileHandle[];
       try {
-        handles = await openPicker({
+        const [handle] = await openPicker({
           multiple: false,
           types: [
             {
@@ -129,22 +138,20 @@ export class BrowserTextSourceAccess {
             },
           ],
         });
+        if (handle === undefined) return null;
+        const file = await handle.getFile();
+        this.#assertSize(
+          file,
+          'Choose a CSV, JSON or Excel file of 10 MiB or smaller.',
+          MAX_STRUCTURED_ROWS_BYTES,
+        );
+        const selection = await this.#structuredSelection(file, file.name);
+        this.rememberStructuredRowsHandle(handle);
+        return selection;
       } catch (cause) {
         if (cause instanceof DOMException && cause.name === 'AbortError') return null;
-        throw cause;
+        if (!isBrowserFileAccessBlocked(cause)) throw cause;
       }
-      const handle = handles[0];
-      if (handle === undefined) return null;
-      const file = await handle.getFile();
-      this.#assertSize(
-        file,
-        'Choose a CSV, JSON or Excel file of 10 MiB or smaller.',
-        MAX_STRUCTURED_ROWS_BYTES,
-      );
-      const sourcePath = file.name;
-      this.#handles.set(sourcePath, handle);
-      this.#files.delete(sourcePath);
-      return this.#structuredSelection(file, sourcePath);
     }
 
     const picked = await pickFiles(undefined, {
@@ -160,8 +167,10 @@ export class BrowserTextSourceAccess {
     );
     const sourcePath =
       ((file as File & { path?: string }).path ?? file.webkitRelativePath) || file.name;
+    const selection = await this.#structuredSelection(file, sourcePath);
+    this.#handles.delete(sourcePath);
     this.#files.set(sourcePath, file);
-    return this.#structuredSelection(file, sourcePath);
+    return selection;
   }
 
   async reloadStructuredRows(sourcePath: string): Promise<string | Uint8Array> {

@@ -4446,3 +4446,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-12-09 — Repeater workbook times take B-476
 
 - B-476 — Preserve Excel clock times and local timestamps in Repeater workbooks, `docs/prd/bugs-designer.md`.
+
+### 2026-12-09 — Browser workbook saving takes B-477
+
+- B-477 — Recover from browser write restrictions when saving a data sample, `docs/prd/bugs-designer.md`.

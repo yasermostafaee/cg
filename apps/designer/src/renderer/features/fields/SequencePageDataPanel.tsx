@@ -24,6 +24,7 @@ import {
   decodeStructuredText,
   structuredRowsXlsxToCsv,
 } from '@cg/vcg-format';
+import type { DesignerSampleSave } from '../../../shared/designer-bridge.js';
 import { designerStore } from '../../state/store.js';
 import { Button } from '../../ui/Button.js';
 import { Icon } from '../../ui/Icon.js';
@@ -362,27 +363,31 @@ function SequencePageSection({
     }
   };
 
+  const applyStructuredSource = async (
+    source: string | Uint8Array,
+    bridgePath: string,
+    format: 'json' | 'csv' | 'xlsx',
+  ): Promise<void> => {
+    const content =
+      format === 'xlsx'
+        ? await structuredRowsXlsxToCsv(
+            typeof source === 'string' ? new TextEncoder().encode(source) : source,
+          )
+        : typeof source === 'string'
+          ? source
+          : decodeStructuredText(source);
+    applyFile(content, bridgePath, format === 'json' ? 'json' : 'csv');
+    if (format !== 'json' && layout !== null) {
+      setBulkDraft(parseSequenceRowsCsv(content, layout.field));
+    }
+  };
+
   const reload = async (): Promise<void> => {
     if (attachment === null) return;
     const currentAttachment = attachment;
     try {
       const source = await window.cg.textSources.reloadStructuredRows(currentAttachment.sourcePath);
-      const content =
-        currentAttachment.format === 'xlsx'
-          ? await structuredRowsXlsxToCsv(
-              typeof source === 'string' ? new TextEncoder().encode(source) : source,
-            )
-          : typeof source === 'string'
-            ? source
-            : decodeStructuredText(source);
-      applyFile(
-        content,
-        currentAttachment.bridgePath,
-        currentAttachment.format === 'json' ? 'json' : 'csv',
-      );
-      if (currentAttachment.format !== 'json' && layout !== null) {
-        setBulkDraft(parseSequenceRowsCsv(content, layout.field));
-      }
+      await applyStructuredSource(source, currentAttachment.bridgePath, currentAttachment.format);
       setError(null);
       setNotice(null);
     } catch (cause) {
@@ -391,11 +396,16 @@ function SequencePageSection({
     }
   };
 
-  const connectSavedFile = (savedPath: string, format: 'json' | 'xlsx'): void => {
+  const connectSavedFile = (
+    savedPath: string,
+    format: 'json' | 'xlsx',
+    selectedBridgePath?: string,
+  ): void => {
     const name = savedPath.split(/[\\/]/u).at(-1) ?? savedPath;
-    designerStore.setSequencePageDataFile(sequence.id, name);
+    const bridgePath = selectedBridgePath ?? name;
+    designerStore.setSequencePageDataFile(sequence.id, bridgePath);
     setSequencePageDataAttachment(sceneId, sequence.id, {
-      bridgePath: name,
+      bridgePath,
       sourcePath: savedPath,
       name,
       format,
@@ -406,6 +416,36 @@ function SequencePageSection({
     }
     setNotice(`File connected: ${savedPath}`);
     setError(null);
+  };
+
+  const connectExisting = async (): Promise<void> => {
+    const format = layout === null ? 'json' : 'xlsx';
+    try {
+      const file = await window.cg.textSources.pickStructuredRows();
+      if (file === null) return;
+      if (!file.name.toLowerCase().endsWith('.' + format)) {
+        throw new Error('Choose a .' + format + ' file generated for this Sequence.');
+      }
+      await applyStructuredSource(file.content, file.bridgePath, format);
+      connectSavedFile(file.sourcePath, format, file.bridgePath);
+    } catch (cause) {
+      setNotice(null);
+      setError(
+        'Could not connect the data file: ' +
+          (cause instanceof Error ? cause.message : String(cause)),
+      );
+    }
+  };
+
+  const finishSampleSave = (saved: DesignerSampleSave | null, format: 'json' | 'xlsx'): void => {
+    if (saved === null) return;
+    if (saved.kind === 'saved') {
+      connectSavedFile(saved.path, format);
+    } else {
+      setError(null);
+      const file = format === 'json' ? 'Data' : 'Excel';
+      setNotice('Download started. Use Connect existing ' + file + ' file to attach it.');
+    }
   };
 
   const setOperatorEditingAllowed = (allowed: boolean): void => {
@@ -423,8 +463,7 @@ function SequencePageSection({
         ),
         format: 'json',
       });
-      if (saved === null) return;
-      connectSavedFile(saved, 'json');
+      finishSampleSave(saved, 'json');
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       setError(`Could not save and connect the data file: ${message}`);
@@ -443,8 +482,7 @@ function SequencePageSection({
         }),
         format: 'xlsx',
       });
-      if (saved === null) return;
-      connectSavedFile(saved, 'xlsx');
+      finishSampleSave(saved, 'xlsx');
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       setError(`Could not save and connect the Excel file: ${message}`);
@@ -585,6 +623,9 @@ function SequencePageSection({
             >
               Save and connect {!connected ? '' : 'another '}
               {layout === null ? 'Data' : 'Excel'} file…
+            </Button>
+            <Button variant="secondary" onClick={() => void connectExisting()}>
+              Connect existing {layout === null ? 'Data' : 'Excel'} file…
             </Button>
             {connected && (
               <>

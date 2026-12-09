@@ -5016,3 +5016,7 @@ are undone together. Existing destinations and presets retain their authored set
 **Repro / Actual:** Type a time such as `19:28` into an Excel Repeater workbook and import it. The row shows the stored day fraction. A typed date with a time likewise arrives as its numeric serial.
 
 **Expected / regression:** Excel time-formatted cells import as a clock string. Date-and-time cells import as an offset-free local timestamp using the workbook's 1900 or 1904 date system. Ordinary numeric and text identifiers retain their values. [Excel number formats](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat), [Excel date systems](https://support.microsoft.com/en-us/excel/date-systems-in-excel).
+
+## [~] B-477 — Recover from browser write restrictions when saving a data sample — `openspec/changes/read-excel-clock-times/`
+
+Saving and connecting an Excel sample surfaced a raw browser error if the selected file or folder did not allow writing. Designer falls back to a real download with the same workbook and offers to connect that file explicitly. Reload uses a successfully written or selected file. Cancellation and failed writes preserve the previous connection.

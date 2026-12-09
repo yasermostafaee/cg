@@ -1,24 +1,67 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import type { Download } from '@playwright/test';
 import { latinDigits } from '@cg/text-shaping';
 import { readZipEntry, structuredRowsXlsxToCsv } from '@cg/vcg-format';
-import { expect, test } from './fixtures/designer.js';
+import { expect, test, type DesignerApp } from './fixtures/designer.js';
 
-test('B-476 — one Excel date and time supplies both the city deadline and the displayed hour', async ({
-  app,
-}) => {
-  test.setTimeout(90_000);
+const SAMPLE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+async function selectMaghribRepeater(app: DesignerApp): Promise<void> {
   const { page } = app;
   await page.clock.install({ time: new Date('2027-02-08T14:00:00Z') });
   await page.getByTestId('starter-card').filter({ hasText: 'اذان مغرب مراکز استان‌ها' }).click();
   await app.expectStudio();
   await app.openComposition('نوار اذان مغرب');
   await page.locator('.cg-tl-row[data-element-id="maghrib-cities"]').click();
+}
+
+async function expectSampleWorkbook(
+  workbook: Uint8Array,
+  date: string,
+  tehranTime: string,
+): Promise<void> {
+  const sample = await structuredRowsXlsxToCsv(workbook);
+  const [header, ...cities] = sample.trimEnd().split('\r\n');
+  expect(header).toBe('\uFEFFشهر,موعد اذان');
+  expect(cities).toHaveLength(31);
+  expect(cities.every((row) => row.includes(`,${date}T`) && /T\d{2}:\d{2}:00$/u.test(row))).toBe(
+    true,
+  );
+  expect(cities).toContain(`تهران,${date}T${tehranTime}:00`);
+  const decoder = new TextDecoder();
+  const sheet = decoder.decode(await readZipEntry(workbook, 'xl/worksheets/sheet1.xml'));
+  expect([
+    ...sheet.matchAll(
+      /<c\b(?=[^>]*\br="B\d+")(?=[^>]*\bs="\d+")[^>]*><v>\d+(?:\.\d+)?<\/v><\/c>/gu,
+    ),
+  ]).toHaveLength(31);
+  const styles = decoder.decode(await readZipEntry(workbook, 'xl/styles.xml'));
+  expect(styles).toContain('yyyy-mm-dd hh:mm:ss');
+}
+
+async function downloadWorkbook(download: Download): Promise<Buffer> {
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/u);
+  return readFile(await download.path());
+}
+
+test('B-476 — one Excel date and time supplies both the city deadline and the displayed hour', async ({
+  app,
+}) => {
+  test.setTimeout(90_000);
+  const { page } = app;
+  await selectMaghribRepeater(app);
   const schedule = app.inspector.getByRole('combobox', { name: 'schedule by' });
   const display = app.inspector.getByRole('combobox', { name: 'Display time in' });
   await expect(schedule).toHaveValue('targetTime');
   await expect(schedule.locator('option:checked')).toHaveText('موعد اذان');
   await expect(display).toHaveValue('maghrib');
   await expect(display.locator('option:checked')).toHaveText('ساعت اذان');
+  const itemExit = app.inspector.getByRole('combobox', { name: 'item exit', exact: true });
+  await expect(itemExit).toHaveValue('fade-left');
+  for (const effect of ['none', 'fade', 'left', 'right']) {
+    await expect(itemExit.locator('option[value="' + effect + '"]')).toHaveCount(1);
+  }
   await app.inspector.getByRole('button', { name: 'About Calendar Repeater data flow' }).click();
   const guide = page.getByRole('dialog', { name: 'Calendar Repeater data flow' });
   await expect(guide).toContainText('ساعت اذان مغرب');
@@ -34,32 +77,9 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await page.keyboard.press('Escape');
   await expect(steps).toBeHidden();
 
-  const workbook = await readFile(
+  const workbook = fileURLToPath(
     new URL('./fixtures/maghrib-excel-date-time.xlsx', import.meta.url),
   );
-  let saved: Uint8Array | undefined;
-  await page.exposeFunction('captureMaghribSheet', (content: number[]) => {
-    saved = Uint8Array.from(content);
-  });
-  await page.evaluate((content) => {
-    const bridge = window.cg.textSources;
-    const host = window as unknown as { captureMaghribSheet: (bytes: number[]) => Promise<void> };
-    bridge.saveSample = async (sample) => {
-      const bytes =
-        typeof sample.content === 'string'
-          ? new TextEncoder().encode(sample.content)
-          : sample.content;
-      await host.captureMaghribSheet(Array.from(bytes));
-      return 'C:\\Schedules\\maghrib-sample.xlsx';
-    };
-    bridge.pickStructuredRows = async () => ({
-      sourcePath: 'C:\\Schedules\\maghrib.xlsx',
-      bridgePath: 'maghrib.xlsx',
-      name: 'maghrib.xlsx',
-      content: Uint8Array.from(content),
-    });
-  }, Array.from(workbook));
-
   await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
   const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
   const dataFlow = rowsDialog.getByRole('region', { name: 'Schedule data flow' });
@@ -72,29 +92,25 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   const firstHour = rowsDialog.getByRole('group', { name: /item 1 ساعت اذان$/ });
   await expect(firstHour).toContainText('From timetable');
   await date.selectOption('2027-02-09');
+  const download = page.waitForEvent('download');
   await rowsDialog
     .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
     .click();
-  await expect.poll(() => saved?.length ?? 0).toBeGreaterThan(0);
-  if (saved === undefined) throw new Error('The saved sample workbook was not captured');
-  const sample = await structuredRowsXlsxToCsv(saved);
-  const [header, ...cities] = sample.trimEnd().split('\r\n');
-  expect(header).toBe('\uFEFFشهر,موعد اذان');
-  expect(cities).toHaveLength(31);
-  expect(cities.every((row) => /,2027-02-09T\d{2}:\d{2}:00$/u.test(row))).toBe(true);
-  expect(cities).toContain('تهران,2027-02-09T17:59:00');
-
-  const decoder = new TextDecoder();
-  const sheet = decoder.decode(await readZipEntry(saved, 'xl/worksheets/sheet1.xml'));
-  expect(sheet).toMatch(/<c\b(?=[^>]*\br="B2")(?=[^>]*\bs="\d+")[^>]*><v>\d+(?:\.\d+)?<\/v><\/c>/u);
-  const styles = decoder.decode(await readZipEntry(saved, 'xl/styles.xml'));
-  expect(styles).toContain('yyyy-mm-dd hh:mm:ss');
+  await expectSampleWorkbook(await downloadWorkbook(await download), '2027-02-09', '17:59');
+  await expect(
+    rowsDialog.getByText(/Download started.*Connect existing Excel file/u),
+  ).toBeVisible();
+  await expect(rowsDialog.getByText('Not connected', { exact: true })).toBeVisible();
   await date.selectOption('2027-02-08');
 
+  const fileChooser = page.waitForEvent('filechooser');
   await rowsDialog
     .getByRole('button', { name: 'Connect existing Excel file…', exact: true })
     .click();
-  await expect(rowsDialog.getByText('Connected · maghrib.xlsx', { exact: true })).toBeVisible();
+  await (await fileChooser).setFiles(workbook);
+  await expect(
+    rowsDialog.getByText('Connected · maghrib-excel-date-time.xlsx', { exact: true }),
+  ).toBeVisible();
   await expect(rowsDialog.getByRole('textbox', { name: /item 1 ساعت اذان$/ })).toHaveCount(0);
   const importedTime = rowsDialog.getByRole('textbox', { name: /item 1 موعد اذان time$/ });
   await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:32:20');
@@ -112,6 +128,7 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(tehran.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۵۸');
   const artwork = tabriz.locator('[data-cg-element-id="maghrib-city-artwork"]');
   await expect(artwork).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
   await page.clock.fastForward(
     Date.parse('2027-02-08T14:02:20Z') + 50 - (await page.evaluate(() => Date.now())),
   );
@@ -120,4 +137,92 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await page.clock.fastForward(30_000);
   await expect(tabriz).toHaveCount(0);
   await expect(tehran).toHaveCount(1);
+});
+
+test('a refused browser workbook write downloads a valid sample and connects only after selection', async ({
+  app,
+}) => {
+  const { page } = app;
+  await selectMaghribRepeater(app);
+  let writeAttempts = 0;
+  await page.exposeFunction('recordDeniedExcelWrite', () => {
+    writeAttempts++;
+  });
+  await page.evaluate(() => {
+    const host = window as unknown as { recordDeniedExcelWrite: () => Promise<void> };
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      configurable: true,
+      value: async () => ({
+        name: 'locked.xlsx',
+        createWritable: async () => {
+          await host.recordDeniedExcelWrite();
+          throw new DOMException(
+            'An attempt was made to modify an object where modifications are not allowed.',
+            'NoModificationAllowedError',
+          );
+        },
+      }),
+    });
+  });
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
+  const pending = page.waitForEvent('download');
+  await rowsDialog
+    .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
+    .click();
+  const download = await pending;
+  const workbook = await downloadWorkbook(download);
+  expect(writeAttempts).toBe(1);
+  await expectSampleWorkbook(workbook, '2027-02-08', '17:58');
+  await expect(
+    rowsDialog.getByText(/Download started.*Connect existing Excel file/u),
+  ).toBeVisible();
+  await expect(rowsDialog.getByText('Not connected', { exact: true })).toBeVisible();
+  const reload = rowsDialog.getByRole('button', { name: 'Reload connected file', exact: true });
+  await expect(reload).toHaveCount(0);
+
+  const name = download.suggestedFilename();
+  const fileChooser = page.waitForEvent('filechooser');
+  await rowsDialog
+    .getByRole('button', { name: 'Connect existing Excel file…', exact: true })
+    .click();
+  await (await fileChooser).setFiles({ name, mimeType: SAMPLE_MIME, buffer: workbook });
+  await expect(rowsDialog.getByText(`Connected · ${name}`, { exact: true })).toBeVisible();
+  await reload.click();
+  await expect(
+    rowsDialog.getByText(`31 rows reloaded from ${name}.`, { exact: true }),
+  ).toBeVisible();
+});
+
+test('a writable browser file is connected and reloads the newly saved workbook', async ({
+  app,
+}) => {
+  const { page } = app;
+  await selectMaghribRepeater(app);
+  const name = 'maghrib-writable.xlsx';
+  await page.evaluate((filename) => {
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      configurable: true,
+      value: async () => {
+        const directory = await navigator.storage.getDirectory();
+        return directory.getFileHandle(filename, { create: true });
+      },
+    });
+  }, name);
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
+  await rowsDialog
+    .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
+    .click();
+  await expect(rowsDialog.getByText(`Connected · ${name}`, { exact: true })).toBeVisible();
+  const workbook = await page.evaluate(async (filename) => {
+    const root = await navigator.storage.getDirectory();
+    const file = await (await root.getFileHandle(filename)).getFile();
+    return Array.from(new Uint8Array(await file.arrayBuffer()));
+  }, name);
+  await expectSampleWorkbook(Uint8Array.from(workbook), '2027-02-08', '17:58');
+  await rowsDialog.getByRole('button', { name: 'Reload connected file', exact: true }).click();
+  await expect(
+    rowsDialog.getByText(`31 rows reloaded from ${name}.`, { exact: true }),
+  ).toBeVisible();
 });
