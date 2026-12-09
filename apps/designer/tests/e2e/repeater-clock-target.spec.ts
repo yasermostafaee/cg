@@ -16,6 +16,8 @@ async function addCityClock(app: DesignerApp, mode: 'datetime' | 'timeofday'): P
   await app.newProject('RepeaterClockTarget');
   await app.newComposition('City');
   await app.openComposition('City');
+  await app.addTextElement({ x: 100, y: 60 });
+  await app.setDataKey('city-name');
   await app.addClock({ x: 240, y: 160 });
   await app.inspector
     .getByRole('combobox', { name: 'mode', exact: true })
@@ -44,6 +46,21 @@ test('B-473 — Repeater rows edit existing clock targets with the Preview picke
   const date = target.getByRole('textbox', { name: / date$/ });
   const time = target.getByRole('textbox', { name: / time$/ });
   await openRows.click();
+  const city = dialog.getByRole('textbox', { name: 'Repeater item 1 city-name', exact: true });
+  await expect(city).toBeVisible();
+  const [cityLabel, targetLabel, cityBox, dateBox, timeBox] = await Promise.all([
+    city.locator('..').getByText('city-name', { exact: true }).boundingBox(),
+    target.locator('..').getByText('Target time', { exact: true }).boundingBox(),
+    city.boundingBox(),
+    date.locator('..').boundingBox(),
+    time.locator('..').boundingBox(),
+  ]);
+  if (!cityLabel || !targetLabel || !cityBox || !dateBox || !timeBox) {
+    throw new Error('The column labels and input borders need layout boxes');
+  }
+  expect(Math.abs(cityLabel.y - targetLabel.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(cityBox.y - dateBox.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(cityBox.y - timeBox.y)).toBeLessThanOrEqual(2);
   await expect(target.getByTestId('datetime-calendar')).toHaveValue('gregorian');
   await expect.poll(async () => latin(await date.inputValue())).toBe('2030/01/02');
   await expect.poll(async () => latin(await time.inputValue())).toBe('03:04:05');

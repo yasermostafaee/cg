@@ -3608,7 +3608,7 @@ function RepeaterSections({
         {/* `DESIGNER-FIX-0905` — "0 max items = unlimited" is the FIELD's own state now: the
             unit slot reads `unlimited` at 0. The stamping mechanism is behind the `i`. */}
         <NumberField
-          label={schedule === undefined ? 'max items' : 'source row limit'}
+          label={schedule === undefined ? 'max items' : 'source item limit'}
           value={element.maxItems ?? 0}
           step={1}
           min={0}
@@ -3638,7 +3638,7 @@ function RepeaterSections({
         {schedule !== undefined && (
           <>
             <NumberField
-              label="visible rows"
+              label="visible items"
               value={schedule.visibleCount}
               step={1}
               min={1}

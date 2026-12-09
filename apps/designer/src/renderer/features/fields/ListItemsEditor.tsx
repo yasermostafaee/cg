@@ -108,6 +108,8 @@ export interface ListItemsEditorProps {
    * flagged "not shown", because the page stamps only the first `maxItems`. Absent ⇒ no limit.
    */
   maxItems?: number | undefined;
+  /** The Repeater inspector label for the source limit. */
+  maxItemsLabel?: string | undefined;
   /** Sequence page capacity. Unlike maxItems this does not limit rows; it draws live page breaks. */
   pageSize?: number | undefined;
   /** Roomier controls for modal/table editing; compact Inspector lists keep their existing density. */
@@ -115,13 +117,13 @@ export interface ListItemsEditorProps {
 }
 
 /** `B-106` — why `Add item` is withheld at the limit, as the add row's title. */
-export function rowLimitReason(maxItems: number): string {
-  return `At most ${String(maxItems)} row${maxItems === 1 ? '' : 's'} (max items). Raise max items to add more.`;
+export function rowLimitReason(maxItems: number, label = 'max items'): string {
+  return `At most ${String(maxItems)} row${maxItems === 1 ? '' : 's'} (${label}). Raise ${label} to add more.`;
 }
 
 /** `B-106` — why a row past the limit is not shown, as its flag's title. */
-export function rowOverLimitReason(maxItems: number): string {
-  return `Past max items (${String(maxItems)}): the page stamps only the first ${String(maxItems)}.`;
+export function rowOverLimitReason(maxItems: number, label = 'max items'): string {
+  return `Past ${label} (${String(maxItems)}): the page stamps only the first ${String(maxItems)}.`;
 }
 
 /**
@@ -571,6 +573,7 @@ export function ListItemsEditor({
   itemDigits,
   onItemDigits,
   maxItems,
+  maxItemsLabel,
   pageSize,
   comfortable = false,
 }: ListItemsEditorProps): JSX.Element {
@@ -828,7 +831,7 @@ export function ListItemsEditor({
                 />
               )}
               {overLimit && maxItems !== undefined && (
-                <Tag className={s.overLimitTag} title={rowOverLimitReason(maxItems)}>
+                <Tag className={s.overLimitTag} title={rowOverLimitReason(maxItems, maxItemsLabel)}>
                   not shown
                 </Tag>
               )}
@@ -842,7 +845,9 @@ export function ListItemsEditor({
           no title of its own (`D-157`). */}
       <div
         className={s.addRow}
-        title={atLimit && maxItems !== undefined ? rowLimitReason(maxItems) : undefined}
+        title={
+          atLimit && maxItems !== undefined ? rowLimitReason(maxItems, maxItemsLabel) : undefined
+        }
       >
         <Button
           variant="secondary"

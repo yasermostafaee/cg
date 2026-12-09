@@ -3,7 +3,8 @@
 ### Requirement: Repeater rows can follow a dated countdown schedule
 
 A Repeater SHALL optionally order and display rows by a child composition's bound date-and-time
-countdown target. Its visible row count SHALL be independent of the source row limit. Equal targets
+countdown target. The Inspector SHALL label these independent settings `visible items` and
+`source item limit`. The latter SHALL govern the number of source rows. Equal targets
 SHALL follow the workbook order and rows without a valid dated target SHALL be ineligible.
 The Designer SHALL let an author connect an existing Excel workbook directly to a standalone
 scheduled Repeater. It SHALL read and validate the worksheet against the child fields and source

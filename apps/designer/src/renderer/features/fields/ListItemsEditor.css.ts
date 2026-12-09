@@ -91,6 +91,11 @@ export const structuredCell = style({
 /** Leave room for both inputs and retain the shared date/time control's dimensions. */
 export const structuredDateTimeCell = style({ gridColumn: 'span 2' });
 
+// Calendar options below the inputs must leave neighbouring fields beside the date and time.
+globalStyle(`${structuredCells}:has(> ${structuredDateTimeCell}) > ${structuredCell}`, {
+  alignContent: 'start',
+});
+
 globalStyle(`${comfortableList} :is(input, select, textarea):not(${structuredDateTimeCell} *)`, {
   minHeight: '2.25rem',
   padding: '0.45rem 0.6rem',

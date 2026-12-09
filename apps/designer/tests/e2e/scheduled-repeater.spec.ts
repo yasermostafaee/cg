@@ -41,7 +41,10 @@ test('D-220 — an Excel schedule shows ten cities and refills when the first ex
   await app.inspector
     .getByRole('combobox', { name: 'schedule by', exact: true })
     .selectOption('targetTime');
-  await expect(app.inspector.getByLabel('visible rows', { exact: true })).toHaveValue('10');
+  const sourceLimit = app.inspector.getByLabel('source item limit', { exact: true });
+  await sourceLimit.fill('30');
+  await sourceLimit.press('Enter');
+  await expect(app.inspector.getByLabel('visible items', { exact: true })).toHaveValue('10');
   await expect(app.inspector.getByLabel('keep after zero', { exact: true })).toHaveValue('60');
 
   const firstAt = (await app.page.evaluate(() => Date.now())) + 180_000;
@@ -97,6 +100,8 @@ test('D-220 — an Excel schedule shows ten cities and refills when the first ex
   });
   await connect.click();
   await expect(rowsDialog.getByText('File connected: cities.xlsx')).toBeVisible();
+  await expect(rowsDialog.getByRole('button', { name: 'Add item', exact: true })).toBeDisabled();
+  await expect(rowsDialog.getByTitle(/Raise source item limit to add more/)).toBeVisible();
   await expect(rowsDialog.getByRole('textbox', { name: 'Repeater item 30 city' })).toHaveValue(
     'City AA',
   );

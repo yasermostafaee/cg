@@ -322,7 +322,7 @@ export function RepeaterDataControl({
       throw new Error(
         repeater.schedule === undefined
           ? `The workbook has ${String(rows.length)} rows, but this Repeater shows at most ${String(limit)}. Raise max items or remove rows.`
-          : `The workbook has ${String(rows.length)} rows and the source row limit is ${String(limit)}. Raise the source row limit or remove rows.`,
+          : `The workbook has ${String(rows.length)} rows and the source item limit is ${String(limit)}. Raise the source item limit or remove rows.`,
       );
     }
     return rows;
@@ -563,6 +563,7 @@ export function RepeaterDataControl({
             label={repeater.name || 'Repeater row'}
             columns={columns}
             maxItems={repeaterRowLimit(repeater)}
+            maxItemsLabel={repeater.schedule === undefined ? undefined : 'source item limit'}
             comfortable
           />
         </Modal>

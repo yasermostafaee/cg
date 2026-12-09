@@ -18,6 +18,8 @@ mode and the child's digit setting. It SHALL display existing target values
 and commit valid changes using the canonical ISO value with an offset for
 absolute targets or canonical time value for time-of-day targets. Project and
 Excel row data SHALL use the same canonical strings.
+All inputs in a row SHALL align at the top when the date and time control
+has calendar options and supporting text beneath its inputs.
 
 #### Scenario: A cell edit updates the row
 
@@ -41,6 +43,7 @@ Excel row data SHALL use the same canonical strings.
 - **WHEN** a child composition has a field bound to a date-and-time countdown
   and a Repeater row already contains an ISO value with an offset
 - **THEN** the row shows the stored instant in the shared date and time control
+- **AND** the date and time inputs line up with the other columns' inputs
 - **AND** Escape dismisses the picker and keeps the rows dialog open
 - **AND** selecting a date and time and applying the rows saves the new
   canonical target in that row, preserving values in the other rows
