@@ -17,8 +17,8 @@ import { compileStepCss } from '../src/step-css.js';
  * reuse); values live mid-hold, count stamped per fresh play (model B).
  */
 
-function makeClock() {
-  let ms = 0;
+function makeClock(startMs = 0) {
+  let ms = startMs;
   const rafs = new Map<number, (ts: number) => void>();
   const timers: { id: number; due: number; cb: () => void }[] = [];
   let nextId = 1;
@@ -238,11 +238,12 @@ const BOUND = {
 
 const SCHEDULE = { targetFieldId: 'target', visibleCount: 10, lingerMs: 60_000 };
 
-function scheduledChild(): Composition {
+function scheduledChild(hidden = false): Composition {
   const comp = rowComp({
     extra: [
       ClockElementSchema.parse({
         ...baseElProps,
+        ...(hidden ? { visible: false, drivesHold: false } : {}),
         id: 'clk',
         name: 'clock',
         type: 'clock',
@@ -287,6 +288,46 @@ function scheduledChild(): Composition {
 
 function scheduledCity(id: number, time: number) {
   return { id: String(id), target: new Date(time).toISOString(), name: `City ${String(id)}` };
+}
+
+function repeaterCalendarScene(): Scene {
+  const child = scheduledChild(true);
+  const [layer] = child.layers;
+  const label = layer?.children.find((element) => element.type === 'text');
+  if (layer === undefined || label === undefined) throw new Error('Missing row label');
+  layer.children.push({ ...label, id: 'time-label', text: 'unset' });
+  child.fields?.push({ id: 'time', label: 'Time', required: false, type: 'text', default: '' });
+  child.bindings?.push({ fieldId: 'time', target: { kind: 'text', elementId: 'time-label' } });
+  return repeaterScene({
+    comp: child,
+    element: {
+      schedule: {
+        targetFieldId: 'target',
+        visibleCount: 2,
+        lingerMs: 30_000,
+        calendar: {
+          firstDate: '2027-02-08',
+          dayCount: 2,
+          utcOffsetMinutes: 210,
+          timesFieldId: 'minutes',
+          displayFieldId: 'time',
+        },
+      },
+      items: [
+        { id: 'city-a', name: 'Arak', minutes: [null, 1_070] },
+        { id: 'city-b', name: 'Yazd', minutes: [1_020, 1_025] },
+        { id: 'city-c', name: 'Tehran', minutes: [1_023, 1_030] },
+        { id: 'city-d', name: 'Qom', minutes: [1_022, -1] },
+      ],
+    },
+    playout: { mode: 'manual' },
+  });
+}
+
+function scheduledTimes(): string[] {
+  return cells().map(
+    (cell) => cell.querySelector('[data-cg-element-id="time-label"]')?.textContent ?? '',
+  );
 }
 
 function countdownStep(row: HTMLElement | undefined): string | null | undefined {
@@ -613,6 +654,84 @@ describe('scheduled repeater', () => {
     clock.advance(70_000);
     expect(rowTexts()).toEqual(['City 2', 'City 3']);
     runtime.remove();
+  });
+});
+
+describe('calendar repeater', () => {
+  const firstDay = Date.parse('2027-02-08T00:00:00+03:30');
+  const oneDay = 86_400_000;
+
+  it('uses the local date, highlights a due row for 30 seconds and refills with the next city', async () => {
+    const firstDeadline = Date.parse('2027-02-08T17:00:00+03:30');
+    const clock = makeClock(firstDeadline - 2_000);
+    const runtime = createRuntime(repeaterCalendarScene(), { skipFontLoad: true, clock });
+    await runtime.play({});
+    await run(clock, 1_000);
+    const [yazd, qom] = cells();
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    expect(yazd?.querySelector<HTMLElement>('[data-cg-element-id="clk"]')?.style.display).toBe(
+      'none',
+    );
+    expect(countdownStep(yazd)).toBe('b');
+
+    clock.advance(1_000);
+    expect(countdownStep(yazd)).toBe('0');
+    expect(countdownStep(qom)).toBe('b');
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    clock.advance(29_999);
+    expect(cells()[0]).toBe(yazd);
+    clock.advance(1);
+    expect(cells()[0]).toBe(qom);
+    expect(rowTexts()).toEqual(['Qom', 'Tehran']);
+    expect(scheduledTimes()).toEqual(['17:02', '17:03']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('wakes on the first supported local midnight, rolls over and stays empty after the table', async () => {
+    const clock = makeClock(firstDay - 1_000);
+    const runtime = createRuntime(repeaterCalendarScene(), { skipFontLoad: true, clock });
+    await runtime.play({});
+    clock.advance(999);
+    expect(cells()).toHaveLength(0);
+    clock.advance(1);
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+
+    clock.advance(oneDay - 1);
+    expect(cells()).toHaveLength(0);
+    clock.advance(1);
+    expect(rowTexts()).toEqual(['Yazd', 'Tehran']);
+    expect(scheduledTimes()).toEqual(['17:05', '17:10']);
+    clock.advance(oneDay);
+    expect(cells()).toHaveLength(0);
+    expect(clock.pendingTimers()).toBe(0);
+    runtime.remove();
+  });
+
+  it('rebases the out-of-season Designer sample at each Play and keeps the published times', async () => {
+    const clock = makeClock(Date.parse('2026-12-09T14:00:00Z'));
+    const runtime = createRuntime(repeaterCalendarScene(), {
+      skipFontLoad: true,
+      mode: 'author',
+      clock,
+    });
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    clock.elapseWithoutFrames(60_000);
+    await runtime.play({});
+    await run(clock, 9_999);
+    const [yazd] = cells();
+    expect(countdownStep(yazd)).toBe('b');
+
+    clock.advance(1);
+    expect(countdownStep(yazd)).toBe('0');
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    clock.advance(29_999);
+    expect(cells()[0]).toBe(yazd);
+    clock.advance(1);
+    expect(rowTexts()).toEqual(['Qom', 'Tehran']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
   });
 });
 

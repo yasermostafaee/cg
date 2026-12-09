@@ -648,6 +648,11 @@
               "fa": "در ویرایش ردیف‌های Repeater، تاریخ و ساعت شمارش معکوس با همان کنترل‌های Preview انتخاب می‌شوند.",
               "en": "The Repeater rows editor uses the Preview date and time controls for countdown targets.",
               "ar": "يستخدم محرّر صفوف المكرّر أدوات التاريخ والوقت نفسها الموجودة في المعاينة لضبط أهداف العدّ التنازلي."
+            },
+            {
+              "fa": "قالب «اذان مغرب مراکز استان‌ها» در صفحهٔ اول Designer جدول ۳۰ روز رمضان ۱۴۴۸ را برای هر ۳۱ مرکز استان دارد. نوار ساعت ثابت شش موعد نزدیک‌تر را نشان می‌دهد و هر شهر ۳۰ ثانیه بعد از اذان جایش را به شهر بعدی می‌دهد.",
+              "en": "The Designer Home Maghrib starter bundles all 30 days of Ramadan 1448 for Iran’s 31 provincial capitals. The lower third displays the six nearest fixed prayer times and removes each city 30 seconds after its time.",
+              "ar": "يتضمن قالب أذان المغرب في واجهة Designer الرئيسية جدول رمضان ١٤٤٨ كاملاً لعواصم محافظات إيران الـ٣١. يعرض الشريط أقرب ستة مواقيت ثابتة ويستبدل كل مدينة بعد ٣٠ ثانية من موعدها."
             }
           ]
         },

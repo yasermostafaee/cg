@@ -59,14 +59,16 @@ import { REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.2.13 adds the Upcoming Programs scene element.
  * 1.3.0 accepts CG Control layouts with more than four plates and carries operator overlap grants.
  * 1.3.1 renders time-ordered Repeater rows with per-row countdown targets.
+ * 1.3.2 selects the local day of an authored Repeater calendar.
  */
-export const CG_RUNTIME_VERSION = '1.3.1';
+export const CG_RUNTIME_VERSION = '1.3.2';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
 const SIX_PLATE_LAYOUT_RUNTIME_VERSION = '1.3.0';
 const OPERATOR_OVERLAP_RUNTIME_VERSION = '1.3.0';
 const SCHEDULED_REPEATER_RUNTIME_VERSION = '1.3.1';
+const CALENDAR_REPEATER_RUNTIME_VERSION = '1.3.2';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -83,6 +85,11 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement((element) => element.type === 'repeater' && element.schedule?.calendar !== undefined)
+  ) {
+    return CALENDAR_REPEATER_RUNTIME_VERSION;
+  }
   if (hasElement((element) => element.type === 'repeater' && element.schedule !== undefined)) {
     return SCHEDULED_REPEATER_RUNTIME_VERSION;
   }

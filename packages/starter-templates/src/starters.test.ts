@@ -5,6 +5,7 @@ import {
   countdownStepsScene,
   getStarter,
   imageFolderSequenceScene,
+  iranMaghribRamadanScene,
   iranWeatherForecastScene,
   iranWeatherPagesScene,
   logoBugScene,
@@ -23,6 +24,7 @@ const EXPECTED_IDS = [
   'image-folder-sequence',
   'multibox',
   'countdown-steps',
+  'iran-maghrib-ramadan',
   'iran-weather-pages',
   'iran-weather-forecast',
   'iran-weather-cards',
@@ -151,6 +153,72 @@ describe('starter templates', () => {
       }
       expect(s.scene.bindings.length, `${s.id} has bindings`).toBeGreaterThan(0);
     }
+  });
+
+  it('the Maghrib starter shows six calendar-driven city times in a TV-safe lower third', () => {
+    const compositions = iranMaghribRamadanScene.compositions ?? [];
+    const entry = compositions.find(
+      (comp) => comp.id === iranMaghribRamadanScene.entryCompositionId,
+    );
+    const strip = entry?.layers
+      .flatMap((layer) => layer.children)
+      .find((element) => element.type === 'composition');
+    expect(strip?.transform).toMatchObject({
+      position: { x: 104, y: 826 },
+      size: { w: 1712, h: 136 },
+    });
+    const onAir = compositions.find((comp) => comp.id === 'comp-iran-maghrib-onair');
+    const cities = onAir?.layers
+      .flatMap((layer) => layer.children)
+      .find((element) => element.type === 'repeater');
+    expect(cities).toMatchObject({
+      direction: 'row',
+      flow: 'rtl',
+      schedule: {
+        targetFieldId: 'targetTime',
+        visibleCount: 6,
+        lingerMs: 30_000,
+        calendar: {
+          firstDate: '2027-02-08',
+          dayCount: 30,
+          utcOffsetMinutes: 210,
+          timesFieldId: 'maghribMinutes',
+          displayFieldId: 'maghrib',
+        },
+      },
+    });
+    expect(cities?.items).toHaveLength(31);
+    expect(new Set(cities?.items.map((item) => item['province'])).size).toBe(31);
+    for (const item of cities?.items ?? []) {
+      expect(item['maghribMinutes']).toHaveLength(30);
+    }
+    const card = compositions.find((comp) => comp.id === 'comp-iran-maghrib-city');
+    const artwork = card?.layers.flatMap((layer) => layer.children) ?? [];
+    expect(artwork.find((element) => element.id === 'maghrib-city-time')).toMatchObject({
+      type: 'text',
+      direction: 'ltr',
+    });
+    expect(artwork.find((element) => element.type === 'clock')).toMatchObject({
+      visible: false,
+      drivesHold: false,
+      steps: {
+        steps: [
+          {
+            atMs: 0,
+            changes: [
+              { elementId: 'maghrib-city-panel', property: 'fill', value: '#09635E' },
+              { elementId: 'maghrib-city-marker', property: 'visible', value: true },
+            ],
+          },
+        ],
+      },
+    });
+    expect(card?.bindings).toEqual(
+      expect.arrayContaining([
+        { fieldId: 'maghrib', target: { kind: 'text', elementId: 'maghrib-city-time' } },
+        { fieldId: 'targetTime', target: { kind: 'clock-target', elementId: 'maghrib-trigger' } },
+      ]),
+    );
   });
 
   it('every starter seeds the Vazirmatn asset font and references it', () => {

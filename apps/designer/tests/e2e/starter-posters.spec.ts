@@ -19,6 +19,7 @@ const starters = [
   ['image-folder-sequence', 'نمایش تلاوت قرآن'],
   ['multibox', 'چهارقاب'],
   ['countdown-steps', 'شمارش معکوس اذان'],
+  ['iran-maghrib-ramadan', 'اذان مغرب مراکز استان‌ها'],
   ['iran-weather-pages', 'آب‌وهوای مراکز استان‌ها'],
   ['iran-weather-forecast', 'پیش‌بینی چندروزهٔ هوا'],
   ['iran-weather-cards', 'آب‌وهوای شهرها — کارت‌های تصویری'],

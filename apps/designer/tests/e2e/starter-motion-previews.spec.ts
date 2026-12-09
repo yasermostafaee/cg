@@ -34,11 +34,18 @@ const starters = [
   ['image-folder-sequence', 'نمایش تلاوت قرآن'],
   ['multibox', 'چهارقاب'],
   ['countdown-steps', 'شمارش معکوس اذان'],
+  ['iran-maghrib-ramadan', 'اذان مغرب مراکز استان‌ها'],
   ['iran-weather-pages', 'آب‌وهوای مراکز استان‌ها'],
   ['iran-weather-forecast', 'پیش‌بینی چندروزهٔ هوا'],
   ['iran-weather-cards', 'آب‌وهوای شهرها — کارت‌های تصویری'],
   ['iran-premier-league', 'جدول لیگ برتر ایران'],
 ] as const;
+
+const excerptDurations: Partial<Record<(typeof starters)[number][0], number>> = {
+  'iran-premier-league': 6_500,
+  // Keep the rehearsal's first Maghrib highlight, which arrives after ten seconds.
+  'iran-maghrib-ramadan': 12_500,
+};
 
 test('records every starter into a smooth short excerpt', async ({ app }) => {
   test.setTimeout(360_000);
@@ -111,7 +118,7 @@ test('records every starter into a smooth short excerpt', async ({ app }) => {
     const started = Date.now();
     let step = 0;
     let stopped = false;
-    const excerptMs = id === 'iran-premier-league' ? 6_500 : 6_000;
+    const excerptMs = excerptDurations[id] ?? 6_000;
     while (Date.now() - started < excerptMs || captures.length < 12) {
       // The league excerpt demonstrates its complete ordered build-down too.
       // Stop is the real operator command, not a faster synthetic animation.

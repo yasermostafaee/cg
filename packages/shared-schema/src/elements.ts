@@ -1027,12 +1027,43 @@ export function elementDigitsOf(element: {
   }
 }
 
-/** D-220 — a time-ordered view of rows with dated countdown targets. */
-export const RepeaterScheduleSchema = z.object({
-  targetFieldId: IdSchema,
-  visibleCount: z.number().int().positive().default(10),
-  lingerMs: z.number().int().nonnegative().default(60_000),
+/** A dated table of local minute-of-day values carried in the repeater rows. */
+const RepeaterCalendarSchema = z.object({
+  firstDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((date) => {
+      const time = Date.parse(`${date}T00:00:00Z`);
+      return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+    }, 'Expected a Gregorian date'),
+  dayCount: z.number().int().positive(),
+  utcOffsetMinutes: z.number().int().min(-840).max(840),
+  timesFieldId: IdSchema,
+  displayFieldId: IdSchema,
 });
+export type RepeaterCalendar = z.infer<typeof RepeaterCalendarSchema>;
+
+/** D-220 — a time-ordered view of rows with dated countdown targets. */
+export const RepeaterScheduleSchema = z
+  .object({
+    targetFieldId: IdSchema,
+    visibleCount: z.number().int().positive().default(10),
+    lingerMs: z.number().int().nonnegative().default(60_000),
+    calendar: RepeaterCalendarSchema.optional(),
+  })
+  .refine(
+    ({ calendar, targetFieldId }) => {
+      if (calendar === undefined) return true;
+      return (
+        new Set(['id', targetFieldId, calendar.timesFieldId, calendar.displayFieldId]).size === 4
+      );
+    },
+    {
+      path: ['calendar'],
+      message: 'Calendar time, display and target fields must be distinct row values',
+    },
+  );
+export type RepeaterSchedule = z.infer<typeof RepeaterScheduleSchema>;
 
 /**
  * Repeater / data-driven layout (D-030) — a clipped box that renders one

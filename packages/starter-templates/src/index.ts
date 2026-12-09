@@ -3,6 +3,7 @@ import { IRIB_NEWS_SEPARATOR_ASSET, iribNewsScene } from './irib-news.js';
 import { iranPremierLeagueScene, LEAGUE_LOGOS } from './azadegan-table.js';
 import { countdownStepsScene } from './countdown-steps.js';
 import { imageFolderSequenceScene } from './image-folder-sequence.js';
+import { IRAN_MAGHRIB_STARTER_ID, iranMaghribRamadanScene } from './iran-maghrib-ramadan.js';
 import { iranWeatherForecastScene } from './iran-weather-forecast.js';
 import { iranWeatherPagesScene } from './iran-weather-pages.js';
 import { iranWeatherCardsScene } from './iran-weather-cards.js';
@@ -368,6 +369,22 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
     scene: countdownStepsScene,
   },
   {
+    id: IRAN_MAGHRIB_STARTER_ID,
+    label: iranMaghribRamadanScene.name,
+    description: 'ساعت اذان مغرب ۳۱ مرکز استان در رمضان ۱۴۴۸، با نمایش پیوستهٔ نزدیک‌ترین موعدها.',
+    preview: '/starters/iran-maghrib-ramadan.png',
+    motionPreview: '/starters/motion/iran-maghrib-ramadan.webm',
+    assets: [
+      {
+        key: 'iran-maghrib-vazir',
+        kind: 'font',
+        filename: 'Vazirmatn.woff2',
+        url: VAZIRMATN_URL,
+      },
+    ],
+    scene: iranMaghribRamadanScene,
+  },
+  {
     id: 'multibox',
     label: 'چهارقاب',
     description:
@@ -401,6 +418,7 @@ const STARTER_TEMPLATE_ORDER = [
   'image-folder-sequence',
   'multibox',
   'countdown-steps',
+  IRAN_MAGHRIB_STARTER_ID,
   'iran-weather-pages',
   'iran-weather-forecast',
   'iran-weather-cards',
@@ -424,6 +442,8 @@ export function getStarter(id: string): StarterTemplate | null {
 }
 
 export {
+  IRAN_MAGHRIB_STARTER_ID,
+  iranMaghribRamadanScene,
   iranPremierLeagueScene,
   countdownStepsScene,
   imageFolderSequenceScene,

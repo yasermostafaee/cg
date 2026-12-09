@@ -1,0 +1,18 @@
+## Design
+
+The lower third uses editable shapes, Persian type and a right-to-left lane of six city cards.
+Each card draws the city's scheduled time as text. A concealed clock applies only the card's authored visual change at zero.
+The outside of the lower third remains transparent for compositing over programme video.
+
+The bundle uses Gregorian dates from February 8 through March 9, 2027, as listed in the Iranian
+1405 calendar, and local times at UTC+03:30. The timetable stores one compact array of 30 daily
+times for each of the 31 provincial capitals. It ships offline and selects the local calendar day
+during playback. The data notes record geographic sources and the calculation method.
+
+The existing absolute-date Repeater schedule retains its behavior. A dated calendar resolves each
+row's daily minutes to an absolute deadline and assigns the displayed time separately. After 30
+seconds a reached city expires. Local midnight can refresh an otherwise empty window.
+
+Designer author mode can rehearse the first available day when the season is inactive. The
+exported output uses the actual date and keeps cards empty outside the published schedule.
+Calendar schedules declare runtime 1.3.2.

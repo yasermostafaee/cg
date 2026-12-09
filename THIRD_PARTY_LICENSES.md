@@ -14,6 +14,12 @@ Dev-only dependencies (test runners, build tooling, type packages) are not enume
 
 The Designer's preview iframe + the broadcast template runtime fall back to these in that order for Persian / Arabic / Latin text. Bundled `.woff2` files ship with each `.vcg` whose `manifest.fontDeps[].source === 'bundled'`.
 
+## Iran Maghrib starter data
+
+The bundled Ramadan 1448 timetable calculates local times from city coordinates. The
+[data sources and attribution](packages/starter-templates/scripts/iran-maghrib-sources.md)
+record the Wikidata CC0 snapshot of provincial capitals and the calculation and verification sources.
+
 ## Runtime libraries
 
 | Package        | Version | License | Source                                 |

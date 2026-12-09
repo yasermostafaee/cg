@@ -1141,6 +1141,12 @@ absolute time reaches a row's target plus `schedule.lingerMs`, a timer refills
 the window from the retained data. Surviving rows keep their scope and playback
 state. The timer belongs to playback and is cleared on pause, exit and removal.
 
+A calendar schedule (D-221) reads a daily minute value for each row and exposes
+its fixed display time separately from the absolute countdown target. At local
+midnight the runtime selects the next date at the configured UTC offset.
+Outside the timetable the output has no calendar rows. In author mode Designer
+can rehearse the first populated date, keeping sample deadlines local to Preview.
+
 ### animation-applier + keyframe-eval — per-frame writes
 
 `applyAnimationAtFrame` walks an element's `animation.tracks` and writes the

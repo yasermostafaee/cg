@@ -78,8 +78,8 @@ describe('D-179 — additional broadcast weather styles', () => {
   });
 
   it('keeps the city-card addition and both originals, without the declined forecast variant', () => {
-    expect(STARTER_TEMPLATES).toHaveLength(12);
-    expect(new Set(STARTER_TEMPLATES.map((starter) => starter.id)).size).toBe(12);
+    expect(STARTER_TEMPLATES).toHaveLength(13);
+    expect(new Set(STARTER_TEMPLATES.map((starter) => starter.id)).size).toBe(13);
     expect(getStarter('iran-weather-outlook')).toBeNull();
     expect(getStarter('iran-weather-pages')?.scene).toBe(iranWeatherPagesScene);
     expect(getStarter('iran-weather-forecast')?.scene).toBe(iranWeatherForecastScene);

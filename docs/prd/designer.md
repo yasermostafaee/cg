@@ -7189,3 +7189,15 @@ engine media and audio readiness, and both scheduled air paths retain their own 
 - WHEN a visible row reaches its date and time THEN the child countdown runs its authored At zero step, including a background colour change.
 - WHEN a reached row finishes its one-minute retention THEN it leaves the list and the next eligible city fills the opening.
 - WHEN the graphic is exported THEN the receiving runtime applies the same schedule and the workbook remains available through the existing Repeater data flow.
+
+## [~] D-221 — Maghrib in Iran's provincial capitals for Ramadan 1448 ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/add-iran-maghrib-starter/`
+
+**What:** Add an editable Persian lower-third to Designer Home. The template ships with Maghrib times for the 31 provincial capitals of Iran for all of Ramadan 1448. It displays the scheduled local time for each of the six nearest capitals.
+
+**Acceptance:**
+
+- WHEN an author opens the Home card THEN Designer opens an editable, title-safe RTL graphic with a populated preview and a real rendered poster.
+- WHEN the graphic plays during the Ramadan timetable THEN it uses the current Iran date and displays each city's fixed Maghrib time in Persian digits.
+- WHEN a visible city reaches its Maghrib time THEN its card is highlighted for 30 seconds, then makes room for the next eligible city.
+- WHEN Designer previews the graphic outside the timetable's dates THEN it rehearses a bundled day. The exported runtime shows dated rows only during the season.
+- WHEN a user inspects the timetable THEN it has 30 times for each of the 31 provincial capitals. The published documentation records the date range, coordinate sources and calculation method.

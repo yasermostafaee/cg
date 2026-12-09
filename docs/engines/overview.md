@@ -102,7 +102,8 @@ the effect.
   drivers — the D-031 steps seam; the repeater's RepeaterDriver stamps one
   child-composition scope per data row through the `wireScopeSubtree`
   factory — count at play and values live by default; a dated schedule instead refills the
-  visible rows at their expiry times. Pause-safe item entrance/exit motion uses the shared
+  visible rows at their expiry times. A calendar schedule resolves each city's time from the
+  active date at its configured offset. Pause-safe item entrance/exit motion uses the shared
   transition sampler and exits join the existing element-outro ledger),
 - **plays Upcoming Programs** through the dedicated authored element and shared sequence lifecycle.
   The first visible page and the exiting page resolve their own Entrance and Exit effects. The

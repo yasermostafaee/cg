@@ -1,4 +1,10 @@
-import { repeaterRowLimit, type ListItem, type RepeaterElement } from '@cg/shared-schema';
+import {
+  repeaterRowLimit,
+  type ListItem,
+  type RepeaterCalendar,
+  type RepeaterElement,
+  type RepeaterSchedule,
+} from '@cg/shared-schema';
 import { parseClockTarget } from './clock-driver.js';
 import { sampleTransition, type MotionPose, type SequenceEdge } from './sequence-motion.js';
 import type { RuntimeClock } from './types.js';
@@ -61,13 +67,24 @@ export interface RepeaterDriverOptions {
   stampRows(items: ListItem[], firstIndex?: number): RepeaterRowHandle[];
   /** Injectable animation clock for deterministic timing and teardown tests. */
   clock?: RuntimeClock | undefined;
+  /** Show a sample calendar day outside the authored range on Designer surfaces. */
+  authorCalendarSample?: boolean;
 }
 
-interface ScheduledRow {
+interface ScheduleCandidate {
   item: ListItem;
   deadline: number;
+  displayMinute?: number;
+}
+
+interface ScheduledRow extends ScheduleCandidate {
   row: RepeaterRowHandle;
 }
+
+const MINUTE_MS = 60_000;
+const MINUTES_PER_DAY = 1_440;
+const DAY_MS = MINUTES_PER_DAY * MINUTE_MS;
+const SAMPLE_LEAD_MS = 10_000;
 
 export class RepeaterDriver {
   private readonly o: RepeaterDriverOptions;
@@ -89,6 +106,9 @@ export class RepeaterDriver {
   private scheduleTimer: unknown = null;
   private scheduleEnding = false;
   private heldSequencePage = false;
+  private readonly calendarStartMs: number | undefined;
+  private calendarBoundaryMs: number | undefined;
+  private calendarSampleClock: { shiftMs: number; firstDayIndex: number } | undefined;
   private readonly rowPoses = new WeakMap<HTMLElement, MotionPose>();
   private exitStarts = new Map<HTMLElement, MotionPose>();
   private exitRowIndices = new Map<HTMLElement, number>();
@@ -98,6 +118,11 @@ export class RepeaterDriver {
 
   constructor(options: RepeaterDriverOptions) {
     this.o = options;
+    const calendar = options.element.schedule?.calendar;
+    this.calendarStartMs =
+      calendar === undefined
+        ? undefined
+        : Date.parse(`${calendar.firstDate}T00:00:00Z`) - calendar.utcOffsetMinutes * MINUTE_MS;
     this.now = options.clock?.now ?? (() => Date.now());
     this.raf = options.clock?.raf ?? ((cb) => requestAnimationFrame(cb));
     this.cancel = options.clock?.cancel ?? ((handle) => cancelAnimationFrame(handle));
@@ -130,6 +155,7 @@ export class RepeaterDriver {
     this.running = false;
     this.paused = false;
     this.scheduleEnding = false;
+    this.calendarSampleClock = undefined;
     this.elapsedMs = 0;
     this.restamp();
     this.restoreRows();
@@ -338,18 +364,14 @@ export class RepeaterDriver {
     this.clearScheduleTimer();
     const config = this.o.element.schedule;
     const first = this.scheduledRows[0];
-    if (
-      config === undefined ||
-      first === undefined ||
-      !this.running ||
-      this.paused ||
-      this.scheduleEnding
-    ) {
+    if (config === undefined || !this.running || this.paused || this.scheduleEnding) {
       return;
     }
-    const untilExpiry = first.deadline + config.lingerMs - this.now();
+    const expiry = first === undefined ? Infinity : first.deadline + config.lingerMs;
+    const next = Math.min(expiry, this.calendarBoundaryMs ?? Infinity);
+    if (!Number.isFinite(next)) return;
     // Browser timers clamp or wrap longer delays. Wake again when a far-future deadline nears.
-    const delay = Math.min(2_147_483_647, Math.max(0, untilExpiry));
+    const delay = Math.min(2_147_483_647, Math.max(0, next - this.now()));
     const set = this.o.clock?.setTimeout ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
     this.scheduleTimer = set(() => {
       this.scheduleTimer = null;
@@ -364,30 +386,34 @@ export class RepeaterDriver {
     const limit = repeaterRowLimit(this.o.element);
     const candidates =
       limit === undefined ? this.effectiveItems : this.effectiveItems.slice(0, limit);
-    const upcoming = candidates.flatMap((item) => {
-      const target = parseClockTarget(item[config.targetFieldId]);
-      if (target?.kind !== 'datetime') return [];
-      const deadline = Date.parse(target.iso);
-      return deadline + config.lingerMs > now ? [{ item, deadline }] : [];
-    });
+    const upcoming =
+      config.calendar === undefined
+        ? candidates.flatMap((item) => {
+            const target = parseClockTarget(item[config.targetFieldId]);
+            if (target?.kind !== 'datetime') return [];
+            const deadline = Date.parse(target.iso);
+            return deadline + config.lingerMs > now ? [{ item, deadline }] : [];
+          })
+        : this.selectCalendarRows(config.calendar, candidates, now, config.lingerMs);
     // Stable sort preserves workbook order for exact ties.
     upcoming.sort((a, b) => a.deadline - b.deadline);
     const previous = [...this.scheduledRows];
     const next: ScheduledRow[] = [];
     const added: RepeaterRowHandle[] = [];
-    for (const { item, deadline } of upcoming.slice(0, config.visibleCount)) {
+    for (const candidate of upcoming.slice(0, config.visibleCount)) {
+      const { item, deadline } = candidate;
       const index = next.length;
       const oldIndex = previous.findIndex(
         (entry) => entry.item.id === item.id && entry.deadline === deadline,
       );
       const old = oldIndex < 0 ? undefined : previous.splice(oldIndex, 1)[0];
       if (old !== undefined) {
-        if (item !== old.item) old.row.apply(itemValues(item));
-        next.push({ item, deadline, row: old.row });
+        if (item !== old.item) old.row.apply(itemValues(scheduleRowValues(candidate, config)));
+        next.push({ ...candidate, row: old.row });
       } else {
-        const [row] = this.o.stampRows([item], index);
+        const [row] = this.o.stampRows([scheduleRowValues(candidate, config)], index);
         if (row === undefined) continue;
-        next.push({ item, deadline, row });
+        next.push({ ...candidate, row });
         added.push(row);
       }
     }
@@ -418,6 +444,54 @@ export class RepeaterDriver {
       }
     }
     this.armScheduleTimer();
+  }
+
+  private selectCalendarRows(
+    calendar: RepeaterCalendar,
+    items: readonly ListItem[],
+    now: number,
+    lingerMs: number,
+  ): ScheduleCandidate[] {
+    this.calendarBoundaryMs = undefined;
+    const firstDay = this.calendarStartMs;
+    if (firstDay === undefined || !Number.isFinite(firstDay)) return [];
+    const liveIndex = Math.floor((now - firstDay) / DAY_MS);
+    if (
+      this.o.authorCalendarSample === true &&
+      this.calendarSampleClock === undefined &&
+      (liveIndex < 0 || liveIndex >= calendar.dayCount)
+    ) {
+      const firstMinute = firstCalendarMinute(items, calendar);
+      if (firstMinute === undefined) return [];
+      this.calendarSampleClock = {
+        firstDayIndex: Math.floor(firstMinute / MINUTES_PER_DAY),
+        shiftMs: firstDay + firstMinute * MINUTE_MS - now - SAMPLE_LEAD_MS,
+      };
+    }
+
+    // Sample deadlines are expressed in the same clock as the row's hidden countdown.
+    // Only the displayed time retains its actual calendar value.
+    const sample = this.calendarSampleClock;
+    const shiftMs = sample?.shiftMs ?? 0;
+    const index = Math.max(
+      sample?.firstDayIndex ?? -Infinity,
+      Math.floor((now + shiftMs - firstDay) / DAY_MS),
+    );
+    if (index < 0) {
+      this.calendarBoundaryMs = firstDay;
+      return [];
+    }
+    if (index >= calendar.dayCount) return [];
+    const dayStart = firstDay + index * DAY_MS - shiftMs;
+    // Wake at the next local midnight even if the last city has already left the board.
+    this.calendarBoundaryMs = dayStart + DAY_MS;
+    return items.flatMap((item) => {
+      const times = item[calendar.timesFieldId];
+      const displayMinute = Array.isArray(times) ? times[index] : undefined;
+      if (!isMinuteOfDay(displayMinute)) return [];
+      const deadline = dayStart + displayMinute * MINUTE_MS;
+      return deadline + lingerMs > now ? [{ item, deadline, displayMinute }] : [];
+    });
   }
 
   private entranceEdge(): SequenceEdge {
@@ -641,6 +715,45 @@ function poseIntersectsCell(row: RepeaterRowHandle, pose: MotionPose): boolean {
 
 function restingPose(): MotionPose {
   return { offset: { x: 0, y: 0 }, visible: true, opacity: 1 };
+}
+
+function isMinuteOfDay(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
+  );
+}
+
+function firstCalendarMinute(
+  items: readonly ListItem[],
+  calendar: RepeaterCalendar,
+): number | undefined {
+  let first = Infinity;
+  for (const item of items) {
+    const times = item[calendar.timesFieldId];
+    if (!Array.isArray(times)) continue;
+    const length = Math.min(times.length, calendar.dayCount);
+    for (let index = 0; index < length; index += 1) {
+      const minute = times[index];
+      if (!isMinuteOfDay(minute)) continue;
+      first = Math.min(first, index * MINUTES_PER_DAY + minute);
+      break;
+    }
+  }
+  return Number.isFinite(first) ? first : undefined;
+}
+
+function scheduleRowValues(
+  { item, deadline, displayMinute }: ScheduleCandidate,
+  config: RepeaterSchedule,
+): ListItem {
+  if (config.calendar === undefined || displayMinute === undefined) return item;
+  const hours = String(Math.floor(displayMinute / 60)).padStart(2, '0');
+  const minutes = String(displayMinute % 60).padStart(2, '0');
+  return {
+    ...item,
+    [config.targetFieldId]: new Date(deadline).toISOString(),
+    [config.calendar.displayFieldId]: `${hours}:${minutes}`,
+  };
 }
 
 /** Strip the reconcile `id` — the remaining keys are the child field values. */

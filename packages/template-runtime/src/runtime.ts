@@ -2867,6 +2867,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           host: entry.host,
           stampRows,
           clock: options.clock,
+          authorCalendarSample: mode === 'author',
         });
         registerRepeaterDriver(entry.host, driver);
         repeaters.push(driver);

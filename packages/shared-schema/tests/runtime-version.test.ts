@@ -178,6 +178,29 @@ describe('CG_RUNTIME_VERSION', () => {
       required: '1.3.1',
       available: '1.3.0',
     });
+    const calendar = {
+      firstDate: '2027-02-08',
+      dayCount: 30,
+      utcOffsetMinutes: 210,
+      timesFieldId: 'minutes',
+      displayFieldId: 'time',
+    };
+    const calendarRepeater = RepeaterElementSchema.parse({
+      ...scheduled,
+      schedule: { ...scheduled.schedule, calendar },
+    });
+    expect(calendarRepeater.schedule?.calendar).toEqual(calendar);
+    expect(versionFor(calendarRepeater)).toBe('1.3.2');
+    expect(runtimeShortfall(versionFor(calendarRepeater), '1.3.1')).toEqual({
+      required: '1.3.2',
+      available: '1.3.1',
+    });
+    expect(
+      RepeaterElementSchema.safeParse({
+        ...scheduled,
+        schedule: { ...scheduled.schedule, calendar: { ...calendar, firstDate: '2027-02-30' } },
+      }).success,
+    ).toBe(false);
   });
 
   it('requires 1.2.13 for the native Upcoming Programs element', () => {
