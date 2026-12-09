@@ -174,6 +174,9 @@ describe('CG_RUNTIME_VERSION', () => {
       lingerMs: 60_000,
     });
     expect(versionFor(scheduled)).toBe('1.3.1');
+    expect(versionFor({ ...repeater, itemExit: 'fade-left' })).toBe('1.1.0');
+    expect(versionFor({ ...scheduled, itemExit: 'fade-left' })).toBe('1.3.4');
+    expect(versionFor({ ...scheduled, itemExit: 'none' })).toBe('1.3.1');
     expect(runtimeShortfall(versionFor(scheduled), '1.3.0')).toEqual({
       required: '1.3.1',
       available: '1.3.0',
@@ -267,6 +270,24 @@ describe('CG_RUNTIME_VERSION', () => {
       mode: 'countup',
     });
     expect(versionFor(clock)).toBe('1.1.0');
+    const withBlink = (value: boolean, durationMs?: number): Element =>
+      ClockElementSchema.parse({
+        ...clock,
+        mode: 'countdown',
+        target: { kind: 'duration', ms: 10_000 },
+        steps: {
+          steps: [
+            {
+              name: 'At zero',
+              atMs: 0,
+              changes: [{ elementId: 'clock', property: 'blink', value, durationMs }],
+            },
+          ],
+        },
+      });
+    expect(versionFor(withBlink(true, 3000))).toBe('1.3.4');
+    expect(versionFor(withBlink(false, 3000))).toBe('1.1.0');
+    expect(versionFor(withBlink(true))).toBe('1.1.0');
     expect(versionFor({ ...clock, countupStartSeconds: 7 })).toBe('1.2.0');
     expect(versionFor({ ...clock, separatorOffsetYPx: 6 })).toBe('1.2.0');
     const raised = ClockElementSchema.parse({ ...clock, textOffsetY: -8 });

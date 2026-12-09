@@ -392,7 +392,7 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
     label: iranMaghribRamadanScene.name,
     description: iranMaghribRamadanScene.metadata.description ?? '',
     preview: '/starters/iran-maghrib-ramadan.png',
-    motionPreview: '/starters/motion/iran-maghrib-ramadan.webm',
+    motionPreview: '/starters/motion/iran-maghrib-ramadan-blink.webm',
     assets: [
       {
         key: 'iran-maghrib-vazir',

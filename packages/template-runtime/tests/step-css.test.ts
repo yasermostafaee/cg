@@ -173,6 +173,45 @@ describe('compileStepCss — structure', () => {
     `);
   });
 
+  it('gives each timed blink finite cycles, keeps opacity independent and honours reduced motion', () => {
+    const { css } = compileStepCss(
+      scene([
+        layer('L1', [
+          countdown('c', {
+            steps: [
+              {
+                name: 'At zero',
+                atMs: 0,
+                changes: [
+                  { elementId: 's', property: 'blink', value: true, durationMs: 3000 },
+                  { elementId: 's', property: 'opacity', value: 0.6 },
+                ],
+              },
+              {
+                name: 'After zero',
+                atMs: -5000,
+                changes: [{ elementId: 's', property: 'blink', value: true, durationMs: 2500 }],
+              },
+            ],
+          }),
+          shape('s'),
+        ]),
+      ]),
+    );
+    expect(css).toContain(
+      '--cgs-0-blink:cg-step-blink-0-0 1000ms step-end var(--data-cg-cd0-blink-delay,0ms) 3',
+    );
+    expect(css).toContain(
+      '--cgs-0-blink:cg-step-blink-0-1 1000ms step-end var(--data-cg-cd0-blink-delay,0ms) 2.5',
+    );
+    expect(css).toContain('--cgs-0-op:0.6');
+    expect(css).toContain('@keyframes cg-step-blink-0-0{50%{visibility:hidden}}');
+    expect(css).toContain('@keyframes cg-step-blink-0-1{50%{visibility:hidden}}');
+    expect(css).toContain(
+      "@media (prefers-reduced-motion: reduce){[data-cg-cd0='0']{--cgs-0-blink:none}[data-cg-cd0='1']{--cgs-0-blink:none}}",
+    );
+  });
+
   it('consumes a colour through var() with the AUTHORED value as the fallback — a released step returns it', () => {
     expect(compileStepCss(stepped()).css).toContain(
       "[data-cg-step-el='0']{background:var(--cgs-0-fill,#202020) !important}",

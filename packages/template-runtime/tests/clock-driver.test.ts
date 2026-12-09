@@ -5,6 +5,7 @@ import {
   renderClockText,
   type ClockDriverOptions,
 } from '../src/clock-driver.js';
+import { stepAttribute, stepBlinkDelayProperty } from '../src/step-css.js';
 
 /** Fake rAF + timer clock (same shape as the playout/ticker suites). */
 function makeClock() {
@@ -100,6 +101,38 @@ describe('ClockDriver (D-027)', () => {
     expect(done.done).toBe(true);
     h.clock.advance(5000); // clamped and frozen — never negative
     expect(h.node.textContent).toBe('00:00');
+  });
+
+  it('keeps a timed blink on its original threshold when the Step is published late', () => {
+    const stepRoot = document.createElement('div');
+    const stepAttr = stepAttribute(0);
+    const delay = stepBlinkDelayProperty(stepAttr);
+    const { clock, driver } = make({
+      mode: 'countdown',
+      target: { kind: 'datetime', iso: new Date(1000).toISOString() },
+      steps: {
+        steps: [
+          {
+            name: 'At zero',
+            atMs: 0,
+            changes: [{ elementId: 'name', property: 'blink', value: true, durationMs: 3000 }],
+          },
+        ],
+      },
+      stepRoot,
+      stepAttr,
+    });
+    clock.advance(3500);
+    driver.syncStep();
+    expect(stepRoot.getAttribute(stepAttr)).toBe('0');
+    expect(stepRoot.style.getPropertyValue(delay)).toBe('-2500ms');
+
+    driver.forceStep(null);
+    expect(stepRoot.style.getPropertyValue(delay)).toBe('');
+    driver.forceStep(0);
+    expect(stepRoot.style.getPropertyValue(delay)).toBe('0ms');
+    driver.destroy();
+    expect(stepRoot.style.getPropertyValue(delay)).toBe('');
   });
 
   it('a FRACTIONAL duration target starts at ceil and sheds the fraction first (intended)', () => {

@@ -39,6 +39,7 @@ const INK = '#FFF7E8';
 const DUSK_TIME = '#FAE1AB';
 const SUNSET_TIME = '#FFF3D1';
 const CHAMPAGNE = '#E7CA90';
+const CITY_BLINK_MS = 3_000;
 
 // Each city has its own invisible trigger. The visible time is ordinary
 // text supplied by the dated Repeater, and does not tick on air.
@@ -81,6 +82,18 @@ const clock: ClockElement = {
             value: { source: 'project', assetId: IRAN_MAGHRIB_CARD_ACTIVE_ASSET },
           },
           { elementId: 'maghrib-city-time', property: 'textColor', value: SUNSET_TIME },
+          {
+            elementId: 'maghrib-city-name',
+            property: 'blink',
+            value: true,
+            durationMs: CITY_BLINK_MS,
+          },
+          {
+            elementId: 'maghrib-city-time',
+            property: 'blink',
+            value: true,
+            durationMs: CITY_BLINK_MS,
+          },
         ],
       },
     ],

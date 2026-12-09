@@ -1,5 +1,6 @@
 import {
   colorPropertiesOf,
+  isTimedBlink,
   transitionMs,
   type ColorChangeProperty,
   type CountdownSteps,
@@ -135,6 +136,11 @@ export const STEP_WRAP_DATASET = 'cgStepWrap';
 /** The attribute countdown `c` publishes its active step on, on its scope root. */
 export function stepAttribute(countdownIndex: number): string {
   return `data-cg-cd${String(countdownIndex)}`;
+}
+
+/** The publishing clock's elapsed offset for timed animation on its scope. */
+export function stepBlinkDelayProperty(stepAttr: string): string {
+  return `--${stepAttr}-blink-delay`;
 }
 
 /** Which step is active: `before`, a step's index, or none (`null`). */
@@ -325,6 +331,8 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
   /** Per element index: the colour targets used, and whether it reads opacity / blink. */
   const used = new Map<number, { colors: Set<ColorChangeProperty>; op: boolean; blink: boolean }>();
   const publication: string[] = [];
+  const reducedMotion: string[] = [];
+  const blinkKeyframes = new Set<string>();
 
   const use = (n: number) => {
     let u = used.get(n);
@@ -344,6 +352,10 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
           ? cd.steps.before?.transition
           : cd.steps.steps[set.token]?.transition;
       const decls: string[] = [`--cgs-dur:${String(transitionMs(transition))}ms`];
+      const motionOverrides: string[] = [];
+      const token = stepTokenValue(set.token);
+      const attr = stepAttribute(c);
+      const selector = `[${attr}='${token}']`;
       const shownInSet = new Set(
         set.changes.flatMap((change) =>
           change.property === 'visible' && change.value ? [change.elementId] : [],
@@ -386,9 +398,24 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
             const name = `--cgs-${String(n)}-blink`;
             vars.add(name);
             use(n).blink = true;
-            decls.push(
-              `${name}:${change.value ? `${BLINK_KEYFRAMES} ${String(STEP_BLINK_MS)}ms step-end infinite` : 'none'}`,
-            );
+            if (isTimedBlink(change)) {
+              // Give each timed Step its own animation so moving directly between
+              // two timed Steps starts the new blink even when the durations match.
+              const keyframes = `${BLINK_KEYFRAMES}-${String(c)}-${token}`;
+              const delay = stepBlinkDelayProperty(attr);
+              const iterations = change.durationMs / STEP_BLINK_MS;
+              blinkKeyframes.add(keyframes);
+              vars.add(delay);
+              decls.push(
+                `${name}:${keyframes} ${String(STEP_BLINK_MS)}ms step-end var(${delay},0ms) ${String(iterations)}`,
+              );
+              motionOverrides.push(`${name}:none`);
+            } else if (change.value) {
+              blinkKeyframes.add(BLINK_KEYFRAMES);
+              decls.push(`${name}:${BLINK_KEYFRAMES} ${String(STEP_BLINK_MS)}ms step-end infinite`);
+            } else {
+              decls.push(`${name}:none`);
+            }
             break;
           }
           case 'image':
@@ -401,7 +428,10 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
         use(n).op = true;
         decls.push(`${name}:${String(op)}`);
       }
-      publication.push(`[${stepAttribute(c)}='${stepTokenValue(set.token)}']{${decls.join(';')}}`);
+      publication.push(`${selector}{${decls.join(';')}}`);
+      if (motionOverrides.length > 0) {
+        reducedMotion.push(`${selector}{${motionOverrides.join(';')}}`);
+      }
     }
   }
 
@@ -442,15 +472,17 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
 
   const lines: string[] = [];
   lines.push('/* countdown steps — compiled from the scene by @cg/template-runtime. */');
-  if ([...used.values()].some((u) => u.blink)) {
-    lines.push(`@keyframes ${BLINK_KEYFRAMES}{50%{visibility:hidden}}`);
-  }
+  for (const keyframes of blinkKeyframes)
+    lines.push(`@keyframes ${keyframes}{50%{visibility:hidden}}`);
   // 1. RESET — first, so the equal-specificity publication rules below win on source order.
   lines.push(`[data-cg-step-root]{${[...vars].map((v) => `${v}:initial`).join(';')}}`);
   // 2. PUBLICATION.
   for (const rule of publication) lines.push(rule);
   // 3. CONSUMPTION.
   for (const rule of consumption) lines.push(rule);
+  if (reducedMotion.length > 0) {
+    lines.push(`@media (prefers-reduced-motion: reduce){${reducedMotion.join('')}}`);
+  }
   return { css: `${lines.join('\n')}\n`, warnings };
 }
 

@@ -156,7 +156,7 @@ describe('starter templates', () => {
   });
 
   it('the Maghrib starter shows six calendar-driven city times in a TV-safe lower third', () => {
-    const compositions = iranMaghribRamadanScene.compositions ?? [];
+    const compositions = SceneSchema.parse(iranMaghribRamadanScene).compositions ?? [];
     const entry = compositions.find(
       (comp) => comp.id === iranMaghribRamadanScene.entryCompositionId,
     );
@@ -251,6 +251,8 @@ describe('starter templates', () => {
                 value: { source: 'project', assetId: 'iran-maghrib-card-active' },
               },
               { elementId: 'maghrib-city-time', property: 'textColor', value: '#FFF3D1' },
+              { elementId: 'maghrib-city-name', property: 'blink', value: true, durationMs: 3000 },
+              { elementId: 'maghrib-city-time', property: 'blink', value: true, durationMs: 3000 },
             ],
           },
         ],

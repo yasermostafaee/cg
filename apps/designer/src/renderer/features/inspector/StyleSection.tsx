@@ -3773,7 +3773,10 @@ function RepeaterSections({
                           </p>
                         );
                       })}
-                      <p>Keep after zero controls how long the row stays visible.</p>
+                      <p>
+                        Keep after zero controls how long the reached row stays visible. Its Item
+                        exit plays when that time is up, then the next item fills the slot.
+                      </p>
                     </InfoTip>
                   }
                 >

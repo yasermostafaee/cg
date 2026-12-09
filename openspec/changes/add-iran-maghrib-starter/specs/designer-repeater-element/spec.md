@@ -11,9 +11,11 @@ while retaining their source items.
 #### Scenario: Highlight and replace a card after 30 seconds
 
 - **WHEN** a visible timetable item reaches its scheduled minute
-- **THEN** its At zero changes apply while its fixed displayed time stays the same
+- **THEN** its At zero changes switch the artwork and blink the city name and fixed hour together for three seconds
+- **AND** both texts then remain steady while the card remains visible
 - **AND WHEN** 30 seconds have passed for a schedule configured to retain it for 30 seconds
-- **THEN** the card leaves and the next eligible item fills the opening
+- **THEN** its configured Item exit starts, or it leaves immediately when Item exit is None
+- **AND** the slot fills with the next eligible item upon removal
 
 #### Scenario: Select a new day automatically
 

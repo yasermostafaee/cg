@@ -5,6 +5,7 @@ import {
   CompositionElementSchema,
   completesAtZero,
   CountdownStepsSchema,
+  ElementChangeSchema,
   migrateCountdownZones,
   migrateScene,
   SceneSchema,
@@ -189,6 +190,18 @@ describe('the steps schema', () => {
     const parsed = ClockElementSchema.safeParse(el);
     expect(parsed.success).toBe(true);
     expect(parsed.success && parsed.data).toEqual(el);
+  });
+
+  it('round-trips an optional positive integer blink duration without changing boolean blink', () => {
+    const blink = { elementId: 'clock', property: 'blink', value: true };
+    expect(ElementChangeSchema.parse(blink)).toEqual(blink);
+    expect(ElementChangeSchema.parse({ ...blink, durationMs: 3000 })).toEqual({
+      ...blink,
+      durationMs: 3000,
+    });
+    for (const durationMs of [0, -1, 1500.5, Infinity]) {
+      expect(ElementChangeSchema.safeParse({ ...blink, durationMs }).success).toBe(false);
+    }
   });
 
   it('thresholds are STRICTLY decreasing across zero; the offending ROW is named', () => {

@@ -1,3 +1,4 @@
+import { isTimedBlink } from './element-changes.js';
 import type { Element } from './elements.js';
 import { REFERENCE_FRAME, type Scene } from './scene.js';
 
@@ -61,8 +62,9 @@ import { REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.1 renders time-ordered Repeater rows with per-row countdown targets.
  * 1.3.2 selects the local day of an authored Repeater calendar.
  * 1.3.3 preserves calendar rows across file updates and applies dated overrides.
+ * 1.3.4 ends a countdown Step's timed blink and animates a scheduled Repeater's item exit.
  */
-export const CG_RUNTIME_VERSION = '1.3.3';
+export const CG_RUNTIME_VERSION = '1.3.4';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -71,6 +73,8 @@ const OPERATOR_OVERLAP_RUNTIME_VERSION = '1.3.0';
 const SCHEDULED_REPEATER_RUNTIME_VERSION = '1.3.1';
 const CALENDAR_REPEATER_RUNTIME_VERSION = '1.3.2';
 const EDITABLE_CALENDAR_REPEATER_RUNTIME_VERSION = '1.3.3';
+const TIMED_STEP_BLINK_RUNTIME_VERSION = '1.3.4';
+const SCHEDULED_REPEATER_EXIT_RUNTIME_VERSION = '1.3.4';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -87,6 +91,28 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'clock' &&
+        element.mode === 'countdown' &&
+        (element.steps?.before?.changes.some(isTimedBlink) === true ||
+          element.steps?.steps.some(({ changes }) => changes.some(isTimedBlink)) === true),
+    )
+  ) {
+    return TIMED_STEP_BLINK_RUNTIME_VERSION;
+  }
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'repeater' &&
+        element.schedule !== undefined &&
+        element.itemExit !== undefined &&
+        element.itemExit !== 'none',
+    )
+  ) {
+    return SCHEDULED_REPEATER_EXIT_RUNTIME_VERSION;
+  }
   if (
     hasElement(
       (element) =>

@@ -149,6 +149,41 @@ describe('-H §1 — the Inspector keeps a SUMMARY only', () => {
 });
 
 describe('-H §2 — the Steps dialog', () => {
+  it('edits the duration of a timed blink and can switch back to ordinary blink', () => {
+    seed({
+      steps: [
+        {
+          name: 'At zero',
+          atMs: 0,
+          changes: [{ elementId: 's1', property: 'blink', value: true, durationMs: 3000 }],
+        },
+      ],
+    });
+    const dialog = openDialog();
+    const row = q<HTMLElement>(dialog, '[data-change="0:0"]');
+    const duration = q<HTMLInputElement>(row, 'input[aria-label="blink duration"]');
+    expect(duration.value).toBe('3');
+    key(duration, 'ArrowUp');
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual({
+      elementId: 's1',
+      property: 'blink',
+      value: true,
+      durationMs: 3100,
+    });
+    const value = q<HTMLSelectElement>(row, 'select[aria-label="value"]');
+    expect(value.value).toBe('timed');
+    act(() => {
+      value.value = 'on';
+      value.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(row.querySelector('input[aria-label="blink duration"]')).toBeNull();
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual({
+      elementId: 's1',
+      property: 'blink',
+      value: true,
+    });
+  });
+
   it('🔴 ↑ / ↓ on a step’s handle reorders it — the thresholds stay in order — as ONE undo step', () => {
     seed();
     const dialog = openDialog();

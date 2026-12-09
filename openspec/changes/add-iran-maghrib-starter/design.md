@@ -3,7 +3,8 @@
 The lower third uses Persian type and a right-to-left lane of six separate city tiles.
 The city names and local times are editable text elements above simple matte tiles.
 At zero a concealed clock switches that city's artwork to a different palette with the same alpha
-silhouette. An editable background sits beneath the city lane. The detailed ornament is sized for
+silhouette. Two visible Steps changes blink the city name and the displayed hour for three seconds.
+Both texts remain steady afterwards. An editable background sits beneath the city lane. The detailed ornament is sized for
 the masthead, where a picture field selects one of two palette variants behind the centered title
 and season. The 1920 × 1080 canvas remains transparent outside that lane and the masthead for
 compositing over programme video. The masthead names Ramadan without displaying a year.
@@ -15,12 +16,14 @@ during playback. The data notes record geographic sources and the calculation me
 
 The existing absolute-date Repeater schedule retains its behavior. A dated calendar resolves each
 row's daily minutes to an absolute deadline and assigns the displayed time separately. After 30
-seconds a reached city expires. Local midnight can refresh an otherwise empty window.
+seconds a reached city starts the Repeater's authored item exit. A Repeater with Item exit set
+to None replaces the city immediately. Otherwise the slot is held for its configured exit
+duration before it refills. Local midnight can refresh an otherwise empty window.
 
 Designer author mode can rehearse the first available day when the season is inactive. The
 exported output uses the actual date and keeps cards empty outside the published schedule.
-Calendar schedules declare runtime 1.3.2. The Maghrib starter declares 1.3.3 for
-date-and-time overrides and the city key used to carry the bundled timetable across workbook edits.
+Calendar schedules declare runtime 1.3.2, or 1.3.3 for dated overrides and city-key matching.
+The Maghrib starter declares 1.3.4 for finite blink and item exit at expiry.
 Designer generates a sheet with a city column and one native Excel date-and-time column. It
 writes the current Iran date's published deadlines, or the first date with bundled data when the
 season is inactive. Explicit overrides retain their wall time at the configured UTC offset, and

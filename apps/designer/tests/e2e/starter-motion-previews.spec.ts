@@ -43,8 +43,8 @@ const starters = [
 
 const excerptDurations: Partial<Record<(typeof starters)[number][0], number>> = {
   'iran-premier-league': 6_500,
-  // Keep the rehearsal's first Maghrib highlight, which arrives after ten seconds.
-  'iran-maghrib-ramadan': 12_500,
+  // Include all three seconds of the first Maghrib blink after the ten-second lead.
+  'iran-maghrib-ramadan': 13_500,
 };
 
 test('records every starter into a smooth short excerpt', async ({ app }) => {

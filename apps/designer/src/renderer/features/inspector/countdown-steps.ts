@@ -1,6 +1,7 @@
 import {
   changePropertiesOf,
   CountdownStepsSchema,
+  isTimedBlink,
   playoutOf,
   type ClockElement,
   type CountdownSteps,
@@ -295,6 +296,7 @@ export function changeChipText(change: ElementChange): string {
     case 'opacity':
       return `opacity ${String(Math.round(change.value * 100))}%`;
     case 'blink':
+      if (isTimedBlink(change)) return `blinks for ${String(change.durationMs / 1000)} s`;
       return change.value ? 'blinks' : 'stops blinking';
     case 'image':
       return 'picture';

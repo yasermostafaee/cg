@@ -1,13 +1,21 @@
 import {
   afterZeroOf,
   completesAtZero,
+  isTimedBlink,
   type AfterZero,
   type ClockTarget,
   type CountdownSteps,
 } from '@cg/shared-schema';
 import { parseIsoInstant, parseTimeOfDay } from '@cg/text-shaping';
 import { formatCountClock, formatWallClock, type ClockDigits } from './clock-format.js';
-import { displayedRemainingMs, pickStep, stepTokenValue, type StepToken } from './step-css.js';
+import {
+  changesOf,
+  displayedRemainingMs,
+  pickStep,
+  stepBlinkDelayProperty,
+  stepTokenValue,
+  type StepToken,
+} from './step-css.js';
 import type { RuntimeClock } from './types.js';
 
 /**
@@ -761,6 +769,16 @@ export class ClockDriver {
     const root = this.o.stepRoot;
     const attr = this.o.stepAttr;
     if (root !== undefined && attr !== undefined) {
+      if (changesOf(steps, next).some(isTimedBlink)) {
+        const threshold = typeof next === 'number' ? steps.steps[next]?.atMs : undefined;
+        const elapsed =
+          this.forcedStep === undefined && threshold !== undefined
+            ? Math.max(0, threshold - this.remainingMs())
+            : 0;
+        root.style.setProperty(stepBlinkDelayProperty(attr), `${String(-elapsed)}ms`);
+      } else if (changesOf(steps, this.lastStep).some(isTimedBlink)) {
+        root.style.removeProperty(stepBlinkDelayProperty(attr));
+      }
       if (next === null) root.removeAttribute(attr);
       else root.setAttribute(attr, stepTokenValue(next));
     }
@@ -793,7 +811,12 @@ export class ClockDriver {
     const left = this.lastStep;
     const root = this.o.stepRoot;
     const attr = this.o.stepAttr;
-    if (root !== undefined && attr !== undefined) root.removeAttribute(attr);
+    if (root !== undefined && attr !== undefined) {
+      root.removeAttribute(attr);
+      if (this.o.steps !== undefined && changesOf(this.o.steps, left).some(isTimedBlink)) {
+        root.style.removeProperty(stepBlinkDelayProperty(attr));
+      }
+    }
     this.lastStep = null;
     this.o.onStep?.(null, left, 'reset');
   }

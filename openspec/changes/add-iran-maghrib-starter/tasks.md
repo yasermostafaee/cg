@@ -26,4 +26,7 @@
 - [x] Verify the author can trace the deadline through the child countdown, display field and
       At zero changes in Designer, then inspect and export a second bundled day. The Chromium
       run used the actual bound text and clock names, opened Steps and checked the native Excel cells.
+- [x] Verify the three-second text blink, optional configured city exit, and scheduled refill in Chromium.
+      The browser verified two three-cycle text animations, Settings and Steps, the exiting slot at
+      30 seconds, and the replacement at the end of the fade. The Home clip was recaptured.
 - [ ] Record the carrying Linux Playwright job.

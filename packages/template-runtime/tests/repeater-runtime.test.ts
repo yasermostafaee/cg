@@ -729,11 +729,200 @@ describe('scheduled repeater', () => {
     expect(rowTexts()).toEqual(['City 2', 'City 3']);
     runtime.remove();
   });
+
+  it('reserves each overlapping exit slot until its own effect finishes', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: scheduledChild(),
+        element: {
+          schedule: { ...SCHEDULE, visibleCount: 2, lingerMs: 30_000 },
+          itemExit: 'fade-left',
+          itemTransitionMs: 900,
+          itemExitTransitionMs: 400,
+        },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock },
+    );
+    await runtime.play({
+      rows: [
+        scheduledCity(1, 2000),
+        scheduledCity(2, 2100),
+        scheduledCity(3, 80_000),
+        scheduledCity(4, 90_000),
+      ],
+    });
+    await run(clock, 1000);
+    const [city1, city2] = cells();
+    const secondSlot = city2?.style.top;
+    clock.advance(31_000); // City 1 reaches the retention boundary.
+    expect(rowTexts()).toEqual(['City 1', 'City 2']);
+    expect(motions()[0]?.style.opacity).toBe('1');
+    clock.advance(100); // City 2 begins its overlapping exit.
+    const city1Opacity = Number(motions()[0]?.style.opacity);
+    expect(city1Opacity).toBeGreaterThan(0);
+    expect(city1Opacity).toBeLessThan(1);
+    expect(motions()[0]?.style.transform).toMatch(/^translate\(-/u);
+    expect(motions()[1]?.style.opacity).toBe('1');
+
+    clock.advance(300);
+    expect(city1?.isConnected).toBe(false);
+    expect(rowTexts()).toEqual(['City 3', 'City 2']);
+    expect(cells()[1]).toBe(city2);
+    expect(city2?.style.top).toBe(secondSlot);
+    expect(Number(motions()[1]?.style.opacity)).toBeLessThan(1);
+    clock.advance(100);
+    expect(city2?.isConnected).toBe(false);
+    expect(rowTexts()).toEqual(['City 3', 'City 4']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+    expect(clock.pendingRafs()).toBe(0);
+  });
+
+  it('slides simultaneous expiries together and refills in workbook order', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: scheduledChild(),
+        element: {
+          schedule: { ...SCHEDULE, visibleCount: 2, lingerMs: 30_000 },
+          itemExit: 'right',
+          itemExitTransitionMs: 400,
+          itemStaggerMs: 1000,
+          itemExitOrder: 'reverse',
+        },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock },
+    );
+    await runtime.play({
+      rows: [
+        scheduledCity(1, 2000),
+        scheduledCity(2, 2000),
+        scheduledCity(4, 80_000),
+        scheduledCity(3, 80_000),
+      ],
+    });
+    await run(clock, 1000);
+    clock.advance(31_000);
+    clock.advance(200);
+    expect(rowTexts()).toEqual(['City 1', 'City 2']);
+    const [first, second] = motions();
+    expect(first?.style.opacity).toBe('1');
+    expect(first?.style.transform).toMatch(/^translate\([1-9]/u);
+    expect(second?.style.transform).toBe(first?.style.transform);
+    clock.advance(200);
+    expect(rowTexts()).toEqual(['City 4', 'City 3']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('stops during a local expiry without seating a replacement and restarts without stale alarms', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: scheduledChild(),
+        element: {
+          schedule: { ...SCHEDULE, visibleCount: 1, lingerMs: 30_000 },
+          itemExit: 'fade',
+          itemExitTransitionMs: 400,
+        },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock },
+    );
+    await runtime.play({ rows: [scheduledCity(1, 2000), scheduledCity(2, 80_000)] });
+    await run(clock, 1000);
+    const [city1] = cells();
+    clock.advance(31_000);
+    clock.advance(100);
+    expect(Number(motions()[0]?.style.opacity)).toBeLessThan(1);
+    const stopping = runtime.stop();
+    await run(clock, 1500);
+    await stopping;
+    expect(city1?.isConnected).toBe(false);
+    expect(rowTexts()).not.toContain('City 2');
+    expect(clock.pendingTimers()).toBe(0);
+    expect(clock.pendingRafs()).toBe(0);
+
+    await runtime.play({ rows: [scheduledCity(3, 80_000)] });
+    await run(clock, 1000);
+    expect(rowTexts()).toEqual(['City 3']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('keeps the fading row still while paused and catches up to its absolute deadline on resume', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: scheduledChild(),
+        element: {
+          schedule: { ...SCHEDULE, visibleCount: 1, lingerMs: 30_000 },
+          itemExit: 'fade',
+          itemExitTransitionMs: 400,
+        },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock },
+    );
+    await runtime.play({ rows: [scheduledCity(1, 2000), scheduledCity(2, 80_000)] });
+    await run(clock, 1000);
+    const [city1] = cells();
+    clock.advance(31_000);
+    clock.advance(100);
+    runtime.pause();
+    const opacity = motions()[0]?.style.opacity;
+    expect(Number(opacity)).toBeGreaterThan(0);
+    expect(Number(opacity)).toBeLessThan(1);
+    clock.advance(300);
+    expect(rowTexts()).toEqual(['City 1']);
+    expect(motions()[0]?.style.opacity).toBe(opacity);
+
+    runtime.resume();
+    expect(city1?.isConnected).toBe(false);
+    expect(rowTexts()).toEqual(['City 2']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
 });
 
 describe('calendar repeater', () => {
   const firstDay = Date.parse('2027-02-08T00:00:00+03:30');
   const oneDay = 86_400_000;
+
+  it('holds a reached city for 30 seconds before running its authored exit', async () => {
+    const deadline = Date.parse('2027-02-08T17:00:00+03:30');
+    const clock = makeClock(deadline - 2000);
+    const scene = repeaterCalendarScene();
+    const repeater = scene.layers[0]?.children.find((element) => element.type === 'repeater');
+    if (repeater?.type !== 'repeater') throw new Error('Missing calendar Repeater fixture');
+    repeater.itemExit = 'fade';
+    repeater.itemExitTransitionMs = 250;
+    const runtime = createRuntime(scene, { skipFontLoad: true, clock });
+    await runtime.play({});
+    await run(clock, 1000);
+    const [yazd, qom] = cells();
+    clock.advance(30_999);
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    expect(motions()[0]?.style.opacity).toBe('');
+    clock.advance(1);
+    expect(motions()[0]?.style.opacity).toBe('1');
+    clock.advance(125);
+    expect(Number(motions()[0]?.style.opacity)).toBeCloseTo(0.5);
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    clock.advance(125);
+    expect(yazd?.isConnected).toBe(false);
+    expect(cells()[0]).toBe(qom);
+    expect(rowTexts()).toEqual(['Qom', 'Tehran']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
 
   it('uses the local date, highlights a due row for 30 seconds and refills with the next city', async () => {
     const firstDeadline = Date.parse('2027-02-08T17:00:00+03:30');

@@ -10,7 +10,12 @@ import {
   type RepeaterSchedule,
 } from '@cg/shared-schema';
 import { parseClockTarget } from './clock-driver.js';
-import { sampleTransition, type MotionPose, type SequenceEdge } from './sequence-motion.js';
+import {
+  sampleTransition,
+  type MotionPose,
+  type SequenceEdge,
+  type SequenceTransitionFrame,
+} from './sequence-motion.js';
 import type { RuntimeClock } from './types.js';
 import { OUTRO_BACKSTOP_MARGIN_MS } from './video-driver.js';
 
@@ -83,6 +88,8 @@ interface ScheduleCandidate {
 
 interface ScheduledRow extends ScheduleCandidate {
   row: RepeaterRowHandle;
+  slot: number;
+  expiryExit?: MotionPose;
 }
 
 const MINUTE_MS = 60_000;
@@ -186,6 +193,7 @@ export class RepeaterDriver {
   pause(): void {
     if (!this.running || this.paused || this.destroyed) return;
     this.elapsedMs = Math.min(this.entranceTotalMs(), this.currentElapsedMs());
+    this.paintScheduledExits(this.now());
     this.paused = true;
     this.cancelEntranceFrame();
     this.clearExitTimer();
@@ -216,6 +224,12 @@ export class RepeaterDriver {
     this.running = false;
     this.paused = false;
     this.elapsedMs = 0;
+    const expired = this.scheduledRows.filter((entry) => entry.expiryExit !== undefined);
+    if (expired.length > 0) {
+      this.scheduledRows = this.scheduledRows.filter((entry) => entry.expiryExit === undefined);
+      this.rows = this.scheduledRows.map(({ row }) => row);
+      for (const { row } of expired) this.destroyRow(row);
+    }
     this.restoreRows();
   }
 
@@ -361,6 +375,7 @@ export class RepeaterDriver {
 
   /** Keep the outgoing picture stable until the current exit settles. */
   endSchedule(): void {
+    this.paintScheduledExits(this.now());
     this.scheduleEnding = true;
     this.clearScheduleTimer();
   }
@@ -375,20 +390,48 @@ export class RepeaterDriver {
   private armScheduleTimer(): void {
     this.clearScheduleTimer();
     const config = this.o.element.schedule;
-    const first = this.scheduledRows[0];
     if (config === undefined || !this.running || this.paused || this.scheduleEnding) {
       return;
     }
-    const expiry = first === undefined ? Infinity : first.deadline + config.lingerMs;
-    const next = Math.min(expiry, this.calendarBoundaryMs ?? Infinity);
+    const duration = this.transitionMs('out');
+    let next = this.calendarBoundaryMs ?? Infinity;
+    for (const entry of this.scheduledRows) {
+      const expiry = entry.deadline + config.lingerMs;
+      next = Math.min(next, entry.expiryExit === undefined ? expiry : expiry + duration);
+    }
     if (!Number.isFinite(next)) return;
     // Browser timers clamp or wrap longer delays. Wake again when a far-future deadline nears.
     const delay = Math.min(2_147_483_647, Math.max(0, next - this.now()));
     const set = this.o.clock?.setTimeout ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
-    this.scheduleTimer = set(() => {
+    const timer = set(() => {
+      if (this.scheduleTimer !== timer) return;
       this.scheduleTimer = null;
       this.refreshSchedule();
     }, delay);
+    this.scheduleTimer = timer;
+  }
+
+  private reserveScheduledExits(
+    config: RepeaterSchedule,
+    upcoming: readonly ScheduleCandidate[],
+    now: number,
+  ): Map<number, ScheduledRow> {
+    const exiting = new Map<number, ScheduledRow>();
+    if (!this.running || (this.o.element.itemExit ?? 'none') === 'none') return exiting;
+    const duration = this.transitionMs('out');
+    const upcomingIds = new Set(upcoming.map(({ item }) => item.id));
+    for (const entry of this.scheduledRows) {
+      const expiry = entry.deadline + config.lingerMs;
+      if (now >= expiry + duration) continue;
+      if (entry.expiryExit === undefined) {
+        if (now < expiry || upcomingIds.has(entry.item.id)) continue;
+        const pose = this.rowPoses.get(entry.row.motion) ?? restingPose();
+        if (!poseIntersectsCell(entry.row, pose)) continue;
+        entry.expiryExit = pose;
+      }
+      exiting.set(entry.slot, entry);
+    }
+    return exiting;
   }
 
   private refreshSchedule(): void {
@@ -409,36 +452,45 @@ export class RepeaterDriver {
         : this.selectCalendarRows(config, config.calendar, candidates, now);
     // Stable sort preserves workbook order for exact ties.
     upcoming.sort((a, b) => a.deadline - b.deadline);
-    const previous = [...this.scheduledRows];
-    const next: ScheduledRow[] = [];
+    const exiting = this.reserveScheduledExits(config, upcoming, now);
+    const previous = this.scheduledRows.filter((entry) => !exiting.has(entry.slot));
+    const next = [...exiting.values()];
+    const exitingIds = new Set(next.map(({ item }) => item.id));
+    const eligible = upcoming.filter(({ item }) => !exitingIds.has(item.id));
     const added: RepeaterRowHandle[] = [];
-    for (const candidate of upcoming.slice(0, config.visibleCount)) {
+    let slot = 0;
+    for (const candidate of eligible.slice(0, config.visibleCount - exiting.size)) {
       const { item, deadline } = candidate;
-      const index = next.length;
+      while (exiting.has(slot)) slot += 1;
       const oldIndex = previous.findIndex(
         (entry) => entry.item.id === item.id && entry.deadline === deadline,
       );
       const old = oldIndex < 0 ? undefined : previous.splice(oldIndex, 1)[0];
       if (old !== undefined) {
         if (item !== old.item) old.row.apply(itemValues(scheduleRowValues(candidate, config)));
-        next.push({ ...candidate, row: old.row });
+        next.push({ ...candidate, row: old.row, slot });
       } else {
-        const [row] = this.o.stampRows([scheduleRowValues(candidate, config)], index);
+        const [row] = this.o.stampRows([scheduleRowValues(candidate, config)], slot);
         if (row === undefined) continue;
-        next.push({ ...candidate, row });
+        next.push({ ...candidate, row, slot });
         added.push(row);
       }
+      slot += 1;
     }
+    next.sort((a, b) => a.slot - b.slot);
     const moved =
-      next.length !== this.rows.length || next.some((entry, i) => entry.row !== this.rows[i]);
+      next.length !== this.rows.length ||
+      next.some(
+        (entry, i) => entry.row !== this.rows[i] || entry.slot !== this.scheduledRows[i]?.slot,
+      );
     const entranceFinished = this.currentElapsedMs() >= this.entranceTotalMs();
     this.scheduledRows = next;
     this.rows = next.map(({ row }) => row);
     for (const { row } of previous) this.destroyRow(row);
     if (moved) {
       let cursor = this.o.host.firstElementChild;
-      for (const [index, row] of this.rows.entries()) {
-        row.place?.(index);
+      for (const { row, slot } of next) {
+        row.place?.(slot);
         // Expiring the leading rows normally leaves the remaining cells in the right DOM order.
         // Do not disconnect their media nodes just to update their absolute positions.
         if (row.cell === cursor) cursor = cursor.nextElementSibling;
@@ -455,6 +507,7 @@ export class RepeaterDriver {
         this.scheduleEntranceFrame();
       }
     }
+    if (this.paintScheduledExits(now)) this.scheduleEntranceFrame();
     this.armScheduleTimer();
   }
 
@@ -537,9 +590,9 @@ export class RepeaterDriver {
     return (this.phase === 'out' ? this.o.element.itemExit : this.o.element.itemEntrance) ?? 'none';
   }
 
-  private transitionMs(): number {
+  private transitionMs(phase = this.phase): number {
     const value =
-      this.phase === 'out'
+      phase === 'out'
         ? (this.o.element.itemExitTransitionMs ?? this.o.element.itemTransitionMs)
         : this.o.element.itemTransitionMs;
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 400;
@@ -582,20 +635,25 @@ export class RepeaterDriver {
 
   private scheduleEntranceFrame(): void {
     if (this.frameHandle !== null || this.destroyed || this.paused) return;
-    this.frameHandle = this.raf(() => {
+    const handle = this.raf(() => {
+      if (this.frameHandle !== handle) return;
       this.frameHandle = null;
       if (!this.running || this.paused || this.destroyed) return;
       const now = this.now();
-      this.elapsedMs = Math.min(
-        this.entranceTotalMs(),
-        this.elapsedMs + Math.max(0, now - this.segmentStartedAt),
-      );
-      this.segmentStartedAt = now;
-      this.paintEntrance(this.elapsedMs);
-      if (this.elapsedMs < this.entranceTotalMs()) this.scheduleEntranceFrame();
-      else if (this.phase === 'out') this.finishExit();
-      else this.restoreRows();
+      const total = this.entranceTotalMs();
+      if (this.elapsedMs < total || this.phase === 'out') {
+        this.elapsedMs = Math.min(total, this.elapsedMs + Math.max(0, now - this.segmentStartedAt));
+        this.segmentStartedAt = now;
+        this.paintEntrance(this.elapsedMs);
+        if (this.elapsedMs >= total) {
+          if (this.phase === 'out') this.finishExit();
+          else this.restoreRows();
+        }
+      }
+      const expiring = this.paintScheduledExits(now);
+      if (this.elapsedMs < total || expiring) this.scheduleEntranceFrame();
     });
+    this.frameHandle = handle;
   }
 
   private cancelEntranceFrame(): void {
@@ -615,6 +673,7 @@ export class RepeaterDriver {
     for (let i = 0; i < this.rows.length; i += 1) {
       const row = this.rows[i];
       if (row === undefined) continue;
+      if (this.phase === 'in' && this.scheduledRows[i]?.expiryExit !== undefined) continue;
       const exitStart =
         this.phase === 'out' && this.running ? this.exitStarts.get(row.motion) : undefined;
       if (exitStart !== undefined && !exitStart.visible) {
@@ -662,24 +721,50 @@ export class RepeaterDriver {
         rowElapsed,
       );
       const pose = this.phase === 'out' ? frame.out : frame.in;
-      this.paintRow(
-        row,
-        exitStart === undefined
-          ? pose
-          : {
-              visible: exitStart.visible && pose.visible,
-              opacity: exitStart.opacity * pose.opacity,
-              offset: {
-                x: exitStart.offset.x * (1 - frame.in.opacity) + pose.offset.x,
-                y: exitStart.offset.y * (1 - frame.in.opacity) + pose.offset.y,
-              },
-            },
-      );
+      this.paintRow(row, exitStart === undefined ? pose : exitPoseFrom(exitStart, frame));
     }
   }
 
+  private paintScheduledExits(now: number): boolean {
+    const config = this.o.element.schedule;
+    const outEdge = this.o.element.itemExit ?? 'none';
+    if (
+      config === undefined ||
+      outEdge === 'none' ||
+      !this.running ||
+      this.paused ||
+      this.scheduleEnding ||
+      this.phase !== 'in'
+    ) {
+      return false;
+    }
+    let expiring = false;
+    const transitionMs = this.transitionMs('out');
+    for (const { row, deadline, expiryExit } of this.scheduledRows) {
+      if (expiryExit === undefined) continue;
+      const frame = sampleTransition(
+        {
+          inEdge: 'fade',
+          outEdge,
+          timing: 'simultaneous',
+          transitionMs,
+          box: {
+            width: cssPixels(row.cell.style.width),
+            height: cssPixels(row.cell.style.height),
+          },
+        },
+        now - deadline - config.lingerMs,
+      );
+      this.paintRow(row, exitPoseFrom(expiryExit, frame));
+      expiring ||= !frame.done;
+    }
+    return expiring;
+  }
+
   private restoreRows(): void {
-    for (const row of this.rows) this.restoreRow(row);
+    this.rows.forEach((row, i) => {
+      if (this.scheduledRows[i]?.expiryExit === undefined) this.restoreRow(row);
+    });
   }
 
   private paintRow(row: RepeaterRowHandle, pose: MotionPose): void {
@@ -754,6 +839,17 @@ function poseIntersectsCell(row: RepeaterRowHandle, pose: MotionPose): boolean {
 
 function restingPose(): MotionPose {
   return { offset: { x: 0, y: 0 }, visible: true, opacity: 1 };
+}
+
+function exitPoseFrom(start: MotionPose, frame: SequenceTransitionFrame): MotionPose {
+  return {
+    visible: start.visible && frame.out.visible,
+    opacity: start.opacity * frame.out.opacity,
+    offset: {
+      x: start.offset.x * (1 - frame.in.opacity) + frame.out.offset.x,
+      y: start.offset.y * (1 - frame.in.opacity) + frame.out.offset.y,
+    },
+  };
 }
 
 function calendarMinuteForDay(

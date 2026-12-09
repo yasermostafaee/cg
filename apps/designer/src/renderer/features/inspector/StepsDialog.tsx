@@ -5,6 +5,7 @@ import {
   AFTER_ZERO_MODES,
   afterZeroOf,
   changePropertiesOf,
+  isTimedBlink,
   type AfterZero,
   type CountdownSteps,
   type Element,
@@ -813,14 +814,40 @@ function ChangeRow({
           />
         )}
         {change.property === 'blink' && (
-          <SelectField
-            bare
-            label="value"
-            value={change.value ? 'on' : 'off'}
-            options={['on', 'off'] as const}
-            labels={['On', 'Off']}
-            onCommit={(v) => onChange({ ...change, value: v === 'on' })}
-          />
+          <div className={s.line}>
+            <div className={s.grow}>
+              <SelectField
+                bare
+                label="value"
+                value={isTimedBlink(change) ? 'timed' : change.value ? 'on' : 'off'}
+                options={['on', 'timed', 'off'] as const}
+                labels={['On', 'Timed', 'Off']}
+                onCommit={(value) =>
+                  onChange({
+                    elementId: change.elementId,
+                    property: 'blink',
+                    value: value !== 'off',
+                    ...(value === 'timed' ? { durationMs: change.durationMs ?? 3000 } : {}),
+                  })
+                }
+              />
+            </div>
+            {isTimedBlink(change) && (
+              <div className={s.narrow}>
+                <NumberField
+                  bare
+                  label="blink duration"
+                  value={change.durationMs / 1000}
+                  min={0.001}
+                  step={0.1}
+                  suffix="s"
+                  onCommit={(seconds) =>
+                    onChange({ ...change, durationMs: Math.max(1, Math.round(seconds * 1000)) })
+                  }
+                />
+              </div>
+            )}
+          </div>
         )}
         {change.property === 'opacity' && (
           <NumberField

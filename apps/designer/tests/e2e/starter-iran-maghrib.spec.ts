@@ -53,7 +53,7 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
     app.page.getByRole('button', { name: 'Export .vcg', exact: true }).click(),
   ]);
   const { manifest, scene } = await unpack(await readFile(await download.path()));
-  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.3');
+  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.4');
   expect(scene.editorBackdrop).toBe('transparent');
   expect(scene.compositions?.every((comp) => comp.editorBackdrop === 'transparent')).toBe(true);
   const dusk = manifest.assetIndex.find((asset) => asset.filename === 'کاشی نیلی.png');
@@ -128,6 +128,28 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
   expect(active.sha256).not.toBe(before.sha256);
   expect(active.silhouette).toEqual(before.silhouette);
   expect((await artworkSample(masthead)).sha256).toBe(mastheadArt.sha256);
+  const blinkTiming = await Promise.all(
+    [firstName, times.first()].map((text) =>
+      text.evaluate((element) => {
+        const layer = element.closest('[data-cg-step-wrap]');
+        const blink = layer
+          ?.getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.animationName.startsWith('cg-step-blink'),
+          );
+        const effect = blink?.effect;
+        if (effect === undefined || effect === null) return null;
+        const { duration, iterations, fill } = effect.getTiming();
+        return { duration, iterations, fill };
+      }),
+    ),
+  );
+  expect(blinkTiming).toEqual([
+    { duration: 1000, iterations: 3, fill: 'none' },
+    { duration: 1000, iterations: 3, fill: 'none' },
+  ]);
 
   await clock.fastForward(30_000);
   await expect(rows).toHaveCount(6);

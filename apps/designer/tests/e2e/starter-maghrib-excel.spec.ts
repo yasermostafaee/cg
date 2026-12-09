@@ -72,8 +72,12 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await app.inspector.getByRole('button', { name: 'Edit scheduled countdown steps' }).click();
   const steps = page.getByRole('dialog', { name: 'Steps of محرک رسیدن اذان', exact: true });
   await expect(
-    steps.getByRole('button', { name: 'رسیدن وقت اذان مغرب At zero · 2 changes', exact: true }),
+    steps.getByRole('button', { name: 'رسیدن وقت اذان مغرب At zero · 4 changes', exact: true }),
   ).toBeVisible();
+  const durations = steps.getByRole('spinbutton', { name: 'blink duration' });
+  await expect(durations).toHaveCount(2);
+  await expect(durations.nth(0)).toHaveValue('3');
+  await expect(durations.nth(1)).toHaveValue('3');
   await page.keyboard.press('Escape');
   await expect(steps).toBeHidden();
 
@@ -135,6 +139,13 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(artwork).toHaveAttribute('data-cg-step-asset-id', /.+/);
   await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۲');
   await page.clock.fastForward(30_000);
+  await expect(tabriz).toHaveCount(1);
+  const opacity = await tabriz
+    .locator('[data-cg-repeater-motion]')
+    .evaluate((node) => Number(getComputedStyle(node).opacity));
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  await page.clock.runFor(200);
   await expect(tabriz).toHaveCount(0);
   await expect(tehran).toHaveCount(1);
 });

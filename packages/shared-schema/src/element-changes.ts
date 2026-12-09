@@ -19,7 +19,7 @@ import type { Element } from './elements.js';
  *   still runs on top of it.
  * - `textColor` / `backgroundColor` / `fill` / `stroke` — the SAME CSS property the `color` binding
  *   writes for that kind, so an element recolours identically whichever mechanism drove it.
- * - `blink` — the whole element blinks (on) or stops blinking (off).
+ * - `blink` — the whole element blinks while the set is active or for an optional duration.
  * - `image` — an `image` element shows another picture of the project or the shared library.
  */
 export const ELEMENT_CHANGE_PROPERTIES = [
@@ -56,10 +56,22 @@ export const ElementChangeSchema = z.discriminatedUnion('property', [
   z.object({ elementId: IdSchema, property: z.literal('backgroundColor'), value: HexColorSchema }),
   z.object({ elementId: IdSchema, property: z.literal('fill'), value: HexColorSchema }),
   z.object({ elementId: IdSchema, property: z.literal('stroke'), value: HexColorSchema }),
-  z.object({ elementId: IdSchema, property: z.literal('blink'), value: z.boolean() }),
+  z.object({
+    elementId: IdSchema,
+    property: z.literal('blink'),
+    value: z.boolean(),
+    durationMs: z.number().int().positive().safe().optional(),
+  }),
   z.object({ elementId: IdSchema, property: z.literal('image'), value: ImageChangeValueSchema }),
 ]);
 export type ElementChange = z.infer<typeof ElementChangeSchema>;
+
+/** Whether the set starts a blink that ends while the same step remains active. */
+export function isTimedBlink(
+  change: ElementChange,
+): change is Extract<ElementChange, { property: 'blink' }> & { value: true; durationMs: number } {
+  return change.property === 'blink' && change.value && change.durationMs !== undefined;
+}
 
 /**
  * How a set of changes arrives: a `cut`, or a `fade` over `ms`. It belongs to the set being
