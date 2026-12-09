@@ -23,6 +23,9 @@
       stability, reduced motion and matching Preview/export rendering.
       The shared renderer and scoped timer checks passed. Chromium verified underlying HTML
       and SVG paint, unaffected fill and opacity, and restoration at Stop and reduced motion.
-- [ ] In Chromium, verify one heading per changed element, editing and deleting individual
+- [x] In Chromium, verify one heading per changed element, editing and deleting individual
       changes, adding and filtering changes and the selected state of the sidebar.
+      The Maghrib step grouped four changes into three rows. Chromium verified the controls
+      and Preview paint, and the focused Designer tests covered adding, moving and filtering
+      individual properties.
 - [ ] Record the carrying Linux Playwright run.

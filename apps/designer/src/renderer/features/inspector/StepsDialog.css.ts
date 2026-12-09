@@ -74,12 +74,12 @@ export const pin = style({ width: '22px', flexShrink: 0 });
 export const rowMain = style({
   flex: 1,
   minWidth: 0,
-  display: 'flex',
-  alignItems: 'baseline',
-  gap: '0.4rem',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: '0.12rem',
   overflow: 'hidden',
   textAlign: 'start',
-  padding: '0.2rem 0.25rem',
+  padding: '0.3rem 0.25rem',
 });
 
 export const meta = style({
