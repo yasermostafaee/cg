@@ -51,9 +51,38 @@ test('Azan aligns its labels and five colored digit states directly on the artwo
     (box) => box.y + box.height / 2,
   );
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-  expect(timerLabelBox.x).toBeGreaterThan(timerBox.x + timerBox.width);
-  expect(titleBox.x).toBeGreaterThan(timerLabelBox.x + timerLabelBox.width);
-  expect(titleLabelBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+  await expect(timer).toHaveCSS('font-size', '37px');
+  await expect(title).toHaveCSS('font-size', '30px');
+  await expect(timerLabel).toHaveCSS('font-size', '21px');
+  await expect(titleLabel).toHaveCSS('font-size', '21px');
+  await timer.evaluate(async (element) => {
+    await element.ownerDocument.fonts.ready;
+  });
+  const [digits, remaining, headline, prayer] = await Promise.all(
+    [timer, timerLabel, title, titleLabel].map((element) =>
+      element.evaluate((node) => {
+        const document = node.ownerDocument;
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const rectangles: DOMRect[] = [];
+        while (walker.nextNode()) {
+          if (!walker.currentNode.textContent?.trim()) continue;
+          range.selectNodeContents(walker.currentNode);
+          rectangles.push(...range.getClientRects());
+        }
+        if (rectangles.length === 0) throw new Error('Expected rendered text');
+        return {
+          left: Math.min(...rectangles.map(({ left }) => left)),
+          right: Math.max(...rectangles.map(({ right }) => right)),
+        };
+      }),
+    ),
+  );
+  if (!digits || !remaining || !headline || !prayer)
+    throw new Error('Expected the four rendered text bounds');
+  expect(remaining.left).toBeGreaterThan(digits.right);
+  expect(headline.left).toBeGreaterThan(remaining.right);
+  expect(prayer.left).toBeGreaterThan(headline.right);
   await expect(app.previewElement('countdown-copy-panel')).toHaveCount(0);
   await expect(app.previewElement('countdown-clock-bg')).toHaveCount(0);
   await expect(timer).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

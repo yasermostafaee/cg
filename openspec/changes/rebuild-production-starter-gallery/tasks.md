@@ -411,3 +411,8 @@ type remain required; compact degree adjacency is now a targeted correction acro
       and move the five warning colors to the digits.
 - [x] 19.4 Verify the aligned live and zero states in Chromium and recapture the gallery media.
       The poster and motion show the timer and announcement directly on the illustrated band.
+
+- [x] 19.5 Match the title and countdown typography from the owner’s saved project. Repaint the
+      continuous brass curve and soften the sunset behind the mosque.
+- [x] 19.6 Inspect both composited palettes and recapture the Home poster and motion.
+      Five targeted Chromium checks passed. The local Home card decoded the new motion.

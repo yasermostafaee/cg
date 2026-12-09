@@ -6246,7 +6246,9 @@ transparency outside the graphic.
 
 **Azan illustration refresh (2026-12-09):** give the existing single-city countdown a Persian
 architectural background with a transparent silhouette. Align the editable title, timer and gold
-labels in one horizontal line directly on the dark band of the artwork. Use distinct timer-digit
+labels in one horizontal line directly on the artwork’s shallow dark curve. Match the title at
+30 px, the centered countdown at 37 px and the gold labels at 21 px to the owner’s sample. The
+sunset fades behind the right-hand ornament. Use distinct timer-digit
 colors at the five warning thresholds. At zero the image switches palette within the same
 silhouette and «هم‌اکنون» replaces the digits in place. The editable announcement continues until
 manual Stop. Refresh the gallery poster and motion from the redesigned composition.

@@ -12,8 +12,8 @@ const DEMO_TARGET = new Date(Date.now() + 7 * 60_000).toISOString();
 const BOARD = { width: 1488, height: 248 };
 const LINE_Y = 162;
 const LINE_HEIGHT = 76;
-const TIMER = { x: 221, width: 246 };
-const HEADLINE = { x: 624, width: 349 };
+const TIMER = { x: 213, width: 246, size: 37 };
+const HEADLINE = { x: 554, width: 349, size: 30 };
 const INK = '#FFF7E9';
 const GOLD = '#EDCF96';
 const TIMER_INK = '#FFFFFF';
@@ -40,7 +40,7 @@ const children: Element[] = [
     'countdown-badge-label',
     'برچسب اوقات شرعی',
     'اوقات شرعی',
-    line(990, 117),
+    line(914.5, 117),
     FAM,
     21,
     700,
@@ -48,14 +48,25 @@ const children: Element[] = [
     1,
     { align: 'end', maxLines: 1 },
   ),
-  text('countdown-title', 'عنوان', TITLE, line(HEADLINE.x, HEADLINE.width), FAM, 51, 800, INK, 1, {
-    maxLines: 1,
-  }),
+  text(
+    'countdown-title',
+    'عنوان',
+    TITLE,
+    line(HEADLINE.x, HEADLINE.width),
+    FAM,
+    HEADLINE.size,
+    800,
+    INK,
+    1,
+    {
+      maxLines: 1,
+    },
+  ),
   text(
     'countdown-normal',
     'برچسب شمارش',
     'زمان باقی‌مانده',
-    line(482, 126),
+    line(443, 126),
     FAM,
     21,
     700,
@@ -79,12 +90,12 @@ const children: Element[] = [
       family: FAM,
       weight: 800,
       style: 'normal',
-      size: 57,
+      size: TIMER.size,
       lineHeight: 1.05,
       letterSpacing: 0.02,
     },
-    color: TIMER_INK,
-    align: 'end',
+    color: INK,
+    align: 'center',
     verticalAlign: 'middle',
     mode: 'countdown',
     format: 'HH:mm:ss',
@@ -132,7 +143,7 @@ const children: Element[] = [
       ANNOUNCEMENT,
       line(HEADLINE.x, HEADLINE.width),
       FAM,
-      51,
+      HEADLINE.size,
       800,
       INK,
       1,
@@ -149,11 +160,11 @@ const children: Element[] = [
       'هم‌اکنون',
       line(TIMER.x, TIMER.width),
       FAM,
-      49,
+      TIMER.size,
       800,
       '#FFF1CC',
       1,
-      { maxLines: 1 },
+      { align: 'center', maxLines: 1 },
     ),
     visible: false,
   } as Element,

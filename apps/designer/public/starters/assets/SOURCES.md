@@ -61,6 +61,15 @@ Designer elements.
 
 > Use case: precise-object-edit. Make only the on-air reached colorway of the attached exact artwork that already has the smoothly raised continuous navy strip. Preserve the exact image dimensions, mosque, sunset, gold baseline, left taper, raised continuous arched silhouette, right minarets, placement, texture, proportions and transparent alpha. Recolour the dark blue of the existing raised frieze toward deep, very dark jade petroleum teal with enough dark contrast for cream or white editorial type. Grade the existing turquoise dome toward richer emerald and warm the existing glowing gold windows and gold baseline slightly. Preserve the original silhouette pixel positions. No new shape, overlay, rectangle, foreground text, numbers, shadow, logo or background.
 
+### Shallow arc and sunset repair
+
+ImageGen repaired the original artwork in two passes. The first repainted its upper navy contour
+with a gentler, longer and shallower rise, retained the gold baseline, and blended the dark
+enamel into the brass tilework. The second local edit tapered the far-right sunset into real
+alpha behind the mosque, preserving the minarets, dome and full transparent canvas. A third
+precise edit graded the same silhouette toward dark jade and warmed the existing gold windows for
+the at-zero state. Both PNGs use the same alpha channel and 1500 × 249 delivery crop.
+
 ## Iran Premier League
 
 Standings and club crest sources were read on 2026-11-04 from the page requested by the owner:
