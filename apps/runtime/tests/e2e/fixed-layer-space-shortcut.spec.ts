@@ -18,6 +18,49 @@ function cell(dialog: Locator, verb: string, layer: number): Locator {
   });
 }
 
+test('R-023 — cancel capture and undo a draft change in a single shortcut cell', async ({
+  app,
+}) => {
+  await app.page.setViewportSize(WIDE);
+  const dialog = await openShortcuts(app);
+  const play = cell(dialog, 'Play', 99);
+  const other = cell(dialog, 'Play', 98);
+  const cellAction = (action: string) =>
+    dialog.getByRole('button', { name: `${action} Play shortcut for layer 99`, exact: true });
+  const apply = dialog.getByRole('button', { name: 'Apply', exact: true });
+
+  await expect(play).toHaveText('F1');
+  await play.click();
+  await cellAction('Cancel recording for').click();
+  await expect(play).toHaveText('F1');
+  await expect(apply).toBeDisabled();
+
+  await other.click();
+  await other.press('Control+Shift+F2');
+  await play.click();
+  await play.press('Space');
+  await expect(play).toHaveText('Space');
+  await play.click();
+  await play.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(play).toHaveText('Space');
+  await cellAction('Undo changes to').click();
+  await expect(play).toHaveText('F1');
+  await expect(other).toHaveText('Ctrl+Shift+F2');
+
+  await cellAction('Remove').click();
+  await expect(play).toHaveText('—');
+  await cellAction('Undo changes to').click();
+  await expect(play).toHaveText('F1');
+  await apply.click();
+  await expect(dialog.getByText('Layer shortcuts applied.')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await app.page.getByRole('button', { name: 'Layer shortcuts…' }).click();
+  await expect(play).toHaveText('F1');
+  await expect(other).toHaveText('Ctrl+Shift+F2');
+});
+
 test('R-023 — Space records, applies and uses the existing row action without resizing the table', async ({
   app,
   page,

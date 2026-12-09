@@ -6,7 +6,7 @@ import {
   type LayerShortcutBindings,
   type LayerShortcutVerb,
 } from '@cg/shared-ipc';
-import { X } from 'lucide-react';
+import { Undo2, X } from 'lucide-react';
 import { Button } from '../../ui/Button.js';
 import { Icon } from '../../ui/Icon.js';
 import { Modal, ModalAction, type ModalMessage } from '../../ui/Modal.js';
@@ -70,10 +70,14 @@ export function LayerShortcutsDialog({
   );
   useLayerAltF4(recording !== null);
 
-  function revert(): void {
-    setDraft({});
+  function cancelRecording(): void {
     setRecording(null);
     setMessage(null);
+  }
+
+  function revert(): void {
+    setDraft({});
+    cancelRecording();
   }
 
   async function apply(): Promise<void> {
@@ -122,11 +126,7 @@ export function LayerShortcutsDialog({
     event.preventDefault();
     event.stopPropagation();
     if (event.code === LAYER_SPACE_SHORTCUT) recordedSpace.current = true;
-    if (event.code === 'Escape') {
-      setRecording(null);
-      setMessage(null);
-      return;
-    }
+    if (event.code === 'Escape') return cancelRecording();
     if (/^(?:Alt|Control|Shift|Meta)(?:Left|Right)$/.test(event.code) || event.repeat) return;
     const chord = layerShortcutChord(event.nativeEvent);
     if (chord === null) {
@@ -170,7 +170,7 @@ export function LayerShortcutsDialog({
       title={localizeUi('Layer shortcuts')}
       layer="sub"
       size="wide"
-      onClose={onClose}
+      onClose={recording === null ? onClose : cancelRecording}
       busy={busy}
       message={message ?? []}
       footer={
@@ -214,12 +214,19 @@ export function LayerShortcutsDialog({
                 </th>
                 {verbs.map((verb) => {
                   const chord = bindings[row.layer]?.[verb];
+                  const saved = shortcuts[row.layer]?.[verb];
                   const key = `${String(row.layer)}:${verb}`;
                   const active = recording === key;
+                  const edited = draft[row.layer]?.[verb] !== undefined;
                   const label = localizeUi('{verb} shortcut for layer {layer}', {
                     verb: localizeUi(labels[verb]),
                     layer: row.layer,
                   });
+                  const actionLabel = active
+                    ? localizeUi('Cancel recording for {name}', { name: label })
+                    : edited
+                      ? localizeUi('Undo changes to {name}', { name: label })
+                      : localizeUi('Remove {name}', { name: label });
                   const assigned =
                     chord === LAYER_SPACE_SHORTCUT
                       ? localizeUi('Space')
@@ -228,7 +235,15 @@ export function LayerShortcutsDialog({
                         : layerShortcutLabel(chord);
                   return (
                     <td key={verb}>
-                      <div className="cg-layer-shortcut-cell">
+                      <div
+                        className="cg-layer-shortcut-cell"
+                        onBlur={(event) => {
+                          recordedSpace.current = false;
+                          if (!event.currentTarget.contains(event.relatedTarget) && active) {
+                            cancelRecording();
+                          }
+                        }}
+                      >
                         <Button
                           variant="neutral"
                           className="cg-layer-shortcut-record"
@@ -245,10 +260,6 @@ export function LayerShortcutsDialog({
                           onClick={() => {
                             setMessage(null);
                             setRecording(active ? null : key);
-                          }}
-                          onBlur={() => {
-                            recordedSpace.current = false;
-                            setRecording((value) => (value === key ? null : value));
                           }}
                           onKeyDown={(event) => record(event, row.layer, verb)}
                           onKeyUp={(event) => {
@@ -269,15 +280,19 @@ export function LayerShortcutsDialog({
                             )}
                           </span>
                         </Button>
-                        {chord !== undefined && (
+                        {(active || edited || chord !== undefined) && (
                           <Button
                             variant="ghost"
                             className="cg-layer-shortcut-remove"
                             disabled={busy}
-                            aria-label={localizeUi('Remove {name}', { name: label })}
-                            onClick={() => setShortcut(row.layer, verb, null)}
+                            aria-label={actionLabel}
+                            title={actionLabel}
+                            onClick={() => {
+                              if (active) cancelRecording();
+                              else setShortcut(row.layer, verb, edited ? (saved ?? null) : null);
+                            }}
                           >
-                            <Icon icon={X} size={14} />
+                            <Icon icon={!active && edited ? Undo2 : X} size={14} />
                           </Button>
                         )}
                       </div>

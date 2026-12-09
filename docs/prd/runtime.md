@@ -1073,6 +1073,8 @@ a row — this is the Cinegy operating rhythm the fixed layers exist for.
   Alt+F1 through Alt+F12 for Next. Space is unassigned by default. Other layers start unassigned.
 - WHEN an admin presses Apply in Layer shortcuts THEN its draft is saved immediately. Revert
   restores the last applied assignments. Pending visibility and name edits are independent.
+- WHEN an admin undoes a pending assignment or removal in a shortcut cell THEN only that cell
+  returns to its saved value. Escape and Cancel recording preserve the cell's value while capturing.
 - WHEN focus is in any text input THEN shortcuts are inert
 - WHEN the console opens or restarts THEN shortcuts are off. Saved combinations remain configured.
 - WHEN the operator turns shortcuts off THEN assigned keys invoke no layer action in any workspace

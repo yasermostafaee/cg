@@ -44,3 +44,11 @@ Windows Chromium passed all 16 focused scenarios. The Bridge integration test pe
       Isolated Windows WebView2 reproduced the original reload and kept the same document and 30 rows after the fix.
       Chromium exercised the enabled action, disabled notice and editing guard in both placements.
 - [ ] Record the carrying Windows installer and Linux Playwright results.
+
+## Undo and cancel in a shortcut cell
+
+- [x] Restore the saved assignment in a single cell, including after clearing it.
+- [x] Cancel capture from the cell or with Escape and preserve the current draft.
+- [x] Windows Chromium restored F1 after Space and after clearing Play on layer 99, kept a
+      different pending edit, and retained that edit after Apply and reopening the dialog.
+- [ ] Record the carrying Linux Playwright result.

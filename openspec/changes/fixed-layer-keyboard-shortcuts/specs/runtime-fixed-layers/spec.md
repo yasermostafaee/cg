@@ -36,6 +36,15 @@ the Bridge advertises support for its storage.
 - **AND** shortcuts edited elsewhere are preserved when their cells are unedited here
 - **AND** Revert restores the most recently saved assignments
 
+#### Scenario: Undo a shortcut edit in one cell
+
+- **WHEN** an admin changes the Play shortcut for layer 99 from F1 to Space and chooses Undo in that cell
+- **THEN** the cell displays F1 again and other draft edits remain in place
+- **WHEN** an admin removes a shortcut and chooses Undo in that cell
+- **THEN** the saved shortcut is restored, even though the draft cell was empty
+- **WHEN** an admin presses Escape or clicks Cancel recording while capturing a key
+- **THEN** capturing stops, the cell retains its previous value, and the dialog stays open
+
 #### Scenario: Record Space in the shortcut dialog
 
 - **WHEN** a Bridge advertises Space support and the admin records the physical Space key
