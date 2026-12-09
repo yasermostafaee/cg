@@ -665,7 +665,7 @@ describe('§1.C — `pause`, the default: hidden, paused and muted, still seated
   D10 input ramps.
 */
 describe('RELEASE-091-01 §2 — a media plate starts silent, and the operator’s raise ramps on its own layer', () => {
-  it('🔴 `VOLUME 0` before its PLAY; ON sends `VOLUME 1 25` to the plate’s layer; a `pause` switch-away sends 0 and the way back its declared volume — control: the page layer’s `VOLUME 1` is untouched', async () => {
+  it('🔴 `VOLUME 0` before its PLAY; a gain raise sends `VOLUME 1 25` to the plate’s layer; a `pause` switch-away sends 0 and the way back its declared volume — control: the page layer’s `VOLUME 1` is untouched', async () => {
     const { r, mock, mark, sentSince } = await boot();
     let from = await mark();
     await take(r);
@@ -684,7 +684,7 @@ describe('RELEASE-091-01 §2 — a media plate starts silent, and the operator�
     // Positive control for the page layer: the take gave it its `VOLUME 1`.
     expect(lines).toContain(`MIXER 2-${String(BED.layer)} VOLUME 1`);
 
-    // ON — what the audio dialog's button sends (`commit({ l2: 1 })` → `stack.set-plate-volumes`).
+    // A gain raise still uses the media ramp without the explicit ON/OFF flag.
     from = await mark();
     expect(await r.setLivePlateVolumes(ROW, { l2: 1 })).toEqual({
       ok: true,

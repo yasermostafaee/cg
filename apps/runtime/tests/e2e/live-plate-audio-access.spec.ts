@@ -169,6 +169,44 @@ test('the LIVE PLATES table and the audio dialog carry the reference’s rendere
   await expect(dialog).toContainText('including hidden frames');
 });
 
+test('the strip and dialog request a fade for ON and OFF and ordinary timing for the fader', async ({
+  app,
+}) => {
+  const { page } = app;
+  const requests = await page.evaluateHandle(() => {
+    const seen: Parameters<typeof window.cg.stack.setPlateVolumes>[0][] = [];
+    const send = window.cg.stack.setPlateVolumes;
+    window.cg.stack.setPlateVolumes = (request) => {
+      seen.push(request);
+      return send(request);
+    };
+    return seen;
+  });
+  const useControls = async (controls: Locator): Promise<void> => {
+    const slider = controls.getByRole('slider');
+    await controls.getByRole('button', { name: /^Full volume for / }).click();
+    await expect(slider).toHaveValue('100');
+    await slider.press('ArrowDown');
+    await expect(slider).toHaveValue('95');
+    await controls.getByRole('button', { name: /^Silence / }).click();
+    await expect(slider).toHaveValue('0');
+  };
+
+  await app.liveSourcesTab.click();
+  const strip = app.liveSourceRow('1-60').locator('[data-plate-audio="guest-1"]');
+  await useControls(strip);
+  await app.liveSourceRow('1-60').click({ button: 'right' });
+  await useControls(audioDialog(page).locator('[data-audio-plate="guest-1"]'));
+
+  const gestures = (await requests.jsonValue()).map(({ volumes, fade }) => ({ volumes, fade }));
+  const expected = [
+    { volumes: { 'guest-1': 1 }, fade: true },
+    { volumes: { 'guest-1': 0.95 }, fade: undefined },
+    { volumes: { 'guest-1': 0 }, fade: true },
+  ];
+  expect(gestures).toEqual([...expected, ...expected]);
+});
+
 test('the Inspector is headed by the selected ROW’s name, from the bank the mock publishes, and follows selection', async ({
   app,
 }) => {

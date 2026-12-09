@@ -1645,6 +1645,8 @@ pressure — "just this one" and "silence everything" — did not exist at all.
   the same values land in `plateVolumes`, and nothing offers to restore the previous levels
 - WHEN OFF then ON is pressed THEN the plate returns to 100 %, NOT to its previous fader value,
   and the surface says so in words
+- WHEN the operator presses ON or OFF for a visible seated plate THEN its programme gain
+  ramps to 100 % or 0 % over 25 channel frames. PANIC keeps its immediate mute.
 - WHEN PANIC is pressed THEN every plate of every ON-AIR row is set to 0 and the console reports
   how many plates it silenced; an empty scope reports that nothing was on air rather than success
 - WHEN the Live plates tab is open THEN every seated plate shows a state pill, a fader, ON/OFF,

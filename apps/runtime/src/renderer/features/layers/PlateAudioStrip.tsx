@@ -72,7 +72,10 @@ export interface PlateAudioStripProps {
    */
   refusal: string | undefined;
   /** Apply a map of plate volumes to this row's item. ONE call, whatever the gesture. */
-  onApply: (volumes: Record<string, number>) => Promise<{ ok: boolean; refused: string[] }>;
+  onApply: (
+    volumes: Record<string, number>,
+    fade?: boolean,
+  ) => Promise<{ ok: boolean; refused: string[] }>;
   onSolo?: () => Promise<{ accepted: boolean; cancelled?: boolean }>;
 }
 
@@ -117,8 +120,9 @@ export function PlateAudioStrip({
 
   const apply = async (
     volumes: Record<string, number>,
+    fade?: boolean,
   ): Promise<{ accepted: boolean; cancelled?: boolean }> => {
-    const res = await onApply(volumes);
+    const res = await onApply(volumes, fade);
     setDragging(null);
     /*
       🔴 `B-309` — a refusal is SAID by the caller (`applyAndReport`: which plates did not move, in the
@@ -202,7 +206,7 @@ export function PlateAudioStrip({
         */}
         <AsyncButton
           variant="secondary"
-          run={() => apply({ [row.plate]: 1 })}
+          run={() => apply({ [row.plate]: 1 }, true)}
           onError={reportCommandError}
           disabled={why !== undefined}
           {...(why !== undefined ? { title: why } : { title: ON_TITLE })}
@@ -214,7 +218,7 @@ export function PlateAudioStrip({
         </AsyncButton>
         <AsyncButton
           variant="secondary"
-          run={() => apply({ [row.plate]: 0 })}
+          run={() => apply({ [row.plate]: 0 }, true)}
           onError={reportCommandError}
           disabled={why !== undefined}
           {...(why !== undefined ? { title: why } : { title: OFF_TITLE })}

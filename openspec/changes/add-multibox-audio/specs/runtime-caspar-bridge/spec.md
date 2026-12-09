@@ -178,3 +178,22 @@ A recorded `0` SHALL be restored as `0` and SHALL NOT be treated as an absent ke
 - **WHEN** SOLO has been applied and the bridge process is restarted and the stack re-delivered
 - **THEN** the restored item carries the same `plateVolumes` map, and a take puts the soloed
   plate on air audible with its siblings silent
+
+### Requirement: Explicit ON and OFF ramp a visible plate on programme
+
+For an accepted explicit ON or OFF command, the bridge SHALL apply the gain with a 25-frame
+CasparCG mixer transition on the visible seated plate. The target gain SHALL be recorded after
+the mixer acknowledges the write. Emergency PANIC and automatic hold mutes SHALL stay immediate.
+
+#### Scenario: Change the gain of a visible seated plate with ON and OFF
+
+- **WHEN** OFF is pressed on a visible seated plate and then ON is pressed
+- **THEN** its mixer receives `VOLUME 0 25` and `VOLUME 1 25` respectively
+- **AND** the recorded intent follows each accepted command
+- **WHEN** the operator then presses PANIC
+- **THEN** the emergency mute uses a bare `VOLUME 0` command
+
+#### Scenario: Change intent on a plate that cannot be heard
+
+- **WHEN** the operator presses ON or OFF on a held or unseated plate
+- **THEN** the bridge records the gain intent without issuing a mixer command for that plate

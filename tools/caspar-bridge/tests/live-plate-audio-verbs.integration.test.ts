@@ -11,7 +11,7 @@ import type {
   TemplateInfo,
 } from '@cg/shared-ipc';
 import type { RetainedStackItem } from '@cg/shared-schema';
-import { CasparRuntime } from '../src/caspar-runtime.js';
+import { CasparRuntime, PLATE_VOLUME_RAMP_FRAMES } from '../src/caspar-runtime.js';
 import type { LiveLayerRecord } from '../src/live-layers.js';
 import { awaitChannelModeRead, HEALTH_MS, TEST_LAYER_POLICY } from './support/harness.js';
 import { recvLines as readWireLines } from './support/wire-trace.js';
@@ -208,6 +208,59 @@ function seatRecord(layer: number, sourceId: string, held?: boolean): LiveLayerR
     ...(held === undefined ? {} : { held }),
   };
 }
+
+describe('explicit frame audio ON and OFF fade', () => {
+  it('ramps both ways on the visible seat and keeps PANIC immediate', async () => {
+    const r = await boot();
+    await onAir(r);
+    await r.setLivePlateVolumes('item-1', FADER);
+    const layer = layerOf(r, 'guest-1');
+
+    for (const [volumes, gain] of [
+      [OFF, 0],
+      [ON, 1],
+    ] as const) {
+      const before = (await recvLines()).length;
+      expect(await r.setLivePlateVolumes('item-1', volumes, true)).toEqual({
+        ok: true,
+        results: [{ plateId: 'guest-1', ok: true }],
+      });
+      expect(await volumeLines(before)).toEqual([
+        `MIXER 1-${String(layer)} VOLUME ${String(gain)} ${String(PLATE_VOLUME_RAMP_FRAMES)}`,
+      ]);
+      expect(r.livePlateVolumes('item-1')?.['guest-1']).toBe(gain);
+    }
+
+    const before = (await recvLines()).length;
+    await r.silenceAllLivePlates();
+    expect(await volumeLines(before)).toEqual(
+      ['guest-1', 'guest-2', 'guest-3', 'guest-4'].map(
+        (plateId) => `MIXER 1-${String(layerOf(r, plateId))} VOLUME 0`,
+      ),
+    );
+  });
+
+  it('records intent without a wire write when the plate is unseated or held', async () => {
+    const r = await boot();
+    await r.load('item-1', 'four-box', {});
+    let before = (await recvLines()).length;
+    expect((await r.setLivePlateVolumes('item-1', ON, true)).ok).toBe(true);
+    expect(await recvLines()).toHaveLength(before);
+    expect(r.livePlateVolumes('item-1')).toEqual(ON);
+
+    expect((await r.take('item-1')).accepted).toBe(true);
+    r.registerLiveLayers(
+      'item-1',
+      (r.liveLayers().get('item-1') ?? []).map((record) =>
+        record.sourceId === 'guest-1' ? { ...record, held: true } : record,
+      ),
+    );
+    before = (await recvLines()).length;
+    expect((await r.setLivePlateVolumes('item-1', OFF, true)).ok).toBe(true);
+    expect(await recvLines()).toHaveLength(before);
+    expect(r.livePlateVolumes('item-1')?.['guest-1']).toBe(0);
+  });
+});
 
 // ── SOLO ──────────────────────────────────────────────────────────────────────
 

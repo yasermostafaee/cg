@@ -1603,9 +1603,13 @@ export function LayerRow({
             per-plate verdicts through unchanged: which guest did not move is the one thing an
             operator needs from a partial failure.
           */
-          onApplyVolumes={async (volumes) => {
+          onApplyVolumes={async (volumes, fade) => {
             const before = item.plateVolumes;
-            const res = await window.cg.stack.setPlateVolumes({ itemId: item.itemId, volumes });
+            const res = await window.cg.stack.setPlateVolumes({
+              itemId: item.itemId,
+              volumes,
+              ...(fade === true && { fade }),
+            });
             const refused = res.results.filter((r) => !r.ok).map((r) => r.plateId);
             /*
               🔴 `CONSOLE-LOOK-06` DELTA 8 — the change announces itself, through the SAME

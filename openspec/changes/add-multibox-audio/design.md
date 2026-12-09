@@ -249,3 +249,10 @@ what turn them into facts about this plant.
 - **`MASTERVOLUME`.** Never sent on this plant. W4 is what would change that.
 - **The mute-on-create rule, the hold's mute, or the per-take re-assert.** All three are the
   mechanism this change feeds; none of them is duplicated or replaced.
+
+## 9. Fade explicit ON and OFF
+
+The Live plates strip and the audio dialog mark a direct ON or OFF press on the existing volume
+map request. The accepted write for a visible seat uses the existing 25-frame native mixer
+transition. The request keeps existing seat and audio-queue ownership. Fader, SOLO, and PANIC
+keep their existing command timing, and a held or unseated plate still records intent only.

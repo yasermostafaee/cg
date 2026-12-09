@@ -1118,9 +1118,14 @@ export function LayersPanel({
     async (
       itemId: string,
       volumes: Record<string, number>,
+      fade?: boolean,
     ): Promise<{ ok: boolean; refused: string[] }> => {
       const before = items.find((i) => i.itemId === itemId)?.plateVolumes;
-      const res = await window.cg.stack.setPlateVolumes({ itemId, volumes });
+      const res = await window.cg.stack.setPlateVolumes({
+        itemId,
+        volumes,
+        ...(fade === true && { fade }),
+      });
       const refused = res.results.filter((r) => !r.ok).map((r) => r.plateId);
       /*
         🔴 DELTA 8 — the change announces itself, once, on the CONFIRMED result. The sentence
@@ -1503,7 +1508,7 @@ export function LayersPanel({
         sourceNameOf={(plateId) => audioSourceName(audioItem.itemId, plateId)}
         playlistChannel={canOperate ? itemChannelOf(audioItem, slots, defaultsChannel) : undefined}
         focusPlateId={plateAudioFor.plateId}
-        onApplyVolumes={(volumes) => applyPlateVolumes(audioItem.itemId, volumes)}
+        onApplyVolumes={(volumes, fade) => applyPlateVolumes(audioItem.itemId, volumes, fade)}
         onClose={() => {
           setPlateAudioFor(null);
         }}

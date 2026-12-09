@@ -6408,8 +6408,8 @@ export function buildRoutes(
       StackSetPlateVolumesChannel,
       'operator',
       'operator',
-      (r: { itemId: string; volumes: Readonly<Record<string, number>> }) =>
-        b.setLivePlateVolumes(r.itemId, r.volumes),
+      (r: ChannelRequest<typeof StackSetPlateVolumesChannel>) =>
+        b.setLivePlateVolumes(r.itemId, r.volumes, r.fade),
     ),
     // PANIC — the audio sibling of `clearAll`: silence every plate the LEDGER holds a seat
     // for, whatever any status claims. It takes NO arguments, and that is the point: the

@@ -42,6 +42,7 @@ first two and **specifies** the third against a measurement runbook, rather than
   pill, fader, ON/OFF, SOLO, % readout) with PANIC at the panel head, an audio glyph per box on
   the PVW overlay, and a compact read-only summary on the layer row — **outside** the row's
   six-column verb grid, which nothing here is allowed to touch.
+- Ramp the programme gain of a visible seated plate on explicit ON and OFF presses.
 - 🔴 **Every indicator is a PILL, never a bar or a needle.** There is no measurement behind any
   of it until the runbook answers W7/W8, and a pill drawn as a meter is a confidently-wrong
   surface — the worst class of defect this product has.

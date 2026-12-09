@@ -259,7 +259,7 @@ describe('6.5f — the dialog states the rule and commits one decision at a time
 
     // A MAP with one entry — the same door every audio gesture goes through, so a look
     // switch cannot land between the entries of a multi-plate one.
-    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0 });
+    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0 }, true);
   });
 
   it('OFF stays pressable on a plate that is already silent — idempotent, never a toggle to read first', () => {
@@ -296,7 +296,7 @@ describe('6.5f — the dialog states the rule and commits one decision at a time
     act(() => {
       releaseSlider(slider);
     });
-    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0.6 });
+    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0.6 }, undefined);
   });
 
   it('🔴 an explicit 0 reads as 0%, NOT as an unset plate — zero is falsy', () => {
@@ -346,12 +346,12 @@ describe('add-multibox-audio — ON / OFF and SOLO in the dialog', () => {
     act(() => {
       buttonsLabelled('ON')[0]?.click();
     });
-    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 1 });
+    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 1 }, true);
 
     act(() => {
       buttonsLabelled('OFF')[0]?.click();
     });
-    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0 });
+    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 0 }, true);
   });
 
   it('🔴 OFF-then-ON returns to 100%, and the surface SAYS so', () => {
@@ -370,7 +370,7 @@ describe('add-multibox-audio — ON / OFF and SOLO in the dialog', () => {
     });
 
     // NOT 0.4 — full volume, which is what the copy promises.
-    expect(onApply).toHaveBeenLastCalledWith({ 'guest-1': 1 });
+    expect(onApply).toHaveBeenLastCalledWith({ 'guest-1': 1 }, true);
     /*
       🔴 `PLATES-AUDIO-11` §4 — THE SENTENCE MOVED FROM THE FOOTER TO THE BUTTON. §4 cut the
       footer back to the reference's two lines and put this clause on the control it qualifies,
@@ -397,7 +397,7 @@ describe('add-multibox-audio — ON / OFF and SOLO in the dialog', () => {
     });
 
     expect(onApply).toHaveBeenCalledTimes(1);
-    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 1, 'guest-2': 0 });
+    expect(onApply).toHaveBeenCalledWith({ 'guest-1': 1, 'guest-2': 0 }, undefined);
   });
 
   it('SOLO says there is no restore, and does not offer one', () => {

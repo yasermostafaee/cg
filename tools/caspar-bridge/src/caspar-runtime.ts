@@ -1857,9 +1857,9 @@ export function acknowledgedClearOf(
 }
 
 /**
- * `PLAYOUT-SOURCES-01` §1.I — the frames one plate's `MIXER … VOLUME <v>` carries. **The one
- * spelling** every plate site asks: a Playout plate (a D10 input or a D11 clip) going above silence
- * ramps; every silence, and a plate seated before `origin` existed, is the bare line.
+ * `PLAYOUT-SOURCES-01` §1.I — default timing for a plate's `MIXER … VOLUME <v>`. Raising a Playout
+ * plate (a D10 input or a D11 clip) ramps. Silence and a plate seated before `origin` existed use
+ * the bare line by default.
  */
 export function plateVolumeFrames(
   origin: 'input' | 'media' | undefined,
@@ -23737,9 +23737,10 @@ export class CasparRuntime {
     itemId: string,
     plateId: string,
     volume: number,
+    fade = false,
   ): Promise<{ ok: boolean; reason?: string; sent?: boolean }> {
     return chainOn(this.#audioMixerQueues, itemId, () =>
-      this.#setLivePlateVolume(itemId, plateId, volume),
+      this.#setLivePlateVolume(itemId, plateId, volume, { fade }),
     );
   }
 
@@ -23747,7 +23748,7 @@ export class CasparRuntime {
     itemId: string,
     plateId: string,
     volume: number,
-    stillOwns?: () => boolean,
+    { stillOwns, fade }: { stillOwns?: () => boolean; fade?: boolean } = {},
   ): Promise<{ ok: boolean; reason?: string; sent?: boolean }> {
     if (stillOwns?.() === false) return { ok: false, reason: 'not-live' };
     /*
@@ -23887,13 +23888,17 @@ export class CasparRuntime {
       (silencing || this.#ownsLiveSeats(itemId))
     ) {
       if (this.#noServerReachable()) return { ok: false, reason: 'disconnected' };
-      // `PLAYOUT-SOURCES-01` §1.I — a raise of a Playout input RAMPS; a silence (and PANIC) is
-      // immediate, as it always was.
+      // Only direct ON/OFF requests extend the native ramp to manual mutes and legacy inputs.
+      // The existing timing covers faders, solo, panic, and a parked seat under repair.
+      const frames =
+        fade === true && !isParkedFit(record.fill)
+          ? PLATE_VOLUME_RAMP_FRAMES
+          : plateVolumeFrames(record.origin, volume);
       // A VOLUME write replaces the same native per-layer tween as geometry and opacity.
       // Interrupt the visual edit without making the silence wait for a phase or a row lock.
       this.#frameTransitionInterrupts.get(itemId)?.abort();
       const ack = await this.#send(
-        this.#builder.mixerVolume(record.slot, volume, plateVolumeFrames(record.origin, volume)),
+        this.#builder.mixerVolume(record.slot, volume, frames),
         this.#nextSeq(),
         'urgent',
       );
@@ -24458,6 +24463,7 @@ export class CasparRuntime {
   async setLivePlateVolumes(
     itemId: string,
     volumes: Readonly<Record<string, number>>,
+    fade?: boolean,
   ): Promise<{ ok: boolean; results: { plateId: string; ok: boolean; reason?: string }[] }> {
     const entries = Object.entries(volumes);
     // An EMPTY map is a no-op that succeeded, not a failure: PANIC over a row whose
@@ -24466,7 +24472,7 @@ export class CasparRuntime {
     return this.#withLiveSeatLock(itemId, async () => {
       const results: { plateId: string; ok: boolean; reason?: string }[] = [];
       for (const [plateId, volume] of entries) {
-        const verdict = await this.setLivePlateVolume(itemId, plateId, volume);
+        const verdict = await this.setLivePlateVolume(itemId, plateId, volume, fade);
         results.push({
           plateId,
           ok: verdict.ok,
@@ -24547,7 +24553,9 @@ export class CasparRuntime {
               const canWrite = () => stillOwns() && authorized?.() !== false;
               for (const sibling of plates) {
                 if (sibling === plateId) continue;
-                const silenced = await this.#setLivePlateVolume(itemId, sibling, 0, canWrite);
+                const silenced = await this.#setLivePlateVolume(itemId, sibling, 0, {
+                  stillOwns: canWrite,
+                });
                 if (!silenced.ok) return false;
               }
               return canWrite();
@@ -24555,7 +24563,9 @@ export class CasparRuntime {
             raisePlate: async (authorized) => {
               const canWrite = () => stillOwns() && authorized?.() !== false;
               if (plateId === undefined || !canWrite()) return false;
-              const raised = await this.#setLivePlateVolume(itemId, plateId, 1, canWrite);
+              const raised = await this.#setLivePlateVolume(itemId, plateId, 1, {
+                stillOwns: canWrite,
+              });
               return raised.ok && raised.sent === true && canWrite();
             },
           });

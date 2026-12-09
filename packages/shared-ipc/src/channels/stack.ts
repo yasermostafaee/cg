@@ -820,6 +820,8 @@ export const StackSetPlateVolumesChannel = defineChannel(
      * statements, not a complete picture of the row.
      */
     volumes: z.record(z.string().min(1), z.number().min(0).max(1)),
+    /** A direct ON or OFF press fades a visible seated plate to the target gain. */
+    fade: z.boolean().optional(),
   }),
   z.object({
     /** True only when EVERY entry landed. A partial application is never `ok`. */

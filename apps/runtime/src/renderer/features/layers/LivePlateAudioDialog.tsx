@@ -122,6 +122,7 @@ export interface LivePlateAudioDialogProps {
    */
   onApplyVolumes: (
     volumes: Record<string, number>,
+    fade?: boolean,
   ) => Promise<{ ok: boolean; refused: readonly string[] }>;
   onClose: () => void;
 }
@@ -254,9 +255,9 @@ export function LivePlateAudioDialog({
    * ⚠ The optimistic value is dropped for EVERY plate the map named, not just the one a
    * pointer was on: SOLO writes N plates and any of them could have been mid-drag.
    */
-  const commit = (volumes: Record<string, number>): void => {
+  const commit = (volumes: Record<string, number>, fade?: boolean): void => {
     setRefusal(null);
-    void onApplyVolumes(volumes).then((res) => {
+    void onApplyVolumes(volumes, fade).then((res) => {
       /*
         🔴 `CONSOLE-LOOK-06` DELTA D10 — **THE FRAME WHERE THE THUMB JUMPED BACK.**
 
@@ -501,7 +502,7 @@ export function LivePlateAudioDialog({
               <Button
                 variant="secondary"
                 onClick={() => {
-                  commit({ [plate.plateId]: 1 });
+                  commit({ [plate.plateId]: 1 }, true);
                 }}
                 disabled={locked}
                 title={locked ? lockedReason : localizeUi(ON_TITLE)}
@@ -514,7 +515,7 @@ export function LivePlateAudioDialog({
               <Button
                 variant="secondary"
                 onClick={() => {
-                  commit({ [plate.plateId]: 0 });
+                  commit({ [plate.plateId]: 0 }, true);
                 }}
                 disabled={locked}
                 title={locked ? lockedReason : localizeUi(OFF_TITLE)}

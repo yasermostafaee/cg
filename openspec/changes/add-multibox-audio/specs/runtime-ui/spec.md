@@ -45,6 +45,8 @@ preserve.
 ### Requirement: ON/OFF returns to full volume and says so
 
 The **OFF** control SHALL write `0`. The **ON** control SHALL write `1`.
+The Live plates strip and Live plate audio dialog SHALL request a programme gain fade for
+these two controls. The fader and SOLO SHALL use their existing gain behavior.
 
 **ON SHALL NOT restore the fader value that was in force before OFF.** The surface SHALL state
 this in words, so an operator is not left to discover it under pressure.
@@ -54,6 +56,13 @@ this in words, so an operator is not left to discover it under pressure.
 - **WHEN** a plate is at `40%`, OFF is pressed, and ON is pressed
 - **THEN** the plate's intent is `1` (full volume), and the control's own labelling has already
   told the operator that ON means full rather than "back to where it was"
+
+#### Scenario: Explicit ON and OFF request a fade from both audio surfaces
+
+- **WHEN** the operator presses ON or OFF on the Live plates strip or in Live plate audio
+- **THEN** one gain request carries the chosen plate, its target gain, and the fade flag
+- **WHEN** the operator releases the fader
+- **THEN** the request carries the selected gain with the ordinary fader timing
 
 ### Requirement: SOLO and PANIC are single presses that promise no restore
 

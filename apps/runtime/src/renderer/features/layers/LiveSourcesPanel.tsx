@@ -64,6 +64,7 @@ interface Props {
   onApplyVolumes: (
     itemId: string,
     volumes: Record<string, number>,
+    fade?: boolean,
   ) => Promise<{ ok: boolean; refused: string[] }>;
   programmeMixerFor?: (itemId: string) => boolean;
   /**
@@ -356,8 +357,9 @@ export function LiveSourcesPanel({
   const applyAndReport = async (
     itemId: string,
     volumes: Record<string, number>,
+    fade?: boolean,
   ): Promise<{ ok: boolean; refused: string[] }> => {
-    const res = await onApplyVolumes(itemId, volumes);
+    const res = await onApplyVolumes(itemId, volumes, fade);
     if (!res.ok) {
       reportCommandError(
         res.refused.length > 0
@@ -894,7 +896,7 @@ export function LiveSourcesPanel({
                 plateName={name}
                 siblings={rowPlatesOf(rows, row.itemId)}
                 refusal={audioRefusal}
-                onApply={(volumes) => applyAndReport(row.itemId, volumes)}
+                onApply={(volumes, fade) => applyAndReport(row.itemId, volumes, fade)}
                 {...(programmeMixerFor?.(row.itemId) === true && {
                   onSolo: () => soloProgrammeFrame(row.itemId, row.plate),
                 })}

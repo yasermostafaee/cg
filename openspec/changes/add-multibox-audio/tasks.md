@@ -240,3 +240,13 @@ monitor channel remains a proposal for other monitoring workflows.
       matched the SOLO buttons themselves ("…with no restore"). Fixed in `6f720776`. Recorded
       here rather than quietly replaced: a red run is evidence about a commit, and the next
       reader should be able to see which commit the green one is for.
+
+## 9. Frame audio ON and OFF fade
+
+- [x] Carry explicit ON and OFF intent from both controls to the shared bridge writer.
+- [x] Verify on the AMCP wire that ON and OFF ramp on a visible seat, PANIC cuts, and the
+      held and unseated paths keep their intent-only behavior.
+      All 34 cases in `live-plate-audio-verbs.integration.test.ts` passed on Windows.
+- [x] Windows Chromium verified that both controls request the fade and fader changes use ordinary timing.
+- [ ] Record the carrying Linux Playwright job.
+- [ ] Listen to the programme fade on the target station and verify immediate PANIC.
