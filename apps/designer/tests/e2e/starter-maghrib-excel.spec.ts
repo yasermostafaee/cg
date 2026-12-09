@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { latinDigits } from '@cg/text-shaping';
-import { structuredRowsXlsxToCsv } from '@cg/vcg-format';
+import { readZipEntry, structuredRowsXlsxToCsv } from '@cg/vcg-format';
 import { expect, test } from './fixtures/designer.js';
 
 test('B-476 — one Excel date and time supplies both the city deadline and the displayed hour', async ({
@@ -48,7 +48,17 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect.poll(() => saved?.length ?? 0).toBeGreaterThan(0);
   if (saved === undefined) throw new Error('The saved sample workbook was not captured');
   const sample = await structuredRowsXlsxToCsv(saved);
-  expect(sample.split('\r\n')[0]).toBe('\uFEFFشهر,موعد اذان');
+  const [header, ...cities] = sample.trimEnd().split('\r\n');
+  expect(header).toBe('\uFEFFشهر,موعد اذان');
+  expect(cities).toHaveLength(31);
+  expect(cities.every((row) => /,2027-02-08T\d{2}:\d{2}:00$/u.test(row))).toBe(true);
+  expect(cities).toContain('تهران,2027-02-08T17:58:00');
+
+  const decoder = new TextDecoder();
+  const sheet = decoder.decode(await readZipEntry(saved, 'xl/worksheets/sheet1.xml'));
+  expect(sheet).toMatch(/<c\b(?=[^>]*\br="B2")(?=[^>]*\bs="\d+")[^>]*><v>\d+(?:\.\d+)?<\/v><\/c>/u);
+  const styles = decoder.decode(await readZipEntry(saved, 'xl/styles.xml'));
+  expect(styles).toContain('yyyy-mm-dd hh:mm:ss');
 
   await rowsDialog
     .getByRole('button', { name: 'Connect existing Excel file…', exact: true })

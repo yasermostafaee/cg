@@ -36,6 +36,7 @@ import { useAssets } from '../assets/useAssets.js';
 import { useSharedImages } from '../sharedLibrary/useSharedImages.js';
 import { ListItemsEditor } from './ListItemsEditor.js';
 import { columnsForRepeaterComposition, imageChoicesForAssets } from './repeater-columns.js';
+import { rowsForCalendarWorkbook } from './repeater-workbook.js';
 import {
   getSequencePageDataAttachment,
   sequencePageDataAttachmentNeedsUpdate,
@@ -306,9 +307,22 @@ export function RepeaterDataControl({
       return;
     }
     try {
+      const { schedule } = repeater;
+      const workbook =
+        schedule?.calendar === undefined
+          ? { rows: draft }
+          : {
+              rows: rowsForCalendarWorkbook(
+                draft,
+                schedule.targetFieldId,
+                schedule.calendar,
+                Date.now(),
+              ),
+              dateTimeFieldIds: [schedule.targetFieldId],
+            };
       const saved = await window.cg.textSources.saveSample({
         suggestedName: workbookFilename(repeater.name),
-        content: await buildStructuredRowsXlsx({ fields: worksheetFields, rows: draft }),
+        content: await buildStructuredRowsXlsx({ fields: worksheetFields, ...workbook }),
         format: 'xlsx',
       });
       if (saved !== null) connect(saved);
@@ -591,7 +605,7 @@ export function RepeaterDataControl({
           <p className={s.bulkHint}>
             {calendar === undefined
               ? `This workbook is generated from “${child?.name ?? repeater.compositionId}”. One row is one repeated item; Excel choices and number limits follow the template fields.`
-              : 'Enter a date and time together to override the timetable for that date. The graphic displays the time from the same cell.'}
+              : 'New Excel files start with the timetable for today or its first available date. Enter the local date and time together to override the timetable for that date. The graphic displays the time from the same cell.'}
           </p>
           <OperatorColumnLocks compositionId={repeater.compositionId} fields={worksheetFields} />
           {notice !== null && <p className={s.notice}>{notice}</p>}

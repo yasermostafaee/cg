@@ -1,5 +1,46 @@
+import { parseIsoInstant } from '@cg/text-shaping';
 import type { RepeaterCalendar } from './elements.js';
 import type { ListItem } from './fields.js';
+
+const MINUTE_MS = 60_000;
+const MINUTES_PER_DAY = 1_440;
+
+export function isMinuteOfDay(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
+  );
+}
+
+/** Interpret a dated row deadline, using the timetable's offset for local Excel values. */
+export function calendarOverrideDeadline(
+  raw: unknown,
+  calendar: RepeaterCalendar,
+): number | undefined {
+  const iso = parseIsoInstant(raw);
+  if (iso === undefined) return undefined;
+  if (/(?:Z|[+-]\d{2}:\d{2})$/u.test(iso)) return Date.parse(iso);
+  return Date.parse(`${iso}Z`) - calendar.utcOffsetMinutes * MINUTE_MS;
+}
+
+/** Find the first populated timetable instant in minutes from its opening local midnight. */
+export function firstCalendarMinute(
+  items: readonly ListItem[],
+  calendar: RepeaterCalendar,
+): number | undefined {
+  let first = Infinity;
+  for (const item of items) {
+    const times = item[calendar.timesFieldId];
+    if (!Array.isArray(times)) continue;
+    const length = Math.min(times.length, calendar.dayCount);
+    for (let index = 0; index < length; index += 1) {
+      const minute = times[index];
+      if (!isMinuteOfDay(minute)) continue;
+      first = Math.min(first, index * MINUTES_PER_DAY + minute);
+      break;
+    }
+  }
+  return Number.isFinite(first) ? first : undefined;
+}
 
 function stableId(row: ListItem): string | undefined {
   // File readers assign these IDs by position. Sorting the workbook changes their identity.

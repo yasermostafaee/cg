@@ -851,6 +851,58 @@ describe('calendar repeater', () => {
     },
   );
 
+  it('rehearses the calendar outside its season after reloading populated sample deadlines', async () => {
+    const clock = makeClock(Date.parse('2026-12-09T14:00:00Z'));
+    const runtime = createRuntime(repeaterCalendarScene(true), {
+      skipFontLoad: true,
+      mode: 'author',
+      clock,
+    });
+    await runtime.play({
+      rows: [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T17:00:00' },
+        { id: 'file-2', name: 'Qom', target: '2027-02-08T13:32:00Z' },
+        { id: 'file-3', name: 'Tehran', target: '2027-02-08T17:03:00+03:30' },
+      ],
+    });
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    await run(clock, 9_999);
+    const [yazd] = cells();
+    expect(countdownStep(yazd)).toBe('b');
+    clock.advance(1);
+    expect(countdownStep(yazd)).toBe('0');
+    clock.advance(30_000);
+    expect(rowTexts()).toEqual(['Qom', 'Tehran']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('keeps a deadline with changed seconds on its real date', async () => {
+    const beforeSeason = Date.parse('2026-12-09T14:00:00Z');
+    const clock = makeClock(beforeSeason);
+    const runtime = createRuntime(repeaterCalendarScene(true), {
+      skipFontLoad: true,
+      mode: 'author',
+      clock,
+    });
+    await runtime.play({
+      rows: [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T17:00:01' },
+        { id: 'file-2', name: 'Qom', target: '2027-02-08T17:02:00' },
+      ],
+    });
+    expect(cells()).toHaveLength(0);
+    clock.advance(firstDay - beforeSeason);
+    const [yazd] = cells();
+    expect(scheduledTimes()).toEqual(['17:00', '17:02']);
+    clock.advance(17 * 60 * 60_000);
+    expect(countdownStep(yazd)).toBe('b');
+    clock.advance(1_000);
+    expect(countdownStep(yazd)).toBe('0');
+    runtime.remove();
+  });
+
   it('rebases the out-of-season Designer sample at each Play and keeps the published times', async () => {
     const clock = makeClock(Date.parse('2026-12-09T14:00:00Z'));
     const runtime = createRuntime(repeaterCalendarScene(), {

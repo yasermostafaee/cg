@@ -20,4 +20,7 @@
       workbook columns, the imported deadline, the unchanged bundled time for a blank deadline,
       the artwork change and expiry. The schema and runtime suites cover saved-starter migration
       and preserving bundled times on other dates.
+- [x] Verify the saved Excel sheet contains the 31 native date-and-time values and the selected local day.
+      Chromium verified the native cell, format code, Tehran’s sample time, and live playback after
+      an edited timestamp. The calendar export and Runtime tests cover the off-season sample.
 - [ ] Record the carrying Linux Playwright job.

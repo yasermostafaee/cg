@@ -39,7 +39,18 @@ while retaining their source items.
   and removal, even when it falls outside the bundled range
 - **AND** a row with an expired override does not revert to its bundled time on that day
 - **AND** other dates continue to use their bundled times
-- **AND** Designer uses the actual local date while explicit deadlines are attached
+- **AND** Designer uses the actual local date while deadlines that change the timetable are attached
+
+#### Scenario: Save the current city timetable as an editable workbook
+
+- **WHEN** Designer saves and connects a workbook for the Maghrib calendar
+- **THEN** it includes the city and a single native Excel date-and-time cell per city, populated
+  from that local day or the first available timetable day outside the season
+- **AND** the date-and-time column has an explicit calendar and clock format, including empty cells
+  where no deadline is known
+- **AND** an authored override is saved in the timetable’s local wall time
+- **AND** reloading unchanged bundled deadlines preserves author rehearsal and still uses the
+  actual local date on air
 
 #### Scenario: Load an existing Maghrib project
 

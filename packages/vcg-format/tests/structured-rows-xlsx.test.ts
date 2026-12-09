@@ -92,6 +92,58 @@ describe('buildStructuredRowsXlsx', () => {
       }),
     ).toEqual([{ id: 'file-1', city: 'تهران', temperature: 20, weather: 2 }]);
   });
+
+  it('writes a native Excel date and time with a formatted column and preserves other text', async () => {
+    const fields: ListItemField[] = [
+      { id: 'city', type: 'text', label: 'شهر', default: '', required: false },
+      { id: 'targetTime', type: 'text', label: 'موعد اذان', default: '', required: false },
+      { id: 'note', type: 'text', label: 'توضیح', default: '', required: false },
+    ];
+    const wallTime = '2027-02-08T19:28:17';
+    const invalid = '2027-02-29T19:28:17';
+    const withOffset = '2027-02-08T19:28:17+03:30';
+    const workbook = await buildStructuredRowsXlsx({
+      fields,
+      dateTimeFieldIds: ['targetTime'],
+      rows: [
+        { id: 'one', city: 'تهران', targetTime: wallTime, note: wallTime },
+        { id: 'two', city: 'اصفهان', targetTime: '' },
+        { id: 'three', city: 'شیراز', targetTime: invalid },
+        { id: 'four', city: 'اهواز', targetTime: withOffset },
+      ],
+    });
+    const files = await readZip(workbook);
+    const sheetPath = 'xl/worksheets/sheet1.xml';
+    const data = decoder.decode(files.get(sheetPath));
+    const styles = decoder.decode(files.get('xl/styles.xml'));
+    const serial = /<c r="B2" s="3" t="n"><v>([^<]+)<\/v><\/c>/u.exec(data)?.[1];
+    expect(Number(serial)).toBeCloseTo(46_426 + (19 * 3600 + 28 * 60 + 17) / 86_400, 9);
+    expect(styles).toContain('<numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss"/>');
+    expect(styles).toContain('<cellXfs count="4">');
+    expect(styles).toContain('<xf numFmtId="164"');
+    expect(data).toMatch(/<col min="2" max="2"[^>]*style="3"\/>/u);
+    expect(data).toContain('<c r="B3" s="3"/>');
+    expect(data).toContain(`<c r="C2" s="2" t="inlineStr"><is><t>${wallTime}</t></is></c>`);
+
+    // A row added in a workbook can inherit the column style without a cell style.
+    const addedRow = '<row r="6"><c r="B6"><v>46427.5</v></c></row>';
+    files.set(sheetPath, encoder.encode(data.replace('</sheetData>', `${addedRow}</sheetData>`)));
+    const csv = await structuredRowsXlsxToCsv(await writeZip(files));
+    expect(
+      fileSourceContentToFieldValue(csv, 'list', {
+        split: false,
+        delimiter: '',
+        format: 'csv',
+        itemFields: fields,
+      }),
+    ).toEqual([
+      { id: 'file-1', city: 'تهران', targetTime: wallTime, note: wallTime },
+      { id: 'file-2', city: 'اصفهان', targetTime: '', note: '' },
+      { id: 'file-3', city: 'شیراز', targetTime: invalid, note: '' },
+      { id: 'file-4', city: 'اهواز', targetTime: withOffset, note: '' },
+      { id: 'file-5', city: '', targetTime: '2027-02-09T12:00:00', note: '' },
+    ]);
+  });
 });
 
 describe('structuredRowsXlsxToCsv clock times', () => {

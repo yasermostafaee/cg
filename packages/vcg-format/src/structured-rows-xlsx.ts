@@ -9,6 +9,8 @@ import { readZip, writeZip } from './zip.js';
 export interface StructuredRowsXlsxOptions {
   readonly fields: readonly ListItemField[];
   readonly rows: readonly ListItem[];
+  /** Text columns whose offset-free ISO date/time values should be native Excel cells. */
+  readonly dateTimeFieldIds?: readonly string[];
   /** Number of editable body rows that receive validation. Defaults to at least 200. */
   readonly editableRows?: number;
 }
@@ -17,6 +19,7 @@ interface Column {
   readonly field: ListItemField;
   readonly header: string;
   readonly index: number;
+  readonly dateTime: boolean;
 }
 
 interface ChoiceColumn {
@@ -27,6 +30,11 @@ interface ChoiceColumn {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const DATE_TIME_STYLE = 3;
+const DATE_TIME_FORMAT_ID = 164;
+const SECONDS_PER_DAY = 86_400;
+const MILLISECONDS_PER_DAY = SECONDS_PER_DAY * 1000;
+const EXCEL_1900_EPOCH = Date.UTC(1899, 11, 31);
 
 /** Decode CSV/JSON saved by Excel as UTF-8 or UTF-16 (with the standard BOM). */
 export function decodeStructuredText(bytes: Uint8Array): string {
@@ -78,13 +86,18 @@ function booleanCell(reference: string, value: boolean, style: number): string {
   return `<c r="${reference}" s="${String(style)}" t="b"><v>${value ? '1' : '0'}</v></c>`;
 }
 
-function columnsFor(fields: readonly ListItemField[]): Column[] {
+function columnsFor(
+  fields: readonly ListItemField[],
+  dateTimeFieldIds: readonly string[] = [],
+): Column[] {
   const labels = new Map<string, number>();
   for (const field of fields) labels.set(field.label, (labels.get(field.label) ?? 0) + 1);
+  const dateTimeFields = new Set(dateTimeFieldIds);
   return fields.map((field, index) => ({
     field,
     index,
     header: field.label !== '' && labels.get(field.label) === 1 ? field.label : field.id,
+    dateTime: field.type === 'text' && dateTimeFields.has(field.id),
   }));
 }
 
@@ -118,8 +131,32 @@ function cellValue(row: ListItem, field: ListItemField): unknown {
   return '';
 }
 
-function bodyCell(reference: string, row: ListItem, field: ListItemField): string {
+function excelWallTimeSerial(value: unknown): number | undefined {
+  if (
+    typeof value !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/u.test(value)
+  ) {
+    return undefined;
+  }
+  // Interpret the ISO components as wall time. UTC is used only for calendar arithmetic.
+  const date = new Date(`${value}Z`);
+  const days = (date.getTime() - EXCEL_1900_EPOCH) / MILLISECONDS_PER_DAY;
+  if (!Number.isFinite(days) || days < 1 || !date.toISOString().startsWith(value)) return undefined;
+  // Excel inserts a fictitious leap day between 1900-02-28 and 1900-03-01.
+  return days >= 60 ? days + 1 : days;
+}
+
+function bodyCell(reference: string, row: ListItem, { field, dateTime }: Column): string {
   const value = cellValue(row, field);
+  if (dateTime) {
+    if (value === undefined || value === null || value === '') {
+      return `<c r="${reference}" s="${String(DATE_TIME_STYLE)}"/>`;
+    }
+    const serial = excelWallTimeSerial(value);
+    return serial === undefined
+      ? inlineCell(reference, String(value), DATE_TIME_STYLE)
+      : numberCell(reference, serial, DATE_TIME_STYLE);
+  }
   if (field.type === 'number' && typeof value === 'number' && Number.isFinite(value)) {
     const alias = numberFieldValueAlias(field, value);
     if (alias !== undefined) return inlineCell(reference, alias, 2);
@@ -140,7 +177,7 @@ function columnWidth(column: Column, rows: readonly ListItem[]): number {
         : value;
     return Math.max(max, shown === undefined || shown === null ? 0 : String(shown).length);
   }, column.header.length);
-  return Math.min(40, Math.max(12, longest + 3));
+  return Math.min(40, Math.max(column.dateTime ? 22 : 12, longest + 3));
 }
 
 function numberValidation(column: Column, endRow: number): string | null {
@@ -179,10 +216,10 @@ function dataSheetXml(
 ): string {
   const rtl = columns.some((column) => /[\u0590-\u08ff]/u.test(column.header));
   const columnDefs = columns
-    .map(
-      (column) =>
-        `<col min="${String(column.index + 1)}" max="${String(column.index + 1)}" width="${String(columnWidth(column, rows))}" customWidth="1"/>`,
-    )
+    .map((column) => {
+      const style = column.dateTime ? ` style="${String(DATE_TIME_STYLE)}"` : '';
+      return `<col min="${String(column.index + 1)}" max="${String(column.index + 1)}" width="${String(columnWidth(column, rows))}" customWidth="1"${style}/>`;
+    })
     .join('');
   const header = columns
     .map((column) => inlineCell(`${columnName(column.index)}1`, column.header, 1))
@@ -191,7 +228,7 @@ function dataSheetXml(
     .map((row, rowIndex) => {
       const cells = columns
         .map((column) =>
-          bodyCell(`${columnName(column.index)}${String(rowIndex + 2)}`, row, column.field),
+          bodyCell(`${columnName(column.index)}${String(rowIndex + 2)}`, row, column),
         )
         .join('');
       return `<row r="${String(rowIndex + 2)}" ht="22" customHeight="1">${cells}</row>`;
@@ -232,8 +269,16 @@ function choicesSheetXml(choices: readonly ChoiceColumn[]): string {
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`;
 }
 
-const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E6E73"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD8DEE9"/></left><right style="thin"><color rgb="FFD8DEE9"/></right><top style="thin"><color rgb="FFD8DEE9"/></top><bottom style="thin"><color rgb="FFD8DEE9"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function stylesXml(withDateTime: boolean): string {
+  const dateTimeNumberFormat = withDateTime
+    ? `<numFmts count="1"><numFmt numFmtId="${String(DATE_TIME_FORMAT_ID)}" formatCode="yyyy-mm-dd hh:mm:ss"/></numFmts>`
+    : '';
+  const dateTimeCellFormat = withDateTime
+    ? `<xf numFmtId="${String(DATE_TIME_FORMAT_ID)}" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>`
+    : '';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${dateTimeNumberFormat}<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E6E73"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD8DEE9"/></left><right style="thin"><color rgb="FFD8DEE9"/></right><top style="thin"><color rgb="FFD8DEE9"/></top><bottom style="thin"><color rgb="FFD8DEE9"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${withDateTime ? '4' : '3'}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>${dateTimeCellFormat}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+}
 
 /** Build an Excel workbook whose dropdowns/ranges come from the authored Repeater row schema. */
 export async function buildStructuredRowsXlsx(
@@ -242,7 +287,7 @@ export async function buildStructuredRowsXlsx(
   if (options.fields.length === 0) {
     throw new Error('This list has no Repeater column schema for an Excel sample.');
   }
-  const columns = columnsFor(options.fields);
+  const columns = columnsFor(options.fields, options.dateTimeFieldIds);
   const rows =
     options.rows.length > 0
       ? options.rows
@@ -276,7 +321,7 @@ export async function buildStructuredRowsXlsx(
     'xl/_rels/workbook.xml.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
   );
-  add('xl/styles.xml', stylesXml);
+  add('xl/styles.xml', stylesXml(columns.some((column) => column.dateTime)));
   add('xl/worksheets/sheet1.xml', dataSheetXml(columns, rows, choices, editableRows + 1));
   add('xl/worksheets/sheet2.xml', choicesSheetXml(choices));
   return writeZip(files);
@@ -420,14 +465,13 @@ function temporalCellValue(
   date1904: boolean,
 ): string | undefined {
   if (format === undefined || value < 0) return undefined;
-  const secondsPerDay = 86_400;
-  const seconds = Math.round(value * secondsPerDay);
+  const seconds = Math.round(value * SECONDS_PER_DAY);
   if (format === 'date-time') {
-    const day = Math.floor(seconds / secondsPerDay);
+    const day = Math.floor(seconds / SECONDS_PER_DAY);
     // The Windows date system includes the fictitious 1900-02-29 at serial 60.
     if (!date1904 && (day === 0 || day === 60)) return undefined;
-    const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
-    const correction = !date1904 && day > 60 ? secondsPerDay : 0;
+    const epoch = date1904 ? Date.UTC(1904, 0, 1) : EXCEL_1900_EPOCH;
+    const correction = !date1904 && day > 60 ? SECONDS_PER_DAY : 0;
     // UTC here keeps the calendar arithmetic independent of the importer's timezone.
     const date = new Date(epoch + (seconds - correction) * 1000);
     if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() > 9999) return undefined;

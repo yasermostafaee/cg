@@ -1,4 +1,7 @@
 import {
+  calendarOverrideDeadline,
+  firstCalendarMinute,
+  isMinuteOfDay,
   preserveRepeaterCalendarTimes,
   repeaterRowLimit,
   type ListItem,
@@ -470,7 +473,13 @@ export class RepeaterDriver {
     if (calendar.rowKeyFieldId !== undefined) {
       for (const item of items) {
         const deadline = calendarOverrideDeadline(item[config.targetFieldId], calendar);
-        if (deadline !== undefined) overrides.set(item, deadline);
+        if (deadline === undefined) continue;
+        const index = dayIndex(deadline);
+        const minute = calendarMinuteForDay(item, calendar, index);
+        // A sample workbook can carry the table's exact deadline already.
+        if (minute === undefined || deadline !== firstDay + index * DAY_MS + minute * MINUTE_MS) {
+          overrides.set(item, deadline);
+        }
       }
     }
 
@@ -517,9 +526,8 @@ export class RepeaterDriver {
         return [{ item, deadline: override, displayMinute }];
       }
       if (!inTimetable) return [];
-      const times = item[calendar.timesFieldId];
-      const displayMinute = Array.isArray(times) ? times[index] : undefined;
-      if (!isMinuteOfDay(displayMinute)) return [];
+      const displayMinute = calendarMinuteForDay(item, calendar, index);
+      if (displayMinute === undefined) return [];
       const deadline = dayStart + displayMinute * MINUTE_MS;
       return deadline + config.lingerMs > now ? [{ item, deadline, displayMinute }] : [];
     });
@@ -748,38 +756,15 @@ function restingPose(): MotionPose {
   return { offset: { x: 0, y: 0 }, visible: true, opacity: 1 };
 }
 
-function isMinuteOfDay(value: unknown): value is number {
-  return (
-    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
-  );
-}
-
-function calendarOverrideDeadline(raw: unknown, calendar: RepeaterCalendar): number | undefined {
-  const target = parseClockTarget(raw);
-  if (target?.kind !== 'datetime') return undefined;
-  const { iso } = target;
-  if (/(?:Z|[+-]\d{2}:\d{2})$/u.test(iso)) return Date.parse(iso);
-  // Excel timestamps without an offset are local to the authored timetable.
-  return Date.parse(`${iso}Z`) - calendar.utcOffsetMinutes * MINUTE_MS;
-}
-
-function firstCalendarMinute(
-  items: readonly ListItem[],
+function calendarMinuteForDay(
+  item: ListItem,
   calendar: RepeaterCalendar,
+  index: number,
 ): number | undefined {
-  let first = Infinity;
-  for (const item of items) {
-    const times = item[calendar.timesFieldId];
-    if (!Array.isArray(times)) continue;
-    const length = Math.min(times.length, calendar.dayCount);
-    for (let index = 0; index < length; index += 1) {
-      const minute = times[index];
-      if (!isMinuteOfDay(minute)) continue;
-      first = Math.min(first, index * MINUTES_PER_DAY + minute);
-      break;
-    }
-  }
-  return Number.isFinite(first) ? first : undefined;
+  if (index < 0 || index >= calendar.dayCount) return undefined;
+  const times = item[calendar.timesFieldId];
+  const minute = Array.isArray(times) ? times[index] : undefined;
+  return isMinuteOfDay(minute) ? minute : undefined;
 }
 
 function scheduleRowValues(
