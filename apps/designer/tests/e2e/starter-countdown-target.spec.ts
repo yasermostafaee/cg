@@ -42,6 +42,9 @@ test('Azan aligns its labels and five colored digit states directly on the artwo
   const title = app.previewElement('countdown-title');
   const timerLabel = app.previewElement('countdown-normal');
   const titleLabel = app.previewElement('countdown-badge-label');
+  await Promise.all(
+    [timer, timerLabel, title, titleLabel].map((element) => expect(element).toBeVisible()),
+  );
   const [timerBox, timerLabelBox, titleBox, titleLabelBox] = await Promise.all(
     [timer, timerLabel, title, titleLabel].map((element) => element.boundingBox()),
   );
