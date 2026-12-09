@@ -70,6 +70,13 @@ alpha behind the mosque, preserving the minarets, dome and full transparent canv
 precise edit graded the same silhouette toward dark jade and warmed the existing gold windows for
 the at-zero state. Both PNGs use the same alpha channel and 1500 × 249 delivery crop.
 
+### Straight lower-third band
+
+ImageGen edited the approved mosque artwork to make the navy text surface a slender rectangle
+with a straight antique-brass upper line, matching lower baseline and small bevels. The strip
+continues beneath the tilework and the sunset still blends into alpha. Its second palette changes
+the navy enamel toward emerald jade at zero. Both PNGs share the same 1500 × 249 alpha silhouette.
+
 ## Iran Premier League
 
 Standings and club crest sources were read on 2026-11-04 from the page requested by the owner:

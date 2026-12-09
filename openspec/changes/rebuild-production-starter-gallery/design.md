@@ -52,7 +52,7 @@ The new set is:
    with four large cards per page and eight pages for all 31 alphabetically ordered capitals.
 
 The Azan lower third is a Persian architectural illustration with transparent edges, bundled as
-an editable project image. Its shallow dark curve carries the title, countdown and their gold
+an editable project image. Its slim rectangular band carries the title, countdown and their gold
 labels in one line. The foreground contains Text and Clock elements, leaving the right-hand
 architecture clear. The five warning Steps color the digits with high contrast against the
 band. At zero, «هم‌اکنون» and the title announcement occupy the same positions and the artwork

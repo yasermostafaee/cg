@@ -416,3 +416,7 @@ type remain required; compact degree adjacency is now a targeted correction acro
       continuous brass curve and soften the sunset behind the mosque.
 - [x] 19.6 Inspect both composited palettes and recapture the Home poster and motion.
       Five targeted Chromium checks passed. The local Home card decoded the new motion.
+
+- [x] 19.7 Use the owner-approved straight rectangular frieze, joined to the mosque illustration.
+- [x] 19.8 Verify both palettes and refresh the Home media for the straight version.
+      Chromium rendered both states and the local Home card decoded the recaptured clip.

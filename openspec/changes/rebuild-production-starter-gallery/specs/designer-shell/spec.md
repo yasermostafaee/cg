@@ -156,7 +156,7 @@ for data-rich sports, weather, image-sequence, countdown-step and multibox workf
 #### Scenario: Azan countdown becomes a persistent announcement
 
 - **WHEN** the author opens the Azan countdown starter
-- **THEN** the editable 30 px title, centered 37 px countdown and 21 px gold labels share one horizontal line on the shallow dark curve of the Persian architectural artwork
+- **THEN** the editable 30 px title, centered 37 px countdown and 21 px gold labels share one horizontal line on the straight rectangular band integrated into the Persian architectural artwork
 - **AND** each gold label sits to the right of its corresponding text, with the artwork supplying the entire background
 - **AND** the scene is transparent outside the artwork
 - **AND** the card poster and its hover motion are captured from the same redesigned scene
