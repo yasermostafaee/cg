@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 import { Link2, Upload } from 'lucide-react';
 import { writeDigitsInto } from '@cg/gesture';
 import {
@@ -403,6 +403,7 @@ function StructuredCellEditor({
   onChange: (row: ListItem) => void;
 }): JSX.Element {
   const imageUploadInput = useRef<HTMLInputElement>(null);
+  const titleId = useId();
   const ariaLabel = `${label} item ${String(rowNumber)} ${column.label}`;
   if (column.dateTimeMode !== undefined) {
     const digits = column.digits ?? 'latin';
@@ -565,10 +566,18 @@ function StructuredCellEditor({
     );
   }
 
-  const Cell = column.kind === 'image' ? 'div' : 'label';
+  const isImage = column.kind === 'image';
+  const Cell = isImage ? 'div' : 'label';
   return (
-    <Cell className={s.structuredCell} title={column.key}>
-      <span className={s.structuredLabel}>{column.label}</span>
+    <Cell
+      className={s.structuredCell}
+      title={column.key}
+      role={isImage ? 'group' : undefined}
+      aria-labelledby={isImage ? titleId : undefined}
+    >
+      <span className={s.structuredLabel} id={isImage ? titleId : undefined}>
+        {column.label}
+      </span>
       {control}
     </Cell>
   );

@@ -23,8 +23,9 @@ has calendar options and supporting text beneath its inputs.
 
 `B-474`: An image field offering choices and uploads SHALL display a compact
 picker with a thumbnail and a separate, keyboard-accessible upload icon with
-a tooltip. Both controls SHALL fit within the image cell and align with the
-other inputs when a date and time control is present.
+a tooltip. The visible column title SHALL name their accessible group, and each
+action SHALL have its own accessible name. Both controls SHALL fit within the image
+cell and align with the other inputs when a date and time control is present.
 
 #### Scenario: A cell edit updates the row
 
@@ -64,5 +65,6 @@ other inputs when a date and time control is present.
   image field offering choices and uploads
 - **THEN** the image thumbnail picker and upload icon fit in the image cell
   alongside the first line of the date and time control
+- **AND** the visible column title above both actions is announced as their group name
 - **AND** choosing a project image or uploading a local image updates the row
   thumbnail and applying the rows saves the resulting image

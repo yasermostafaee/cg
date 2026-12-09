@@ -163,7 +163,7 @@ describe('D-180 — structured Repeater image rows', () => {
     });
   });
 
-  it('keeps every column title visible above its control', () => {
+  it('keeps the visible column titles above the text input and the B-474 image actions', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -172,23 +172,33 @@ describe('D-180 — structured Repeater image rows', () => {
         createElement(ListItemsEditor, {
           items: [{ id: 'r1', city: 'یزد', icon: { assetId: 'sunny' } }],
           label: 'Weather',
-          columns,
+          columns: columns.map((column) =>
+            column.kind === 'image' ? { ...column, allowUpload: true } : column,
+          ),
           onChange: vi.fn(),
           comfortable: true,
         }),
       ),
     );
 
-    expect(
-      container
-        .querySelector('input[aria-label="Weather item 1 City"]')
-        ?.parentElement?.closest('label')?.textContent,
-    ).toContain('City');
-    expect(
-      container
-        .querySelector('button[aria-label="Weather item 1 Weather icon"]')
-        ?.parentElement?.closest('label')?.textContent,
-    ).toContain('Weather icon');
+    const city = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Weather item 1 City"]',
+    );
+    expect(city?.labels?.[0]?.firstElementChild?.textContent).toBe('City');
+    const picker = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Weather item 1 Weather icon"]',
+    );
+    const upload = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Upload image for Weather item 1 Weather icon"]',
+    );
+    const group = picker?.closest('[role="group"]');
+    const title = document.getElementById(group?.getAttribute('aria-labelledby') ?? '');
+    expect(title?.textContent).toBe('Weather icon');
+    expect(title?.hasAttribute('hidden')).toBe(false);
+    expect(title?.getAttribute('aria-hidden')).not.toBe('true');
+    expect(group?.firstElementChild).toBe(title);
+    expect(group?.contains(upload)).toBe(true);
+    expect(upload?.title).toBe('Upload image');
   });
 
   it('seeds a new row from every child-field default', () => {

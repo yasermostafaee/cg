@@ -83,21 +83,21 @@ describe('starter asset reference rewrite', () => {
     rewriteStarterAssetRefs(
       scene,
       new Map([
-        ['iran-maghrib-city-dusk', 'project-dusk'],
-        ['iran-maghrib-city-sunset', 'project-sunset'],
+        ['iran-maghrib-card-base', 'project-card-base'],
+        ['iran-maghrib-card-active', 'project-card-active'],
       ]),
       new Map(),
     );
-    expect(artwork.assetId).toBe('project-dusk');
+    expect(artwork.assetId).toBe('project-card-base');
     expect(clock.steps.before.changes).toContainEqual({
       elementId: artwork.id,
       property: 'image',
-      value: { assetId: 'project-dusk', source: 'project' },
+      value: { assetId: 'project-card-base', source: 'project' },
     });
     expect(clock.steps.steps[0]?.changes).toContainEqual({
       elementId: artwork.id,
       property: 'image',
-      value: { assetId: 'project-sunset', source: 'project' },
+      value: { assetId: 'project-card-active', source: 'project' },
     });
   });
 
