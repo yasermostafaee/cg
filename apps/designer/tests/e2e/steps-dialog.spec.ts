@@ -53,7 +53,10 @@ test.describe('-H — the Steps dialog', () => {
     // + Add change; point it at the rectangle's fill (the default red).
     await dialog.getByTestId('steps-add-change').click();
     const row = dialog.locator('[data-testid="step-changes"] [data-change]').last();
-    await row.getByRole('combobox', { name: 'element' }).selectOption(rectId);
+    await row
+      .locator('xpath=ancestor::tr[1]')
+      .getByRole('combobox', { name: 'element', exact: true })
+      .selectOption(rectId);
     await row.getByRole('combobox', { name: 'property' }).selectOption('fill');
     await expect(dialog.getByTestId('steps-row-3')).toContainText('1 change');
 

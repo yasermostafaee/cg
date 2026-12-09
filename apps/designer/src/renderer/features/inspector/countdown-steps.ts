@@ -1,5 +1,6 @@
 import {
   changePropertiesOf,
+  colorPropertiesOf,
   CountdownStepsSchema,
   isTimedBlink,
   playoutOf,
@@ -276,6 +277,22 @@ export function defaultChange(elementId: string, property: ElementChangeProperty
   }
 }
 
+/** Keep an effect's settings when its element changes, using only paint slots the new element owns. */
+export function retargetChange(change: ElementChange, target: Element): ElementChange {
+  const properties = changePropertiesOf(target);
+  if (!properties.includes(change.property)) {
+    const first = properties[0];
+    return first === undefined ? change : defaultChange(target.id, first);
+  }
+  const retargeted = { ...change, elementId: target.id };
+  if (retargeted.property !== 'blink' || retargeted.color === undefined) return retargeted;
+  const colors = colorPropertiesOf(target);
+  if (colors.includes(retargeted.color.property)) return retargeted;
+  const { color, ...blink } = retargeted;
+  const property = colors[0];
+  return property === undefined ? blink : { ...blink, color: { ...color, property } };
+}
+
 /** The operator's words for a property. */
 export const PROPERTY_LABELS: Readonly<Record<ElementChangeProperty, string>> = {
   visible: 'show / hide',
@@ -295,9 +312,14 @@ export function changeChipText(change: ElementChange): string {
       return change.value ? 'shown' : 'hidden';
     case 'opacity':
       return `opacity ${String(Math.round(change.value * 100))}%`;
-    case 'blink':
-      if (isTimedBlink(change)) return `blinks for ${String(change.durationMs / 1000)} s`;
-      return change.value ? 'blinks' : 'stops blinking';
+    case 'blink': {
+      if (!change.value) return 'stops blinking';
+      const effect =
+        change.color === undefined
+          ? 'blinks'
+          : `alternates ${PROPERTY_LABELS[change.color.property]}`;
+      return isTimedBlink(change) ? `${effect} for ${String(change.durationMs / 1000)} s` : effect;
+    }
     case 'image':
       return 'picture';
     default:

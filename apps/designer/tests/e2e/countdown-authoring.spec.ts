@@ -39,7 +39,10 @@ for (const nested of [false, true]) {
     await dialog.getByTestId('steps-add-zero').click();
     await dialog.getByTestId('steps-add-change').click();
     const change = dialog.locator('[data-testid="step-changes"] [data-change]').last();
-    await change.getByRole('combobox', { name: 'element', exact: true }).selectOption(labelId);
+    await change
+      .locator('xpath=ancestor::tr[1]')
+      .getByRole('combobox', { name: 'element', exact: true })
+      .selectOption(labelId);
     await change.getByRole('combobox', { name: 'property', exact: true }).selectOption('visible');
     await change.getByRole('combobox', { name: 'value', exact: true }).selectOption('hide');
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();

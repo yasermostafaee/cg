@@ -40,17 +40,19 @@ export const listColumn = style({
   display: 'flex',
   flexDirection: 'column',
   gap: '0.4rem',
+  padding: '0.4rem',
+  background: colors.background,
+  border: `1px solid ${colors.border}`,
+  borderRadius: '0.35rem',
 });
 
 export const list = style({
   listStyle: 'none',
   margin: 0,
-  padding: '0.15rem',
+  padding: 0,
   display: 'flex',
   flexDirection: 'column',
   gap: '2px',
-  border: `1px solid ${colors.border}`,
-  borderRadius: '0.25rem',
 });
 
 export const row = style({
@@ -58,9 +60,10 @@ export const row = style({
   alignItems: 'center',
   gap: '0.2rem',
   padding: '0.1rem 0.2rem',
+  borderInlineStart: '2px solid transparent',
   borderRadius: '0.2rem',
   selectors: {
-    '&[data-selected="true"]': { background: colors.panelMuted },
+    '&[data-selected="true"]': { background: colors.panel, borderInlineStartColor: colors.accent },
     '&[data-drop="true"]': { boxShadow: `inset 0 2px 0 ${colors.textMuted}` },
   },
 });
@@ -90,7 +93,7 @@ export const meta = style({
 export const addRow = style({ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' });
 
 export const editor = style({
-  flex: '2 1 22rem',
+  flex: '3 1 22rem',
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
@@ -131,9 +134,51 @@ export const th = style({
   borderBottom: `1px solid ${colors.border}`,
 });
 
-export const actionsCol = style({ width: '2.2rem' });
+export const elementCol = style({ width: '27%' });
 
-export const td = style({ padding: '0.1rem 0.25rem', verticalAlign: 'middle', minWidth: 0 });
+export const td = style({
+  padding: '0.25rem',
+  verticalAlign: 'top',
+  minWidth: 0,
+  borderBottom: `1px solid ${colors.border}`,
+});
+
+export const elementHeading = style({ fontWeight: 'normal', textAlign: 'start' });
+
+export const changeLine = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 5fr) 1.8rem',
+  alignItems: 'start',
+  gap: '0.35rem',
+  selectors: {
+    '&[data-change]': { paddingBlock: '0.15rem' },
+    '&[data-change]:not(:first-child)': {
+      marginBlockStart: '0.2rem',
+      borderBlockStart: `1px solid ${colors.border}`,
+      paddingBlockStart: '0.35rem',
+    },
+  },
+});
+
+export const moveChange = style({
+  gridColumn: '1 / -1',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  gap: '0.25rem',
+});
+
+export const blinkControls = style({ display: 'grid', gap: '0.3rem', minWidth: 0 });
+
+export const blinkTiming = style({ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' });
+
+export const blinkField = style({
+  display: 'grid',
+  flex: '1 1 4rem',
+  minWidth: 0,
+  gap: '0.15rem',
+});
+
+export const fieldLabel = style({ color: colors.textMuted, fontSize: '0.72rem' });
 
 export const notice = style({
   display: 'flex',

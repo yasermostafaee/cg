@@ -7213,3 +7213,28 @@ engine media and audio readiness, and both scheduled air paths retain their own 
 - WHEN an author saves the Maghrib workbook THEN it fills the native date-and-time column with the current Iran date’s deadlines, or the first available Ramadan date outside the season. Explicit overrides use Tehran wall time. Reloading unchanged times preserves the bundled timetable and Designer rehearsal.
 - WHEN an author inspects the calendar Repeater THEN Designer names the deadline source, displayed-hour destination and countdown steps. The row editor uses the timetable timezone when entering and displaying deadlines, and shows each entered deadline's hour and its date. The date picker lists the published days and supplies default times for blank deadlines in the editor and new worksheets.
 - WHEN a user inspects the timetable THEN it has 30 times for each of the 31 provincial capitals. The published documentation records the date range, coordinate sources and calculation method.
+
+## [~] D-222 — Configure Steps blink and group changes by element ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/order-countdown-steps/`
+
+**What:** The Steps dialog lets authors choose visibility or alternate-colour blink, adjust its
+speed independently of its duration, and edit each element's changes together in one table row.
+
+**Why:** An author can highlight a caption or shape with colour while keeping its content readable.
+A grouped Changes editor makes it easier to follow a step that affects several properties of
+the same element.
+
+**Acceptance:**
+
+- WHEN an author selects Blink THEN Off, On and Timed retain their meanings. An enabled Blink
+  offers a full cycle period of 400–10000 ms, defaulting to 1000 ms, and Timed keeps its
+  independently authored duration.
+- WHEN an author selects alternate-colour Blink THEN the editor offers the selected element's
+  applicable colour properties. Playback starts with the current colour and alternates to the
+  chosen colour. Visibility Blink starts with the element's normal visible appearance and keeps
+  its space in the layout.
+- WHEN a timed Blink ends or the step is left THEN the element returns to its effective colour
+  and visibility at that point. A configured Blink keeps this appearance steady under reduced
+  motion. Preview and exports use the same behaviour.
+- WHEN a step has several changes to one element THEN the Changes table shows its heading once
+  and lets the author edit or remove each change inside that row. The filter and Add change stay
+  available. The step list is visually distinct from the editor and identifies the selected step.

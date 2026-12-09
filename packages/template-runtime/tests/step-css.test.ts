@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   migrateScene,
+  PathElementSchema,
   type CountdownSteps,
   type Element as SceneElement,
   type Layer,
@@ -210,6 +211,93 @@ describe('compileStepCss — structure', () => {
     expect(css).toContain(
       "@media (prefers-reduced-motion: reduce){[data-cg-cd0='0']{--cgs-0-blink:none}[data-cg-cd0='1']{--cgs-0-blink:none}}",
     );
+  });
+
+  it('uses the requested Show/Hide period for both finite and continuing Steps', () => {
+    const { css } = compileStepCss(
+      scene([
+        layer('L1', [
+          countdown('c', {
+            steps: [
+              {
+                name: 'At zero',
+                atMs: 0,
+                changes: [
+                  {
+                    elementId: 's',
+                    property: 'blink',
+                    value: true,
+                    durationMs: 3000,
+                    periodMs: 500,
+                  },
+                ],
+              },
+              {
+                name: 'Later',
+                atMs: -5000,
+                changes: [{ elementId: 's', property: 'blink', value: true, periodMs: 800 }],
+              },
+            ],
+          }),
+          shape('s'),
+        ]),
+      ]),
+    );
+    expect(css).toContain('cg-step-blink-0-0 500ms step-end var(--data-cg-cd0-blink-delay,0ms) 6');
+    expect(css).toContain('cg-step-blink-0-1 800ms step-end infinite');
+  });
+
+  it('overlays only the chosen paint slot for HTML and SVG targets during a color blink', () => {
+    const svgPath = PathElementSchema.parse({
+      ...shape('path'),
+      type: 'path',
+      closed: true,
+      points: [
+        { id: 'a', x: 0, y: 0, smooth: false },
+        { id: 'b', x: 100, y: 0, smooth: false },
+        { id: 'c', x: 100, y: 100, smooth: false },
+      ],
+    });
+    const { css } = compileStepCss(
+      scene([
+        layer('L1', [
+          countdown('c', {
+            steps: [
+              {
+                name: 'At zero',
+                atMs: 0,
+                changes: [
+                  { elementId: 's', property: 'fill', value: '#004422' },
+                  {
+                    elementId: 's',
+                    property: 'blink',
+                    value: true,
+                    color: { property: 'fill', value: '#ff00ff' },
+                  },
+                  {
+                    elementId: 'path',
+                    property: 'blink',
+                    value: true,
+                    color: { property: 'stroke', value: '#ffcc00' },
+                  },
+                ],
+              },
+            ],
+          }),
+          shape('s'),
+          svgPath,
+        ]),
+      ]),
+    );
+    expect(css).toContain('--cgs-0-fill:#004422;--cgs-0-0-blink-paint:#ff00ff');
+    expect(css).toContain(
+      "[data-cg-step-el='0'][data-cg-step-blink-color-0='fill']{background:var(--cgs-0-0-blink-paint) !important}",
+    );
+    expect(css).toContain(
+      "[data-cg-step-el='1'][data-cg-step-blink-color-0='stroke'] > svg > path{stroke:var(--cgs-0-1-blink-paint) !important}",
+    );
+    expect(css).not.toContain('cg-step-blink 1000ms');
+    expect(css).not.toContain('visibility:hidden');
   });
 
   it('consumes a colour through var() with the AUTHORED value as the fallback — a released step returns it', () => {

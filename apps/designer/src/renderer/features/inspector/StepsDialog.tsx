@@ -5,7 +5,11 @@ import {
   AFTER_ZERO_MODES,
   afterZeroOf,
   changePropertiesOf,
+  colorPropertiesOf,
+  DEFAULT_STEP_BLINK_PERIOD_MS,
   isTimedBlink,
+  MAX_STEP_BLINK_PERIOD_MS,
+  MIN_STEP_BLINK_PERIOD_MS,
   type AfterZero,
   type CountdownSteps,
   type Element,
@@ -41,6 +45,7 @@ import {
   moveStep,
   presetSteps,
   PROPERTY_LABELS,
+  retargetChange,
   retimeStep,
   stepGroup,
   stepIssues,
@@ -542,9 +547,14 @@ function StepEditor({
   const transition = token === 'before' ? steps.before?.transition : step?.transition;
   const kind = transition?.kind ?? 'fade';
   const changes = changesAt(steps, token);
-  const shown = changes
-    .map((change, index) => ({ change, index }))
-    .filter(({ change }) => filter === '' || change.elementId === filter);
+  const grouped = new Map<string, IndexedChange[]>();
+  changes.forEach((change, index) => {
+    if (filter !== '' && change.elementId !== filter) return;
+    const group = grouped.get(change.elementId);
+    if (group === undefined) grouped.set(change.elementId, [{ change, index }]);
+    else group.push({ change, index });
+  });
+  const images = useImageChoices();
 
   const patch = (p: { name?: string; transition?: typeof transition }): void => {
     if (token === 'before') {
@@ -671,26 +681,29 @@ function StepEditor({
       <table className={s.table} data-testid="step-changes">
         <thead>
           <tr>
-            <th className={s.th}>Element</th>
-            <th className={s.th}>Property</th>
-            <th className={s.th}>Value</th>
-            <th className={`${s.th} ${s.actionsCol}`} aria-label="Actions" />
+            <th className={`${s.th} ${s.elementCol}`} scope="col">
+              Element
+            </th>
+            <th className={s.th} scope="col">
+              <span className={s.changeLine}>
+                <span>Property</span>
+                <span>Value</span>
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {shown.map(({ change, index }) => (
-            <ChangeRow
-              key={`${key}:${String(index)}`}
-              rowKey={`${key}:${String(index)}`}
-              change={change}
+          {[...grouped].map(([elementId, group]) => (
+            <ElementChangesRow
+              key={`${key}:${elementId}`}
+              elementId={elementId}
+              stepKey={key}
+              group={group}
+              changes={changes}
               targets={targets}
-              onChange={(next) => setChanges(changes.map((c, k) => (k === index ? next : c)))}
-              onRemove={(label) =>
-                setChanges(
-                  changes.filter((_, k) => k !== index),
-                  `Deleted change: ${label}.`,
-                )
-              }
+              images={images}
+              addProperty={freeProperty(targets.find((g) => g.element.id === elementId)?.element)}
+              onChange={setChanges}
             />
           ))}
         </tbody>
@@ -718,65 +731,149 @@ function StepEditor({
   );
 }
 
-/** ONE change as a table row: element, property (only what the kind owns), value, `⋯`. */
-function ChangeRow({
-  change,
+interface IndexedChange {
+  change: ElementChange;
+  index: number;
+}
+
+/** One element identity for all the properties the step changes on it. */
+function ElementChangesRow({
+  elementId,
+  stepKey,
+  group,
+  changes,
   targets,
+  images,
+  addProperty,
+  onChange,
+}: {
+  elementId: string;
+  stepKey: string;
+  group: readonly IndexedChange[];
+  changes: readonly ElementChange[];
+  targets: readonly GovernedElement[];
+  images: readonly ImageChoice[];
+  addProperty: ElementChangeProperty | undefined;
+  onChange: (changes: ElementChange[], message?: string) => void;
+}): JSX.Element {
+  const governed = targets.find((t) => t.element.id === elementId);
+  const target = governed?.element;
+  const name = governed === undefined ? '(missing element)' : elementLabel(governed);
+  const moveTargets = (picked: readonly IndexedChange[]): GovernedElement[] =>
+    targets.filter(({ element }) => {
+      if (element.id === elementId) return false;
+      const occupied = new Set(
+        changes.filter((c) => c.elementId === element.id).map((c) => c.property),
+      );
+      return picked.every(({ change }) => {
+        const property = retargetChange(change, element).property;
+        if (occupied.has(property)) return false;
+        occupied.add(property);
+        return true;
+      });
+    });
+  const move = (picked: readonly IndexedChange[], id: string): void => {
+    const nextTarget = moveTargets(picked).find(({ element }) => element.id === id)?.element;
+    if (nextTarget === undefined) return;
+    const indexes = new Set(picked.map((entry) => entry.index));
+    onChange(
+      changes.map((change, index) =>
+        indexes.has(index) ? retargetChange(change, nextTarget) : change,
+      ),
+    );
+  };
+  const destinations = moveTargets(group);
+
+  return (
+    <tr data-step-element={elementId}>
+      <th className={`${s.td} ${s.elementHeading}`} scope="row">
+        <SelectField
+          bare
+          label="element"
+          value={elementId}
+          options={[elementId, ...destinations.map((t) => t.element.id)]}
+          labels={[name, ...destinations.map(elementLabel)]}
+          withheld={
+            destinations.length === 0 ? 'No element can receive all these properties' : undefined
+          }
+          onCommit={(id) => move(group, id)}
+        />
+      </th>
+      <td className={s.td}>
+        {group.map((entry) => (
+          <ChangeControls
+            key={entry.index}
+            rowKey={`${stepKey}:${String(entry.index)}`}
+            change={entry.change}
+            target={target}
+            name={name}
+            images={images}
+            individualTargets={group.length > 1 ? moveTargets([entry]) : []}
+            onMove={(id) => move([entry], id)}
+            onChange={(next) =>
+              onChange(changes.map((c, index) => (index === entry.index ? next : c)))
+            }
+            onRemove={(label) =>
+              onChange(
+                changes.filter((_, index) => index !== entry.index),
+                `Deleted change: ${label}.`,
+              )
+            }
+          />
+        ))}
+        {addProperty !== undefined && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Add property to ${name}`}
+            onClick={() => onChange([...changes, defaultChange(elementId, addProperty)])}
+          >
+            <Icon icon={Plus} size={14} /> Add property
+          </Button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+/** One property's controls, value and actions inside its element's row. */
+function ChangeControls({
+  change,
+  target,
+  name,
+  images,
+  individualTargets,
   rowKey,
+  onMove,
   onChange,
   onRemove,
 }: {
   change: ElementChange;
-  targets: readonly GovernedElement[];
+  target: Element | undefined;
+  name: string;
+  images: readonly ImageChoice[];
+  individualTargets: readonly GovernedElement[];
   rowKey: string;
+  onMove: (elementId: string) => void;
   onChange: (next: ElementChange) => void;
   onRemove: (label: string) => void;
 }): JSX.Element {
-  const images = useImageChoices();
-  const governed = targets.find((t) => t.element.id === change.elementId);
-  const target = governed?.element;
+  const [moving, setMoving] = useState(false);
   const owned: ElementChangeProperty[] =
     target === undefined
       ? [change.property]
       : changePropertiesOf(target).filter((p) => p !== 'image' || images.length > 0);
-  const missing = target === undefined;
-  const name = governed === undefined ? '(missing element)' : elementLabel(governed);
   const label = `${name} · ${PROPERTY_LABELS[change.property]}`;
   // `-F` — on a composition instance, show / hide plays its own entrance / exit.
   const instance = target?.type === 'composition';
 
   return (
-    <tr data-change={rowKey} data-change-missing={missing ? 'true' : 'false'}>
-      <td className={s.td}>
-        <SelectField
-          bare
-          label="element"
-          value={change.elementId}
-          options={
-            missing
-              ? [change.elementId, ...targets.map((t) => t.element.id)]
-              : targets.map((t) => t.element.id)
-          }
-          labels={
-            missing
-              ? ['(missing element)', ...targets.map(elementLabel)]
-              : targets.map(elementLabel)
-          }
-          onCommit={(elementId) => {
-            const el = targets.find((t) => t.element.id === elementId)?.element;
-            if (el === undefined) return;
-            const props = changePropertiesOf(el);
-            const property = props.includes(change.property) ? change.property : props[0];
-            if (property === undefined) return;
-            onChange(
-              property === change.property
-                ? ({ ...change, elementId } as ElementChange)
-                : defaultChange(elementId, property),
-            );
-          }}
-        />
-      </td>
-      <td className={s.td}>
+    <div
+      className={s.changeLine}
+      data-change={rowKey}
+      data-change-missing={target === undefined ? 'true' : 'false'}
+    >
+      <div>
         <SelectField
           bare
           label="property"
@@ -801,8 +898,8 @@ function ChangeRow({
             onChange(defaultChange(change.elementId, property));
           }}
         />
-      </td>
-      <td className={s.td}>
+      </div>
+      <div>
         {change.property === 'visible' && (
           <SelectField
             bare
@@ -814,40 +911,7 @@ function ChangeRow({
           />
         )}
         {change.property === 'blink' && (
-          <div className={s.line}>
-            <div className={s.grow}>
-              <SelectField
-                bare
-                label="value"
-                value={isTimedBlink(change) ? 'timed' : change.value ? 'on' : 'off'}
-                options={['on', 'timed', 'off'] as const}
-                labels={['On', 'Timed', 'Off']}
-                onCommit={(value) =>
-                  onChange({
-                    elementId: change.elementId,
-                    property: 'blink',
-                    value: value !== 'off',
-                    ...(value === 'timed' ? { durationMs: change.durationMs ?? 3000 } : {}),
-                  })
-                }
-              />
-            </div>
-            {isTimedBlink(change) && (
-              <div className={s.narrow}>
-                <NumberField
-                  bare
-                  label="blink duration"
-                  value={change.durationMs / 1000}
-                  min={0.001}
-                  step={0.1}
-                  suffix="s"
-                  onCommit={(seconds) =>
-                    onChange({ ...change, durationMs: Math.max(1, Math.round(seconds * 1000)) })
-                  }
-                />
-              </div>
-            )}
-          </div>
+          <BlinkControls change={change} target={target} onChange={onChange} />
         )}
         {change.property === 'opacity' && (
           <NumberField
@@ -896,8 +960,8 @@ function ChangeRow({
             }}
           />
         )}
-      </td>
-      <td className={s.td}>
+      </div>
+      <div>
         <ActionMenu
           label={`Actions for change: ${label}`}
           testId={`change-menu-${rowKey}`}
@@ -907,10 +971,170 @@ function ChangeRow({
               ariaLabel: `Delete change: ${label}`,
               onSelect: () => onRemove(label),
             },
+            ...(individualTargets.length === 0
+              ? []
+              : [
+                  {
+                    label: 'Move change…',
+                    ariaLabel: `Move change: ${label}`,
+                    onSelect: () => setMoving(true),
+                  },
+                ]),
           ]}
         />
-      </td>
-    </tr>
+      </div>
+      {moving && individualTargets.length > 0 && (
+        <div className={s.moveChange}>
+          <SelectField
+            bare
+            label={`Move change: ${label}`}
+            value=""
+            options={['', ...individualTargets.map((t) => t.element.id)]}
+            labels={['Move to…', ...individualTargets.map(elementLabel)]}
+            onCommit={(elementId) => {
+              if (elementId === '') return;
+              setMoving(false);
+              onMove(elementId);
+            }}
+          />
+          <Button variant="ghost" size="sm" onClick={() => setMoving(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type BlinkChange = Extract<ElementChange, { property: 'blink' }>;
+
+function BlinkControls({
+  change,
+  target,
+  onChange,
+}: {
+  change: BlinkChange;
+  target: Element | undefined;
+  onChange: (change: BlinkChange) => void;
+}): JSX.Element {
+  const colors = target === undefined ? [] : colorPropertiesOf(target);
+  const firstColor = colors[0];
+  const color =
+    change.color === undefined || firstColor === undefined
+      ? undefined
+      : {
+          ...change.color,
+          property: colors.includes(change.color.property) ? change.color.property : firstColor,
+        };
+  return (
+    <div className={s.blinkControls}>
+      <SelectField
+        bare
+        label="value"
+        value={isTimedBlink(change) ? 'timed' : change.value ? 'on' : 'off'}
+        options={['on', 'timed', 'off'] as const}
+        labels={['On', 'Timed', 'Off']}
+        onCommit={(mode) => {
+          const { durationMs, ...blink } = change;
+          onChange({
+            ...blink,
+            value: mode !== 'off',
+            ...(mode === 'timed' ? { durationMs: durationMs ?? 3000 } : {}),
+          });
+        }}
+      />
+      {change.value && (
+        <>
+          <div className={s.blinkTiming}>
+            {isTimedBlink(change) && (
+              <div className={s.blinkField}>
+                <span className={s.fieldLabel}>Duration</span>
+                <NumberField
+                  bare
+                  label="blink duration"
+                  value={change.durationMs / 1000}
+                  min={0.001}
+                  step={0.1}
+                  suffix="s"
+                  onCommit={(seconds) =>
+                    onChange({ ...change, durationMs: Math.max(1, Math.round(seconds * 1000)) })
+                  }
+                />
+              </div>
+            )}
+            <div className={s.blinkField}>
+              <span className={s.fieldLabel} title="Time for one full blink cycle">
+                Period (full cycle)
+              </span>
+              <NumberField
+                bare
+                label="blink period"
+                value={change.periodMs ?? DEFAULT_STEP_BLINK_PERIOD_MS}
+                min={MIN_STEP_BLINK_PERIOD_MS}
+                max={MAX_STEP_BLINK_PERIOD_MS}
+                step={100}
+                suffix="ms"
+                onCommit={(ms) => {
+                  const periodMs = Math.max(
+                    MIN_STEP_BLINK_PERIOD_MS,
+                    Math.min(MAX_STEP_BLINK_PERIOD_MS, Math.round(ms)),
+                  );
+                  onChange({ ...change, periodMs });
+                }}
+              />
+            </div>
+          </div>
+          {firstColor !== undefined && (
+            <div className={s.blinkField}>
+              <span className={s.fieldLabel}>Effect</span>
+              <SelectField
+                bare
+                label="blink effect"
+                value={color === undefined ? 'visibility' : 'color'}
+                options={['visibility', 'color'] as const}
+                labels={['Show/Hide', 'Alternate color']}
+                onCommit={(effect) => {
+                  if (effect === 'color') {
+                    onChange({
+                      ...change,
+                      color: color ?? { property: firstColor, value: '#d50000' },
+                    });
+                    return;
+                  }
+                  const { color: _color, ...blink } = change;
+                  onChange(blink);
+                }}
+              />
+            </div>
+          )}
+          {color !== undefined && (
+            <>
+              <div className={s.blinkField}>
+                <span className={s.fieldLabel}>Color property</span>
+                <SelectField
+                  bare
+                  label="blink color property"
+                  value={color.property}
+                  options={colors}
+                  labels={colors.map((property) => PROPERTY_LABELS[property])}
+                  onCommit={(property) => onChange({ ...change, color: { ...color, property } })}
+                />
+              </div>
+              <div className={s.blinkField}>
+                <span className={s.fieldLabel}>Alternate color</span>
+                <ColorField
+                  bare
+                  label="alternate color"
+                  value={color.value}
+                  resetKey={`${change.elementId}:${color.property}`}
+                  onCommit={(value) => onChange({ ...change, color: { ...color, value } })}
+                />
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 import {
   colorPropertiesOf,
+  DEFAULT_STEP_BLINK_PERIOD_MS,
   isTimedBlink,
   transitionMs,
   type ColorChangeProperty,
@@ -38,7 +39,9 @@ import type { RenderMode } from './types.js';
  * - **show / hide, opacity, blink** — a layout-transparent WRAPPER the builder puts around only the
  *   elements that need one (`data-cg-step-wrap`). Its `opacity` MULTIPLIES the element's own,
  *   animated one, so an intro or exit fade still runs on top of a step; nothing else writes the
- *   wrapper, so it needs no `!important`. Blink is a `visibility` keyframe on the wrapper;
+ *   wrapper, so it needs no `!important`. Show/Hide blink uses a visibility keyframe on the
+ *   wrapper. Color blink uses a scoped phase marker so its unpainted half reveals the live
+ *   underlying color without interrupting bindings or keyframes;
  * - **a picture** and **a composition instance shown or hidden** are applied by the runtime on the
  *   step change (`step-effects.ts`) — a picture is an attribute, an instance plays its own entrance
  *   and exit (`DELTA-RUN-NEXT-VERSION-01-F`).
@@ -312,9 +315,37 @@ export interface StepCssResult {
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
 
-/** A step's blink: half a second on, half a second off. */
-export const STEP_BLINK_MS = 1000;
+/** The default full Show/Hide or color blink cycle. */
+export const STEP_BLINK_MS = DEFAULT_STEP_BLINK_PERIOD_MS;
 const BLINK_KEYFRAMES = 'cg-step-blink';
+
+export function stepBlinkColorAttribute(countdownIndex: number): string {
+  return `data-cg-step-blink-color-${String(countdownIndex)}`;
+}
+
+/** The eligible paint slot for both the compiler and the scoped phase marker. */
+export function stepBlinkColorTarget(
+  element: SceneElement,
+  change: ElementChange,
+): (ColorChangeTarget & { color: string }) | undefined {
+  if (
+    change.property !== 'blink' ||
+    !change.value ||
+    change.color === undefined ||
+    element.type === 'video-placeholder' ||
+    element.type === 'audio'
+  ) {
+    return undefined;
+  }
+  const { property, value } = change.color;
+  if (!HEX_COLOR.test(value)) return undefined;
+  const target = colorChangeTargets(element).find((candidate) => candidate.property === property);
+  return target === undefined ? undefined : { ...target, color: value };
+}
+
+function blinkTransitionDuration(index: number, property: ColorChangeProperty): string {
+  return `--cgs-${String(index)}-${COLOR_SUFFIX[property]}-blink-dur`;
+}
 
 /**
  * Compile the scene's steps. Pure: the same scene always yields the same text, which is what makes
@@ -329,15 +360,24 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
   /** Every variable name, for the reset rule. */
   const vars = new Set<string>(['--cgs-dur']);
   /** Per element index: the colour targets used, and whether it reads opacity / blink. */
-  const used = new Map<number, { colors: Set<ColorChangeProperty>; op: boolean; blink: boolean }>();
+  const used = new Map<
+    number,
+    {
+      colors: Set<ColorChangeProperty>;
+      blinkColors: Set<ColorChangeProperty>;
+      op: boolean;
+      blink: boolean;
+    }
+  >();
   const publication: string[] = [];
   const reducedMotion: string[] = [];
   const blinkKeyframes = new Set<string>();
+  const blinkPaintRules = new Set<string>();
 
   const use = (n: number) => {
     let u = used.get(n);
     if (u === undefined) {
-      u = { colors: new Set(), op: false, blink: false };
+      u = { colors: new Set(), blinkColors: new Set(), op: false, blink: false };
       used.set(n, u);
     }
     return u;
@@ -395,24 +435,46 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
             else if (!ops.has(n)) ops.set(n, 1);
             break;
           case 'blink': {
+            if (change.value && change.color !== undefined) {
+              const paint = stepBlinkColorTarget(el, change);
+              if (paint === undefined) break;
+              const paintVar = `--cgs-${String(c)}-${String(n)}-blink-paint`;
+              const duration = blinkTransitionDuration(n, paint.property);
+              const marker = stepBlinkColorAttribute(c);
+              const on = `[data-cg-step-el='${String(n)}'][${marker}='${paint.property}']`;
+              vars.add(paintVar);
+              vars.add(duration);
+              use(n).blinkColors.add(paint.property);
+              decls.push(`${paintVar}:${paint.color}`, `${duration}:0ms`);
+              blinkPaintRules.add(
+                `${on}${paint.selectorSuffix}{${paint.css}:var(${paintVar}) !important}`,
+              );
+              break;
+            }
             const name = `--cgs-${String(n)}-blink`;
             vars.add(name);
             use(n).blink = true;
+            const period = change.periodMs ?? STEP_BLINK_MS;
             if (isTimedBlink(change)) {
               // Give each timed Step its own animation so moving directly between
               // two timed Steps starts the new blink even when the durations match.
               const keyframes = `${BLINK_KEYFRAMES}-${String(c)}-${token}`;
               const delay = stepBlinkDelayProperty(attr);
-              const iterations = change.durationMs / STEP_BLINK_MS;
+              const iterations = change.durationMs / period;
               blinkKeyframes.add(keyframes);
               vars.add(delay);
               decls.push(
-                `${name}:${keyframes} ${String(STEP_BLINK_MS)}ms step-end var(${delay},0ms) ${String(iterations)}`,
+                `${name}:${keyframes} ${String(period)}ms step-end var(${delay},0ms) ${String(iterations)}`,
               );
               motionOverrides.push(`${name}:none`);
             } else if (change.value) {
-              blinkKeyframes.add(BLINK_KEYFRAMES);
-              decls.push(`${name}:${BLINK_KEYFRAMES} ${String(STEP_BLINK_MS)}ms step-end infinite`);
+              const keyframes =
+                change.periodMs === undefined
+                  ? BLINK_KEYFRAMES
+                  : `${BLINK_KEYFRAMES}-${String(c)}-${token}`;
+              blinkKeyframes.add(keyframes);
+              decls.push(`${name}:${keyframes} ${String(period)}ms step-end infinite`);
+              if (change.periodMs !== undefined) motionOverrides.push(`${name}:none`);
             } else {
               decls.push(`${name}:none`);
             }
@@ -447,12 +509,13 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
       consumption.push(
         `[data-cg-step-el='${String(n)}']${target.selectorSuffix}{${target.css}:var(${name},${target.fallback}) !important}`,
       );
-      transitions.push(target.css);
+      const duration = u.blinkColors.has(target.property)
+        ? `var(${blinkTransitionDuration(n, target.property)},var(--cgs-dur,0ms))`
+        : 'var(--cgs-dur,0ms)';
+      transitions.push(`${target.css} ${duration} ease`);
     }
     if (transitions.length > 0) {
-      consumption.push(
-        `[data-cg-step-el='${String(n)}']{transition:${transitions.map((p) => `${p} var(--cgs-dur,0ms) ease`).join(',')}}`,
-      );
+      consumption.push(`[data-cg-step-el='${String(n)}']{transition:${transitions.join(',')}}`);
     }
     if (u.op || u.blink) {
       const parts: string[] = [];
@@ -480,6 +543,7 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
   for (const rule of publication) lines.push(rule);
   // 3. CONSUMPTION.
   for (const rule of consumption) lines.push(rule);
+  for (const rule of blinkPaintRules) lines.push(rule);
   if (reducedMotion.length > 0) {
     lines.push(`@media (prefers-reduced-motion: reduce){${reducedMotion.join('')}}`);
   }

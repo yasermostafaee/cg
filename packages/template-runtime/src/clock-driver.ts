@@ -138,11 +138,18 @@ export interface ClockDriverOptions {
   stepAttr?: string | undefined;
   /**
    * Called once per step CHANGE, after the attribute is written, with the step entered and the one
-   * left — what CSS cannot do (a picture, a composition instance's entrance / exit) hangs here.
+   * left and elapsed time into a timed blink. Runtime Step effects use this after the CSS updates.
    */
   onStep?:
-    | ((entered: StepToken | null, left: StepToken | null, reason: StepChangeReason) => void)
+    | ((
+        entered: StepToken | null,
+        left: StepToken | null,
+        reason: StepChangeReason,
+        blinkElapsedMs?: number,
+      ) => void)
     | undefined;
+  /** Stops timer-driven color blink when the clock's content settles. */
+  onBlinkStop?: (() => void) | undefined;
   /** `DELTA-RUN-NEXT-VERSION-01-D` / `-E` — what the countdown does after zero. Absent ⇒ `hold`. */
   afterZero?: AfterZero | undefined;
   clock?: RuntimeClock | undefined;
@@ -565,6 +572,7 @@ export class ClockDriver {
     this.running = false;
     this.paused = false;
     this.cancelFrame();
+    this.o.onBlinkStop?.();
   }
 
   /**
@@ -768,14 +776,15 @@ export class ClockDriver {
     if (next === this.lastStep) return;
     const root = this.o.stepRoot;
     const attr = this.o.stepAttr;
+    const timedBlink = changesOf(steps, next).some(isTimedBlink);
+    const threshold = typeof next === 'number' ? steps.steps[next]?.atMs : undefined;
+    const blinkElapsedMs =
+      timedBlink && this.forcedStep === undefined && threshold !== undefined
+        ? Math.max(0, threshold - this.remainingMs())
+        : 0;
     if (root !== undefined && attr !== undefined) {
-      if (changesOf(steps, next).some(isTimedBlink)) {
-        const threshold = typeof next === 'number' ? steps.steps[next]?.atMs : undefined;
-        const elapsed =
-          this.forcedStep === undefined && threshold !== undefined
-            ? Math.max(0, threshold - this.remainingMs())
-            : 0;
-        root.style.setProperty(stepBlinkDelayProperty(attr), `${String(-elapsed)}ms`);
+      if (timedBlink) {
+        root.style.setProperty(stepBlinkDelayProperty(attr), `${String(-blinkElapsedMs)}ms`);
       } else if (changesOf(steps, this.lastStep).some(isTimedBlink)) {
         root.style.removeProperty(stepBlinkDelayProperty(attr));
       }
@@ -784,7 +793,7 @@ export class ClockDriver {
     }
     const left = this.lastStep;
     this.lastStep = next;
-    this.o.onStep?.(next, left, 'step');
+    this.o.onStep?.(next, left, 'step', blinkElapsedMs);
   }
 
   /**

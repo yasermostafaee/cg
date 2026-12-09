@@ -104,6 +104,12 @@ const key = (el: HTMLElement, k: string): void =>
     el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   });
 
+const select = (el: HTMLSelectElement, value: string): void =>
+  act(() => {
+    el.value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
 function q<T extends HTMLElement>(host: ParentNode, selector: string): T {
   const el = host.querySelector<T>(selector);
   if (el === null) throw new Error(`no ${selector}`);
@@ -182,6 +188,108 @@ describe('-H §2 — the Steps dialog', () => {
       property: 'blink',
       value: true,
     });
+  });
+
+  it('edits the color effect and period independently of the blink duration', () => {
+    seed({
+      steps: [
+        {
+          name: 'At zero',
+          atMs: 0,
+          changes: [{ elementId: 's1', property: 'blink', value: true, durationMs: 3000 }],
+        },
+      ],
+    });
+    const row = q<HTMLElement>(openDialog(), '[data-change="0:0"]');
+    const effect = q<HTMLSelectElement>(row, 'select[aria-label="blink effect"]');
+    expect(effect.selectedOptions[0]?.textContent).toBe('Show/Hide');
+    const period = q<HTMLInputElement>(row, 'input[aria-label="blink period"]');
+    expect(period.value).toBe('1000');
+    key(period, 'ArrowUp');
+    select(effect, 'color');
+    const slot = q<HTMLSelectElement>(row, 'select[aria-label="blink color property"]');
+    expect(slot.value).toBe('fill');
+    select(slot, 'stroke');
+    const color = q<HTMLInputElement>(row, 'input[aria-label="alternate color hex value"]');
+    act(() => {
+      color.focus();
+      color.value = '112233';
+      color.blur();
+    });
+    const change = {
+      elementId: 's1',
+      property: 'blink',
+      value: true,
+      periodMs: 1100,
+      color: { property: 'stroke', value: '#112233' },
+    };
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual({ ...change, durationMs: 3000 });
+    const mode = q<HTMLSelectElement>(row, 'select[aria-label="value"]');
+    select(mode, 'on');
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual(change);
+    select(mode, 'off');
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual({ ...change, value: false });
+    select(mode, 'timed');
+    expect(clock().steps?.steps[0]?.changes[0]).toEqual({ ...change, durationMs: 3000 });
+  });
+
+  it('groups properties per element and can move a single property with its compatible options', () => {
+    seed({
+      steps: [
+        {
+          name: 'At zero',
+          atMs: 0,
+          changes: [
+            { elementId: 's1', property: 'fill', value: '#00ff00' },
+            { elementId: 'c1', property: 'opacity', value: 0.8 },
+            {
+              elementId: 's1',
+              property: 'blink',
+              value: true,
+              durationMs: 3000,
+              periodMs: 600,
+              color: { property: 'fill', value: '#112233' },
+            },
+          ],
+        },
+      ],
+    });
+    const dialog = openDialog();
+    const shape = q<HTMLElement>(dialog, 'tr[data-step-element="s1"]');
+    const timer = q<HTMLElement>(dialog, 'tr[data-step-element="c1"]');
+    expect(dialog.querySelectorAll('tr[data-step-element]')).toHaveLength(2);
+    expect(shape.querySelectorAll('select[aria-label="element"]')).toHaveLength(1);
+    expect(shape.querySelectorAll('[data-change]')).toHaveLength(2);
+    expect(timer.querySelectorAll('[data-change]')).toHaveLength(1);
+
+    click(q<HTMLButtonElement>(shape, 'button[aria-label^="Add property to "]'));
+    expect(shape.querySelectorAll('[data-change]')).toHaveLength(3);
+    expect(dialog.querySelectorAll('tr[data-step-element]')).toHaveLength(2);
+    expect(clock().steps?.steps[0]?.changes[3]).toMatchObject({
+      elementId: 's1',
+      property: 'visible',
+    });
+
+    const blink = q<HTMLElement>(shape, '[data-change="0:2"]');
+    const trigger = q<HTMLElement>(blink, '[aria-haspopup="menu"]');
+    const moveLabel = trigger.getAttribute('aria-label')?.replace('Actions for', 'Move') ?? '';
+    chooseFromMenu(trigger, moveLabel);
+    select(q<HTMLSelectElement>(blink, 'select[aria-label^="Move change: "]'), 'c1');
+    expect(shape.querySelector('[data-change="0:2"]')).toBeNull();
+    expect(timer.querySelector('[data-change="0:2"]')).not.toBeNull();
+    expect(clock().steps?.steps[0]?.changes[2]).toEqual({
+      elementId: 'c1',
+      property: 'blink',
+      value: true,
+      durationMs: 3000,
+      periodMs: 600,
+      color: { property: 'textColor', value: '#112233' },
+    });
+
+    const filter = q<HTMLSelectElement>(dialog, 'select[aria-label="element filter"]');
+    select(filter, 's1');
+    expect(dialog.querySelectorAll('tr[data-step-element]')).toHaveLength(1);
+    expect(dialog.querySelectorAll('tr[data-step-element="s1"] [data-change]')).toHaveLength(2);
   });
 
   it('🔴 ↑ / ↓ on a step’s handle reorders it — the thresholds stay in order — as ONE undo step', () => {

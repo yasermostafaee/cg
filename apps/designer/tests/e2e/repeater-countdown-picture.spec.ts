@@ -21,8 +21,16 @@ async function addChange(
   property: ElementChangeProperty,
 ): Promise<Locator> {
   await steps.getByTestId('steps-add-change').click();
-  const change = steps.locator('[data-testid="step-changes"] [data-change]').last();
-  await change.getByRole('combobox', { name: 'element', exact: true }).selectOption(elementId);
+  const key = await steps
+    .locator('[data-testid="step-changes"] [data-change]')
+    .last()
+    .getAttribute('data-change');
+  if (key === null) throw new Error('The added change needs a row key');
+  const change = steps.locator(`[data-change="${key}"]`);
+  await change
+    .locator('xpath=ancestor::tr[1]')
+    .getByRole('combobox', { name: 'element', exact: true })
+    .selectOption(elementId);
   await change.getByRole('combobox', { name: 'property', exact: true }).selectOption(property);
   return change;
 }

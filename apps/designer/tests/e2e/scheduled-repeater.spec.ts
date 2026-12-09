@@ -28,7 +28,10 @@ test('D-220 — an Excel schedule shows ten cities and refills when the first ex
   await steps.getByTestId('steps-add-zero').click();
   await steps.getByTestId('steps-add-change').click();
   const change = steps.locator('[data-testid="step-changes"] [data-change]').last();
-  await change.getByRole('combobox', { name: 'element' }).selectOption(backgroundId);
+  await change
+    .locator('xpath=ancestor::tr[1]')
+    .getByRole('combobox', { name: 'element', exact: true })
+    .selectOption(backgroundId);
   await change.getByRole('combobox', { name: 'property' }).selectOption('fill');
   const fill = change.getByRole('textbox', { name: 'value hex value', exact: true });
   await fill.fill('D50000');

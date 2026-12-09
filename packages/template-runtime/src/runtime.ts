@@ -1433,6 +1433,8 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             steps: c.element.steps,
             root: scope.container,
             plan: stepPlan,
+            countdownIndex,
+            clock: options.clock,
             ...(options.assetUrls !== undefined ? { assetUrls: options.assetUrls } : {}),
             instances: (elementId) => stepInstancesOf(scope, elementId),
           });
@@ -1455,6 +1457,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           stepRoot: scope.container,
           stepAttr: countdownIndex === undefined ? undefined : stepAttribute(countdownIndex),
           onStep: effects?.apply,
+          onBlinkStop: effects?.stopColorBlink,
           afterZero: c.element.mode === 'countdown' ? c.element.afterZero : undefined,
           clock: options.clock,
         });

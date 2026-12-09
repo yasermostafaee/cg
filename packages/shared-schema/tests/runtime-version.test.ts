@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ElementChange } from '../src/element-changes.js';
 import {
   AudioElementSchema,
   ClockElementSchema,
@@ -270,7 +271,11 @@ describe('CG_RUNTIME_VERSION', () => {
       mode: 'countup',
     });
     expect(versionFor(clock)).toBe('1.1.0');
-    const withBlink = (value: boolean, durationMs?: number): Element =>
+    const withBlink = (
+      value: boolean,
+      durationMs?: number,
+      options?: Pick<Extract<ElementChange, { property: 'blink' }>, 'periodMs' | 'color'>,
+    ): Element =>
       ClockElementSchema.parse({
         ...clock,
         mode: 'countdown',
@@ -280,7 +285,7 @@ describe('CG_RUNTIME_VERSION', () => {
             {
               name: 'At zero',
               atMs: 0,
-              changes: [{ elementId: 'clock', property: 'blink', value, durationMs }],
+              changes: [{ elementId: 'clock', property: 'blink', value, durationMs, ...options }],
             },
           ],
         },
@@ -288,6 +293,10 @@ describe('CG_RUNTIME_VERSION', () => {
     expect(versionFor(withBlink(true, 3000))).toBe('1.3.4');
     expect(versionFor(withBlink(false, 3000))).toBe('1.1.0');
     expect(versionFor(withBlink(true))).toBe('1.1.0');
+    expect(versionFor(withBlink(true, undefined, { periodMs: 650 }))).toBe('1.3.5');
+    const color = { property: 'textColor', value: '#FBBE55' } as const;
+    expect(versionFor(withBlink(true, 3000, { color }))).toBe('1.3.5');
+    expect(versionFor(withBlink(false, 3000, { color, periodMs: 650 }))).toBe('1.1.0');
     expect(versionFor({ ...clock, countupStartSeconds: 7 })).toBe('1.2.0');
     expect(versionFor({ ...clock, separatorOffsetYPx: 6 })).toBe('1.2.0');
     const raised = ClockElementSchema.parse({ ...clock, textOffsetY: -8 });

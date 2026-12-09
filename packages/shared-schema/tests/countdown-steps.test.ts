@@ -204,6 +204,27 @@ describe('the steps schema', () => {
     }
   });
 
+  it('round-trips the alternate colour and full period of an authored blink', () => {
+    const change = {
+      elementId: 'clock',
+      property: 'blink',
+      value: true,
+      color: { property: 'textColor', value: '#E07338' },
+      durationMs: 1800,
+      periodMs: 600,
+    };
+    expect(ElementChangeSchema.parse(change)).toEqual(change);
+    for (const periodMs of [399, 750.5, 10_001]) {
+      expect(ElementChangeSchema.safeParse({ ...change, periodMs }).success).toBe(false);
+    }
+    for (const color of [
+      { property: 'opacity', value: '#E07338' },
+      { property: 'fill', value: 'red' },
+    ]) {
+      expect(ElementChangeSchema.safeParse({ ...change, color }).success).toBe(false);
+    }
+  });
+
   it('thresholds are STRICTLY decreasing across zero; the offending ROW is named', () => {
     const r = CountdownStepsSchema.safeParse({
       steps: [

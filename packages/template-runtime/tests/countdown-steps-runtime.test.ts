@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   withCgControl,
   type CountdownSteps,
@@ -6,7 +6,10 @@ import {
   type FieldValues,
   type Scene,
 } from '@cg/shared-schema';
+import { ClockDriver } from '../src/clock-driver.js';
 import { createRuntime } from '../src/runtime.js';
+import { stepAttribute, stepBlinkColorAttribute, stepPlanOf } from '../src/step-css.js';
+import { createStepEffects } from '../src/step-effects.js';
 
 /**
  * 🔴 `DELTA-RUN-NEXT-VERSION-01-A` / `-E` / `-F` — a countdown's steps, wired end to end in the page
@@ -34,6 +37,7 @@ function makeClock() {
   let nextId = 1;
   return {
     now: () => ms,
+    pendingTimers: () => timers.length,
     raf: (cb: (ts: number) => void) => {
       const id = nextId++;
       rafs.set(id, cb);
@@ -246,6 +250,159 @@ beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
   document.body.className = '';
+});
+
+describe('color blink phases over the lifetime of a Step', () => {
+  const pulse: CountdownSteps = {
+    steps: [
+      {
+        name: 'At zero',
+        atMs: 0,
+        changes: [
+          {
+            elementId: 'frame',
+            property: 'blink',
+            value: true,
+            periodMs: 400,
+            durationMs: 900,
+            color: { property: 'fill', value: '#00ff88' },
+          },
+        ],
+      },
+    ],
+  };
+
+  function scopedBlink(clock: Clock, deadline: number) {
+    const plan = stepPlanOf(scene(countdown(1000, pulse)));
+    const n = plan.elements.get('frame');
+    if (n === undefined) throw new Error('Missing target index');
+    const root = document.createElement('div');
+    root.dataset['cgStepRoot'] = '';
+    const target = document.createElement('div');
+    target.dataset['cgStepEl'] = String(n);
+    const nested = root.appendChild(document.createElement('div'));
+    nested.dataset['cgStepRoot'] = '';
+    const nestedTarget = nested.appendChild(target.cloneNode() as HTMLElement);
+    root.appendChild(target);
+    document.body.appendChild(root);
+    const effects = createStepEffects({
+      steps: pulse,
+      root,
+      plan,
+      countdownIndex: 0,
+      instances: () => [],
+      clock,
+    });
+    const driver = new ClockDriver({
+      node: document.createElement('span'),
+      mode: 'countdown',
+      target: { kind: 'datetime', iso: new Date(deadline).toISOString() },
+      format: 'mm:ss',
+      digits: 'latin',
+      afterZero: 'count-past',
+      steps: pulse,
+      stepRoot: root,
+      stepAttr: stepAttribute(0),
+      onStep: effects.apply,
+      onBlinkStop: effects.stopColorBlink,
+      clock,
+    });
+    const phase = (node: HTMLElement): string | null =>
+      node.getAttribute(stepBlinkColorAttribute(0));
+    return {
+      driver,
+      phase: () => phase(target),
+      nestedPhase: () => phase(nestedTarget),
+    };
+  }
+
+  it('starts on the ordinary paint, keeps periods per scope while paused, and cancels on leave or dispose', () => {
+    const clock = makeClock();
+    const first = scopedBlink(clock, 1000);
+    const second = scopedBlink(clock, 1400);
+    first.driver.start();
+    second.driver.start();
+    clock.advance(1000);
+    first.driver.pause();
+    expect(first.phase()).toBeNull();
+
+    clock.advance(199);
+    expect(first.phase()).toBeNull();
+    clock.advance(1);
+    expect(first.phase()).toBe('fill');
+    expect(second.phase()).toBeNull();
+    expect(first.nestedPhase()).toBeNull();
+
+    clock.advance(400); // Both countdowns are now on their color phase.
+    expect(first.phase()).toBe('fill');
+    expect(second.phase()).toBe('fill');
+    first.driver.stop();
+    expect(first.phase()).toBeNull();
+    expect(first.driver.activeStep).toBe(0);
+    expect(second.phase()).toBe('fill');
+    expect(clock.pendingTimers()).toBe(1);
+    first.driver.destroy();
+
+    second.driver.forceStep(null);
+    expect(second.phase()).toBeNull();
+    expect(clock.pendingTimers()).toBe(0);
+    second.driver.forceStep(0);
+    expect(second.phase()).toBeNull();
+    clock.advance(200);
+    expect(second.phase()).toBe('fill');
+    second.driver.destroy();
+    expect(second.phase()).toBeNull();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('reacts immediately to reduced-motion preferences and removes its CEF listener', () => {
+    let notify: (() => void) | undefined;
+    const motion = {
+      matches: false,
+      addListener: vi.fn((listener: () => void) => {
+        notify = listener;
+      }),
+      removeListener: vi.fn(() => {
+        notify = undefined;
+      }),
+    };
+    vi.stubGlobal('matchMedia', () => motion);
+    const clock = makeClock();
+    const scope = scopedBlink(clock, 1000);
+    try {
+      clock.advance(1250);
+      scope.driver.syncStep();
+      expect(scope.phase()).toBe('fill');
+      motion.matches = true;
+      notify?.();
+      expect(scope.phase()).toBeNull();
+      motion.matches = false;
+      notify?.();
+      expect(scope.phase()).toBe('fill');
+    } finally {
+      scope.driver.destroy();
+      vi.unstubAllGlobals();
+    }
+    expect(notify).toBeUndefined();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('consumes elapsed time on late activation and finishes without needing a clock frame', () => {
+    const clock = makeClock();
+    const late = scopedBlink(clock, 1000);
+    clock.advance(1750);
+    late.driver.syncStep();
+    expect(late.phase()).toBe('fill');
+    clock.advance(49);
+    expect(late.phase()).toBe('fill');
+    clock.advance(1);
+    expect(late.phase()).toBeNull();
+    clock.advance(99);
+    expect(clock.pendingTimers()).toBe(1);
+    clock.advance(1);
+    expect(clock.pendingTimers()).toBe(0);
+    late.driver.destroy();
+  });
 });
 
 describe('🔴 -F — Starts hidden, and a step shows it by playing its OWN entrance', () => {

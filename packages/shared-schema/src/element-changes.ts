@@ -19,7 +19,8 @@ import type { Element } from './elements.js';
  *   still runs on top of it.
  * - `textColor` / `backgroundColor` / `fill` / `stroke` — the SAME CSS property the `color` binding
  *   writes for that kind, so an element recolours identically whichever mechanism drove it.
- * - `blink` — the whole element blinks while the set is active or for an optional duration.
+ * - `blink` — visibility or an applicable colour alternates at a configurable period while the
+ *   set is active or for an optional duration.
  * - `image` — an `image` element shows another picture of the project or the shared library.
  */
 export const ELEMENT_CHANGE_PROPERTIES = [
@@ -37,6 +38,11 @@ export type ElementChangeProperty = (typeof ELEMENT_CHANGE_PROPERTIES)[number];
 /** The four colour properties — one CSS property per element kind (`zoneColorTargets`). */
 export const COLOR_CHANGE_PROPERTIES = ['textColor', 'backgroundColor', 'fill', 'stroke'] as const;
 export type ColorChangeProperty = (typeof COLOR_CHANGE_PROPERTIES)[number];
+
+/** A period is one full cycle, with equal time in both states. */
+export const DEFAULT_STEP_BLINK_PERIOD_MS = 1000;
+export const MIN_STEP_BLINK_PERIOD_MS = 400;
+export const MAX_STEP_BLINK_PERIOD_MS = 10_000;
 
 /** A picture an `image` change swaps in: the same reference an image element carries. */
 export const ImageChangeValueSchema = z.object({
@@ -61,6 +67,15 @@ export const ElementChangeSchema = z.discriminatedUnion('property', [
     property: z.literal('blink'),
     value: z.boolean(),
     durationMs: z.number().int().positive().safe().optional(),
+    periodMs: z
+      .number()
+      .int()
+      .min(MIN_STEP_BLINK_PERIOD_MS)
+      .max(MAX_STEP_BLINK_PERIOD_MS)
+      .optional(),
+    color: z
+      .object({ property: z.enum(COLOR_CHANGE_PROPERTIES), value: HexColorSchema })
+      .optional(),
   }),
   z.object({ elementId: IdSchema, property: z.literal('image'), value: ImageChangeValueSchema }),
 ]);
