@@ -51,4 +51,5 @@ Windows Chromium passed all 16 focused scenarios. The Bridge integration test pe
 - [x] Cancel capture from the cell or with Escape and preserve the current draft.
 - [x] Windows Chromium restored F1 after Space and after clearing Play on layer 99, kept a
       different pending edit, and retained that edit after Apply and reopening the dialog.
-- [ ] Record the carrying Linux Playwright result.
+- [x] The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/48288582574/job/148249841624)
+      passed the single-cell undo and recording-cancel scenario on `1a8676c4`.

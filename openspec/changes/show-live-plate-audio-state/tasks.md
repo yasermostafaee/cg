@@ -18,4 +18,5 @@
 - [x] Windows Chromium verified the speaker and frame name when enabling a shown plate, and that
       arming its held sibling adds no mark. PANIC removed the active mark. DOM tests cover the
       held, locked, unverified, and disconnected cases.
-- [ ] Record the carrying Linux E2E run for the named frame marks.
+- [x] The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/48288582574/job/148249841624)
+      passed the named programme-audio frame marks and PANIC scenario on `1a8676c4`.

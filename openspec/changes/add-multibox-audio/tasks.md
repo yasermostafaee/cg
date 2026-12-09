@@ -248,5 +248,6 @@ monitor channel remains a proposal for other monitoring workflows.
       held and unseated paths keep their intent-only behavior.
       All 34 cases in `live-plate-audio-verbs.integration.test.ts` passed on Windows.
 - [x] Windows Chromium verified that both controls request the fade and fader changes use ordinary timing.
-- [ ] Record the carrying Linux Playwright job.
+- [x] The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/48288582574/job/148249841624)
+      passed the explicit ON and OFF fade request scenario on `1a8676c4`.
 - [ ] Listen to the programme fade on the target station and verify immediate PANIC.
