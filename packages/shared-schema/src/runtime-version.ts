@@ -1,6 +1,6 @@
 import { isTimedBlink, type ElementChange } from './element-changes.js';
 import type { Element } from './elements.js';
-import { REFERENCE_FRAME, type Scene } from './scene.js';
+import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
 
 /**
  * 🔴 **`B-196` — THE RUNTIME CONTRACT VERSION, and the ONE comparison anybody makes with it.**
@@ -64,8 +64,9 @@ import { REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.3 preserves calendar rows across file updates and applies dated overrides.
  * 1.3.4 ends a countdown Step's timed blink and animates a scheduled Repeater's item exit.
  * 1.3.5 supports configurable blink periods and alternate colours in countdown Steps.
+ * 1.3.6 plays the active composition backwards between Loop Cycle passes.
  */
-export const CG_RUNTIME_VERSION = '1.3.5';
+export const CG_RUNTIME_VERSION = '1.3.6';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -77,17 +78,32 @@ const EDITABLE_CALENDAR_REPEATER_RUNTIME_VERSION = '1.3.3';
 const TIMED_STEP_BLINK_RUNTIME_VERSION = '1.3.4';
 const SCHEDULED_REPEATER_EXIT_RUNTIME_VERSION = '1.3.4';
 const CONFIGURABLE_STEP_BLINK_RUNTIME_VERSION = '1.3.5';
+const PING_PONG_CYCLE_RUNTIME_VERSION = '1.3.6';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
 export function requiredRuntimeVersionForScene(
   scene: Pick<
     Scene,
-    'layers' | 'compositions' | 'lookGroups' | 'outputReference' | 'controlLiveLayout'
+    | 'layers'
+    | 'compositions'
+    | 'lookGroups'
+    | 'outputReference'
+    | 'controlLiveLayout'
+    | 'playout'
+    | 'lifecycle'
   >,
   requiresLivePlatePaintOrder = false,
 ): string {
   const compositions = [scene, ...(scene.compositions ?? [])];
+  if (
+    compositions.some((composition) => {
+      const playout = playoutOf(composition);
+      return playout.mode === 'loop-cycle' && playout.loopDirection === 'ping-pong';
+    })
+  ) {
+    return PING_PONG_CYCLE_RUNTIME_VERSION;
+  }
   const hasElement = (matches: (element: Element) => boolean): boolean => {
     const visit = (element: Element): boolean =>
       matches(element) || (element.type === 'container' && element.children.some(visit));

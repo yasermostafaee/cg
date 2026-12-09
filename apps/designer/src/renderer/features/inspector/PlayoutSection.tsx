@@ -1004,6 +1004,28 @@ export function PlayoutSection({ scene }: { scene: Scene }): JSX.Element {
         </InfoTip>
       </div>
 
+      {mode === 'loop-cycle' && (
+        <div className={cls.infoRow}>
+          <span className={s.label}>loop direction</span>
+          <Select
+            style={selectStyle}
+            aria-label="Loop direction"
+            value={playout.loopDirection ?? 'forward'}
+            onChange={(event) =>
+              designerStore.setPlayout({
+                loopDirection: event.target.value === 'ping-pong' ? 'ping-pong' : 'forward',
+              })
+            }
+          >
+            <option value="forward">Forward</option>
+            <option value="ping-pong">Ping-pong</option>
+          </Select>
+          <InfoTip title="Loop direction">
+            <p>Ping-pong plays the composition frames backwards between forward passes.</p>
+          </InfoTip>
+        </div>
+      )}
+
       {(lifecycle !== undefined || staticMediaHold) && (
         <div className={staticMediaHold ? cls.infoRow : s.row}>
           <span className={s.label}>on hold</span>

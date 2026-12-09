@@ -184,8 +184,10 @@ export interface PlayoutControllerOptions {
  * is on screen there) and NOT `idle` (the composition has not settled and `stop()` still has a
  * cycle to end). Giving it its own name is what lets `resume()` re-arm it and `stop()` cut it
  * short without either having to guess which kind of wait a pending timer represents.
+ * A Ping-pong return has its own phase because it paints after a forward Outro and
+ * before the next forward pass starts.
  */
-type Phase = 'idle' | 'intro' | 'hold' | 'outro' | 'gap';
+type Phase = 'idle' | 'intro' | 'hold' | 'outro' | 'gap' | 'reverse';
 
 interface NormalizedClock {
   raf: (cb: (timestamp: number) => void) => number;
@@ -370,6 +372,8 @@ export class PlayoutController {
     // `onOutroEnd()`'s terminal branch before any `stop()` does.
     this.exitRequested = true;
     this.cyclesLeft = 1;
+    if (this.phase === 'reverse') this.stopDriver();
+    if (this.phase === 'gap' && this.o.playout.loopDirection === 'ping-pong') this.clearHold();
   }
 
   /**
@@ -478,6 +482,15 @@ export class PlayoutController {
       // with none.
       this.o.onSelfEnd?.();
       this.o.onSettle();
+      return;
+    }
+    if (
+      this.phase === 'reverse' ||
+      (this.phase === 'gap' && this.o.playout.loopDirection === 'ping-pong')
+    ) {
+      // The forward pass is already over. Between passes the count is exactly the
+      // number still to start, including zero while the return is visibly running.
+      this.cyclesLeft = remaining;
       return;
     }
     this.cyclesLeft = remaining + 1;
@@ -886,6 +899,10 @@ export class PlayoutController {
         return;
       }
     }
+    this.settleAfterPass();
+  }
+
+  private settleAfterPass(): void {
     this.phase = 'idle';
     this.settled = true;
     this.announceExit();
@@ -913,9 +930,16 @@ export class PlayoutController {
    * for one, which is the defect this feature exists to let an author OPT INTO.
    */
   private beginNextPass(): void {
-    const start = (): void => {
+    const restart = (): void => {
       this.o.onCycleRestart?.();
       this.startIntro();
+    };
+    const start = (): void => {
+      if (this.o.playout.loopDirection === 'ping-pong') {
+        if (!this.exitRequested) this.playReturn(restart);
+        return;
+      }
+      restart();
     };
     const gapMs = delayMsOf(this.o.playout);
     if (gapMs <= 0) {
@@ -924,6 +948,31 @@ export class PlayoutController {
     }
     this.phase = 'gap';
     this.scheduleHold(gapMs, start);
+  }
+
+  private playReturn(restart: () => void): void {
+    this.stopDriver();
+    const range = this.o.active;
+    if (range.out <= range.in) {
+      restart();
+      return;
+    }
+    this.phase = 'reverse';
+    this.startFrameDriver(
+      range,
+      (position) => {
+        const frame = range.out - (position - range.in);
+        // Paint this scope's timeline only. Independent content and media re-arm
+        // at the next forward pass through the existing lifecycle callbacks.
+        this.o.applyFrame(frame);
+        this.o.observeFrame?.(frame);
+      },
+      () => {
+        if (this.phase !== 'reverse' || this.exitRequested) return;
+        if (this.cyclesLeft === 0) this.settleAfterPass();
+        else restart();
+      },
+    );
   }
 
   /** Emit `onExitStart` once per exit (the graphic is going off air). */
@@ -1013,11 +1062,19 @@ export class PlayoutController {
       onEnd();
       return;
     }
+    this.startFrameDriver({ in: inF, out: outF }, applyLifecycleFrame, onEnd);
+  }
+
+  private startFrameDriver(
+    range: FrameRange,
+    onFrame: (frame: number) => void,
+    onEnd: () => void,
+  ): void {
     this.driver = new FrameDriver({
       frameRate: this.o.frameRate,
-      range: { in: inF, out: outF },
+      range,
       mode: 'once',
-      onFrame: applyLifecycleFrame,
+      onFrame,
       onEnd,
       raf: this.clock.raf,
       cancel: this.clock.cancel,

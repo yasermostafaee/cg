@@ -105,6 +105,11 @@ the effect.
   visible rows at their expiry times. A calendar schedule resolves each city's time from the
   active date at its configured offset. Pause-safe item entrance/exit motion uses the shared
   transition sampler and exits join the existing element-outro ledger),
+- **returns through composition frames** for a Ping-pong Loop cycle. After the forward Outro
+  and the authored delay, PlayoutController uses a once-only FrameDriver to paint the active
+  range in descending order. The same scope renderer applies native animation and visibility,
+  and the following forward pass runs the usual content and media re-arm. Finite repeats count
+  forward passes and settle at the last Outro,
 - **plays Upcoming Programs** through the dedicated authored element and shared sequence lifecycle.
   The first visible page and the exiting page resolve their own Entrance and Exit effects. The
   runtime animates either the page group or its cards at logical stagger offsets. A delayed card

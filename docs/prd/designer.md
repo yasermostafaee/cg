@@ -7238,3 +7238,15 @@ the same element.
 - WHEN a step has several changes to one element THEN the Changes table shows its heading once
   and lets the author edit or remove each change inside that row. The filter and Add change stay
   available. The step list is visually distinct from the editor and identifies the selected step.
+
+## [~] D-223 — Ping-pong direction for Loop cycle ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/ping-pong-loop-cycle/`
+
+**What:** Designer authors can use Forward or Ping-pong for Loop cycle. Ping-pong runs the active composition frames backward between forward passes in Designer playback, exported VCG and single-file HTML.
+
+**Acceptance:**
+
+- WHEN the author selects Ping-pong THEN a forward Intro, Hold and Outro play. If another pass remains, the graphic waits its configured delay and returns through its authored frames at the original frame rate.
+- WHEN a finite repeat is configured THEN it counts forward passes and finishes on its final normal Outro. One pass plays forward once.
+- WHEN playback pauses during the delay or return THEN Resume continues from the paused position. Stop ends the pending repetition through the normal exit.
+- WHEN the timeline returns THEN independent media and content follow their own lifecycle and re-arm only at the next forward pass.
+- WHEN an active Ping-pong graphic is exported THEN its runtime requirement is 1.3.6. Existing Forward scenes retain their current runtime requirements.

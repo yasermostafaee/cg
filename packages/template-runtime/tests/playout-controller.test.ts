@@ -61,6 +61,8 @@ function make(
     hasAnimation?: boolean;
     waitForContent?: () => Promise<void> | null;
     observeFrame?: (frame: number) => void;
+    onCycleRestart?: () => void;
+    onContentStart?: () => void;
   } = {},
 ): Harness {
   const clock = makeClock();
@@ -77,6 +79,8 @@ function make(
     onSettle: () => events.push('settle'),
     waitForContent: opts.waitForContent,
     observeFrame: opts.observeFrame,
+    onCycleRestart: opts.onCycleRestart,
+    onContentStart: opts.onContentStart,
     clock,
   });
   return { controller, frames, events, clock };
@@ -214,6 +218,144 @@ describe('PlayoutController', () => {
     h.clock.advance(1000); // cycle 1 outro → cycle 2 intro (not final, no exit)
     expect(h.events).toEqual([]);
     h.clock.advance(1000); // cycle 2 outro → final settle
+    expect(h.events).toEqual(['exit', 'settle']);
+  });
+
+  it('ping-pong returns through authored frames before rearming content for the next forward pass', () => {
+    const observed: number[] = [];
+    const content: string[] = [];
+    const h = make(
+      { mode: 'loop-cycle', holdMs: 200, repeat: 2, loopDirection: 'ping-pong' },
+      {
+        hasAnimation: true,
+        observeFrame: (frame) => observed.push(frame),
+        onCycleRestart: () => content.push('rearm'),
+        onContentStart: () => content.push('start'),
+      },
+    );
+    h.controller.play();
+    h.clock.advance(800);
+    expect(h.frames.at(-1)).toBe(40);
+    expect(content).toEqual(['start']);
+    h.clock.advance(199);
+    expect(h.frames.at(-1)).toBe(40);
+    h.clock.advance(1);
+    h.clock.advance(200);
+    expect(h.frames.at(-1)).toBe(50);
+
+    h.clock.advance(200);
+    h.clock.advance(300);
+    expect(h.frames.slice(-3)).toEqual([50, 40, 25]);
+    expect(observed.slice(-3)).toEqual([50, 40, 25]);
+    expect(content).toEqual(['start']);
+    expect(h.events).toEqual([]);
+    h.clock.advance(500);
+    expect(h.frames.at(-1)).toBe(0);
+    expect(content).toEqual(['start', 'rearm']);
+
+    h.clock.advance(800);
+    expect(content).toEqual(['start', 'rearm', 'start']);
+    h.clock.advance(200);
+    h.clock.advance(200);
+    expect(h.frames.at(-1)).toBe(50);
+    expect(h.events).toEqual(['exit', 'settle']);
+    const length = h.frames.length;
+    h.clock.advance(2000);
+    expect(h.frames).toHaveLength(length);
+  });
+
+  it('ping-pong with one pass completes its forward outro without starting a return', () => {
+    const h = make(
+      { mode: 'loop-cycle', holdMs: 200, repeat: 1, loopDirection: 'ping-pong' },
+      { hasAnimation: true },
+    );
+    h.controller.play();
+    h.clock.advance(800);
+    h.clock.advance(200);
+    h.clock.advance(100);
+    expect(h.frames.at(-1)).toBe(45);
+    h.clock.advance(100);
+    // The timer starts the Outro and the same clock tick paints its first rAF at 40.
+    expect(h.frames).toEqual([0, 40, 40, 40, 45, 50]);
+    expect(h.events).toEqual(['exit', 'settle']);
+  });
+
+  it('ping-pong pauses and resumes both the end gap and the return and stops through the authored outro', () => {
+    const h = make(
+      {
+        mode: 'loop-cycle',
+        holdMs: 100,
+        repeat: 'infinite',
+        delayMs: 300,
+        loopDirection: 'ping-pong',
+      },
+      { hasAnimation: true },
+    );
+    h.controller.play();
+    h.clock.advance(800);
+    h.clock.advance(100);
+    h.clock.advance(200);
+    const endOfPass = h.frames.length;
+    h.clock.advance(125);
+    h.controller.pause();
+    h.clock.advance(2000);
+    expect(h.frames).toHaveLength(endOfPass);
+    h.controller.resume();
+    h.clock.advance(174);
+    expect(h.frames).toHaveLength(endOfPass);
+    h.clock.advance(1);
+    h.clock.advance(300);
+    expect(h.frames.at(-1)).toBe(35);
+    h.controller.pause();
+    h.clock.advance(2000);
+    expect(h.frames.at(-1)).toBe(35);
+    h.controller.resume();
+    h.clock.advance(100);
+    expect(h.frames.at(-1)).toBe(30);
+
+    h.controller.markFinalCycle();
+    h.clock.advance(2000);
+    expect(h.frames.at(-1)).toBe(30);
+    expect(h.events).toEqual([]);
+    h.controller.stop();
+    h.clock.advance(200);
+    expect(h.frames.slice(-3)).toEqual([30, 40, 50]);
+    expect(h.events).toEqual(['exit', 'settle']);
+  });
+
+  it('ping-pong counts exactly the requested upcoming forward passes when edited during return', () => {
+    let rearms = 0;
+    const h = make(
+      { mode: 'loop-cycle', holdMs: 100, repeat: 'infinite', loopDirection: 'ping-pong' },
+      { onCycleRestart: () => rearms++ },
+    );
+    h.controller.play();
+    h.clock.advance(100);
+    h.clock.advance(400);
+    expect(h.frames.at(-1)).toBe(30);
+    h.controller.setRemainingPasses(1);
+    h.clock.advance(600);
+    expect(rearms).toBe(1);
+    h.clock.advance(100);
+    expect(h.events).toEqual(['exit', 'settle']);
+    expect(rearms).toBe(1);
+  });
+
+  it('ping-pong cancels a pending return when Stop is requested during the end gap', () => {
+    let rearms = 0;
+    const h = make(
+      { mode: 'loop-cycle', holdMs: 100, repeat: 2, delayMs: 300, loopDirection: 'ping-pong' },
+      { onCycleRestart: () => rearms++ },
+    );
+    h.controller.play();
+    h.clock.advance(100);
+    expect(h.frames).toEqual([40, 50]);
+
+    h.controller.markFinalCycle();
+    h.clock.advance(2000);
+    expect(h.frames).toEqual([40, 50]);
+    expect(rearms).toBe(0);
+    h.controller.stop();
     expect(h.events).toEqual(['exit', 'settle']);
   });
 

@@ -178,6 +178,17 @@ describe('TIMING-BUILD-21 §4 — repeat and delay have an authored home', () =>
     expect(byLabel('Delay between passes in milliseconds')).not.toBeNull();
   });
 
+  it('authors Loop direction separately from repeat and delay', () => {
+    mount(scene({ mode: 'loop-cycle', repeat: 3, delayMs: 200 } as Playout));
+    expect(bySelect('Loop direction')?.value).toBe('forward');
+    expect(storedPlayout()?.loopDirection).toBeUndefined();
+    selectValue('Loop direction', 'ping-pong');
+    expect(storedPlayout()).toMatchObject({ loopDirection: 'ping-pong', repeat: 3, delayMs: 200 });
+    selectValue('Loop direction', 'forward');
+    expect(bySelect('Loop direction')?.value).toBe('forward');
+    expect(storedPlayout()).toMatchObject({ loopDirection: 'forward', repeat: 3, delayMs: 200 });
+  });
+
   it('neither appears for auto-out — one pass has no count and no gap between passes', () => {
     // A gap BETWEEN passes is meaningless where there is only ever one pass; offering it would
     // be a dead control, which is the same rule the hold-source select already follows.

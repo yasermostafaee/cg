@@ -117,6 +117,8 @@ const PlayoutObjectSchema = z.object({
    * one") and carries its own floor — see `StackItemTimingOverrideSchema`.
    */
   repeat: z.union([z.number().int().min(1), z.literal('infinite')]).optional(),
+  /** Ping-pong plays the active composition backwards between forward passes. */
+  loopDirection: z.enum(['forward', 'ping-pong']).optional(),
   /**
    * 🔴 THE GAP BETWEEN PASSES — dead air deliberately left between one pass ending and the
    * next beginning, so a looped template breathes instead of restarting the instant it ends.

@@ -239,6 +239,61 @@ describe('D-173 — Preview command workspace', () => {
     expect(previewDisplayFrame(loopScene, 50, 2_100, { repeat: 2 })).toBe(50); // settled
   });
 
+  it('projects one active-range return after each nonfinal Ping-pong pass and delay', () => {
+    const scene = timingScene({
+      lifecycle: { outPoint: 40 },
+      playout: {
+        mode: 'loop-cycle',
+        loopDirection: 'ping-pong',
+        holdSource: 'timed',
+        holdMs: 200,
+        delayMs: 100,
+        repeat: 2,
+      },
+    });
+    const frames = [
+      [0, 10],
+      [700, 40], // Forward Hold.
+      [1000, 50], // First Outro.
+      [1250, 60], // Delay parks at the active end.
+      [1300, 60],
+      [1320, 59],
+      [1800, 35], // Reverse crosses Out point without taking the Hold.
+      [2280, 11],
+      [2300, 10], // Second forward pass.
+      [2320, 11],
+      [3000, 40], // Second Hold.
+      [3500, 60],
+      [3900, 60], // No delay or return follows the final pass.
+    ] as const;
+    for (const [ms, expected] of frames) {
+      expect(previewDisplayFrame(scene, 60, ms)).toBe(expected);
+      expect(canvasDisplayFrame(scene, 60, ms)).toBe(expected);
+    }
+    expect(previewElapsedLimitMs(scene)).toBe(3500);
+    expect(canvasDisplayLimitMs(scene)).toBe(3500);
+    expect(shouldDeferPreviewNaturalStop(scene, 3499, 3500)).toBe(true);
+    expect(shouldDeferPreviewNaturalStop(scene, 3500, 3500)).toBe(false);
+    expect(previewElapsedLimitMs(scene, { repeat: 1 })).toBe(1200);
+    expect(previewDisplayFrame(scene, 60, 1800, { repeat: 1 })).toBe(60);
+    expect(previewElapsedLimitMs(scene, { repeat: 'infinite' })).toBeNull();
+    expect(previewDisplayFrame(scene, 60, 4100, { repeat: 'infinite' })).toBe(35);
+  });
+
+  it('keeps animated Ping-pong frames on runtime telemetry', () => {
+    const scene = timingScene({
+      lifecycle: { outPoint: 40 },
+      playout: { mode: 'loop-cycle', loopDirection: 'ping-pong', repeat: 2 },
+      layers: [
+        {
+          children: [{ animation: { tracks: { opacity: { keyframes: [{}] } } } }],
+        },
+      ] as unknown as Scene['layers'],
+    });
+    expect(previewDisplayFrame(scene, 37, 1500)).toBe(37);
+    expect(canvasDisplayFrame(scene, 37, 1500)).toBe(37);
+  });
+
   it('B-380 projects an empty Canvas lifecycle through Intro, Hold and Outro', () => {
     const staticScene = timingScene({
       activeRange: { in: 0, out: 50 },

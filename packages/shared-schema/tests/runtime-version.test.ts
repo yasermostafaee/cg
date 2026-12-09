@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementChange } from '../src/element-changes.js';
+import { PlayoutSchema } from '../src/scene.js';
 import {
   AudioElementSchema,
   ClockElementSchema,
@@ -126,6 +127,24 @@ describe('authored output reference runtime floor', () => {
       requiredRuntimeVersionForScene({
         layers: [],
         outputReference: { width: 1920, height: 1080 },
+      }),
+    ).toBe('1.1.0');
+  });
+});
+
+describe('Loop Cycle direction', () => {
+  it('raises the runtime floor only for enabled Ping-pong', () => {
+    const scene = { layers: [], lifecycle: { outPoint: 40 } };
+    const legacy = { mode: 'loop-cycle', repeat: 2 } as const;
+    expect(PlayoutSchema.parse(legacy)).toEqual(legacy);
+    const pingPong = PlayoutSchema.parse({ ...legacy, loopDirection: 'ping-pong' });
+    expect(pingPong).toEqual({ ...legacy, loopDirection: 'ping-pong' });
+    expect(requiredRuntimeVersionForScene({ ...scene, playout: pingPong })).toBe('1.3.6');
+    expect(requiredRuntimeVersionForScene({ ...scene, playout: legacy })).toBe('1.1.0');
+    expect(
+      requiredRuntimeVersionForScene({
+        ...scene,
+        playout: { ...pingPong, mode: 'manual' },
       }),
     ).toBe('1.1.0');
   });

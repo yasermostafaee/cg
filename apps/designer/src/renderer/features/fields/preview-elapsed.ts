@@ -29,7 +29,8 @@ function withRootTimingOverride(scene: Scene, override?: PreviewRootTimingOverri
 /**
  * D-173/B-382 — Runtime-owned roots retain their existing completion policy. Empty/static roots
  * instead follow the authored Preview contract: Static and Freeze cap at nominal duration,
- * Manual Middle loop stays open, and finite Auto-out / Loop-cycle includes Hold and delay.
+ * Manual Middle loop stays open, and finite Auto-out / Loop-cycle includes Hold and the intervals
+ * between passes.
  */
 export function previewElapsedLimitMs(
   scene: Scene,
@@ -123,14 +124,18 @@ export function canvasDisplayFrame(scene: Scene, runtimeFrame: number, elapsedMs
 
   const repeats = repeatOf(playout);
   const delayMs = delayMsOf(playout);
+  const returnMs = loopReturnMs(playout, range, frameMs);
   if (repeats !== 'infinite') {
-    const totalMs = repeats * passMs + Math.max(0, repeats - 1) * delayMs;
+    const totalMs = repeats * passMs + Math.max(0, repeats - 1) * (delayMs + returnMs);
     if (elapsed >= totalMs) return range.out;
   }
-  const cycleMs = passMs + delayMs;
+  const cycleMs = passMs + delayMs + returnMs;
   if (cycleMs <= 0) return range.out;
   const cycleElapsedMs = elapsed % cycleMs;
-  return cycleElapsedMs >= passMs ? range.out : frameInPass(cycleElapsedMs);
+  if (cycleElapsedMs < passMs) return frameInPass(cycleElapsedMs);
+  const returnElapsedMs = cycleElapsedMs - passMs - delayMs;
+  if (returnElapsedMs < 0 || returnMs === 0) return range.out;
+  return Math.max(range.in, range.out - Math.floor(returnElapsedMs / frameMs));
 }
 
 /** Milliseconds until a synthetic Canvas lifecycle settles, or `null` while it holds/repeats. */
@@ -154,7 +159,17 @@ function finiteAutoLifecycleLimitMs(scene: Scene): number | null {
 
   const repeats = repeatOf(playout);
   if (repeats === 'infinite') return null;
-  return repeats * passMs + Math.max(0, repeats - 1) * delayMsOf(playout);
+  const betweenPassesMs = delayMsOf(playout) + loopReturnMs(playout, range, 1000 / scene.frameRate);
+  return repeats * passMs + Math.max(0, repeats - 1) * betweenPassesMs;
+}
+
+/** A Ping-pong return sweeps the active range once without replaying the forward Hold. */
+function loopReturnMs(
+  playout: Playout,
+  range: ReturnType<typeof activeRangeOf>,
+  frameMs: number,
+): number {
+  return playout.loopDirection === 'ping-pong' ? (range.out - range.in) * frameMs : 0;
 }
 
 /**
