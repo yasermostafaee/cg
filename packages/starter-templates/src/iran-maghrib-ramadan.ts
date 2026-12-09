@@ -183,6 +183,7 @@ const cities: RepeaterElement = {
       utcOffsetMinutes: 210,
       timesFieldId: 'maghribMinutes',
       displayFieldId: 'maghrib',
+      rowKeyFieldId: 'city',
     },
   },
   items: iranMaghribItems,

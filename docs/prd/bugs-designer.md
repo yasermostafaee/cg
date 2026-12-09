@@ -5010,3 +5010,9 @@ are undone together. Existing destinations and presets retain their authored set
 **Repro / Actual:** Rehearse a countdown with an At zero picture change inside a Repeater. Refreshing asset URLs or reapplying row values can replace the active picture with the base image. A hidden background prepared for a Show in one step can also appear in a different step that changes only its opacity.
 
 **Expected / regression:** The active step picture remains selected through browser repaints, URL resolution and updates to the base image. Leaving the step restores the latest base. An authored-hidden Rectangle shows only in a step with an explicit Show.
+
+## [~] B-476 — Preserve Excel clock times and local timestamps in Repeater workbooks ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/read-excel-clock-times/`
+
+**Repro / Actual:** Type a time such as `19:28` into an Excel Repeater workbook and import it. The row shows the stored day fraction. A typed date with a time likewise arrives as its numeric serial.
+
+**Expected / regression:** Excel time-formatted cells import as a clock string. Date-and-time cells import as an offset-free local timestamp using the workbook's 1900 or 1904 date system. Ordinary numeric and text identifiers retain their values. [Excel number formats](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.numberingformat), [Excel date systems](https://support.microsoft.com/en-us/excel/date-systems-in-excel).

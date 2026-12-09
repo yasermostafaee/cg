@@ -1040,6 +1040,7 @@ const RepeaterCalendarSchema = z.object({
   utcOffsetMinutes: z.number().int().min(-840).max(840),
   timesFieldId: IdSchema,
   displayFieldId: IdSchema,
+  rowKeyFieldId: IdSchema.optional(),
 });
 export type RepeaterCalendar = z.infer<typeof RepeaterCalendarSchema>;
 
@@ -1054,13 +1055,13 @@ export const RepeaterScheduleSchema = z
   .refine(
     ({ calendar, targetFieldId }) => {
       if (calendar === undefined) return true;
-      return (
-        new Set(['id', targetFieldId, calendar.timesFieldId, calendar.displayFieldId]).size === 4
-      );
+      const fields = ['id', targetFieldId, calendar.timesFieldId, calendar.displayFieldId];
+      if (calendar.rowKeyFieldId !== undefined) fields.push(calendar.rowKeyFieldId);
+      return new Set(fields).size === fields.length;
     },
     {
       path: ['calendar'],
-      message: 'Calendar time, display and target fields must be distinct row values',
+      message: 'Calendar time, display, target and row key fields must be distinct row values',
     },
   );
 export type RepeaterSchedule = z.infer<typeof RepeaterScheduleSchema>;

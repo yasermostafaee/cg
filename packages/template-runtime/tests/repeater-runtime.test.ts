@@ -290,7 +290,7 @@ function scheduledCity(id: number, time: number) {
   return { id: String(id), target: new Date(time).toISOString(), name: `City ${String(id)}` };
 }
 
-function repeaterCalendarScene(): Scene {
+function repeaterCalendarScene(editable = false): Scene {
   const child = scheduledChild(true);
   const [layer] = child.layers;
   const label = layer?.children.find((element) => element.type === 'text');
@@ -298,7 +298,19 @@ function repeaterCalendarScene(): Scene {
   layer.children.push({ ...label, id: 'time-label', text: 'unset' });
   child.fields?.push({ id: 'time', label: 'Time', required: false, type: 'text', default: '' });
   child.bindings?.push({ fieldId: 'time', target: { kind: 'text', elementId: 'time-label' } });
+  const items = [
+    { id: 'city-a', name: 'Arak', minutes: [null, 1_070] },
+    { id: 'city-b', name: 'Yazd', minutes: [1_020, 1_025] },
+    { id: 'city-c', name: 'Tehran', minutes: [1_023, 1_030] },
+    { id: 'city-d', name: 'Qom', minutes: [1_022, -1] },
+  ];
   return repeaterScene({
+    ...(editable
+      ? {
+          fields: [{ id: 'rows', label: 'Rows', required: false, type: 'list', default: items }],
+          bindings: BOUND.bindings,
+        }
+      : {}),
     comp: child,
     element: {
       schedule: {
@@ -311,14 +323,10 @@ function repeaterCalendarScene(): Scene {
           utcOffsetMinutes: 210,
           timesFieldId: 'minutes',
           displayFieldId: 'time',
+          ...(editable ? { rowKeyFieldId: 'name' } : {}),
         },
       },
-      items: [
-        { id: 'city-a', name: 'Arak', minutes: [null, 1_070] },
-        { id: 'city-b', name: 'Yazd', minutes: [1_020, 1_025] },
-        { id: 'city-c', name: 'Tehran', minutes: [1_023, 1_030] },
-        { id: 'city-d', name: 'Qom', minutes: [1_022, -1] },
-      ],
+      items,
     },
     playout: { mode: 'manual' },
   });
@@ -774,6 +782,74 @@ describe('calendar repeater', () => {
     expect(clock.pendingTimers()).toBe(0);
     runtime.remove();
   });
+
+  it('uses a reordered workbook deadline on one date and preserves tomorrow’s timetable', async () => {
+    const override = Date.parse('2027-02-08T16:50:00+03:30');
+    const clock = makeClock(override - 2_000);
+    const runtime = createRuntime(repeaterCalendarScene(true), { skipFontLoad: true, clock });
+    await runtime.play({});
+    await run(clock, 1_000);
+
+    await runtime.update({
+      rows: [
+        { id: 'file-1', name: 'Tehran' },
+        { id: 'file-2', name: 'YAZD', target: '2027-02-08T16:50:00', time: '21:00' },
+        { id: 'file-3', name: 'Qom' },
+        { id: 'file-4', name: 'Arak' },
+      ],
+    });
+    const [yazd, qom] = cells();
+    expect(rowTexts()).toEqual(['YAZD', 'Qom']);
+    expect(scheduledTimes()).toEqual(['16:50', '17:02']);
+    expect(countdownStep(yazd)).toBe('b');
+    clock.advance(1_000);
+    expect(countdownStep(yazd)).toBe('0');
+    expect(countdownStep(qom)).toBe('b');
+    clock.advance(29_999);
+    expect(cells()[0]).toBe(yazd);
+    clock.advance(1);
+    expect(rowTexts()).toEqual(['Qom', 'Tehran']);
+    expect(scheduledTimes()).toEqual(['17:02', '17:03']);
+
+    clock.advance(firstDay + oneDay - clock.now());
+    expect(rowTexts()).toEqual(['YAZD', 'Tehran']);
+    expect(scheduledTimes()).toEqual(['17:05', '17:10']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it.each(['output', 'author'] as const)(
+    'uses the actual next local day for an out-of-season attached deadline in %s mode',
+    async (mode) => {
+      const midnight = Date.parse('2027-03-10T00:00:00+03:30');
+      const deadline = Date.parse('2027-03-09T23:31:00+01:00');
+      const clock = makeClock(midnight - 10_000);
+      const runtime = createRuntime(repeaterCalendarScene(true), {
+        skipFontLoad: true,
+        mode,
+        clock,
+      });
+      await runtime.play({
+        rows: [
+          { id: 'file-1', name: 'Special city', target: '2027-03-09T23:31:00+01:00' },
+          { id: 'file-2', name: 'Yazd' },
+        ],
+      });
+      expect(cells()).toHaveLength(0);
+
+      clock.advance(10_000);
+      const [city] = cells();
+      expect(rowTexts()).toEqual(['Special city']);
+      expect(scheduledTimes()).toEqual(['02:01']);
+      expect(countdownStep(city)).toBe('b');
+      clock.advance(deadline - midnight);
+      expect(countdownStep(city)).toBe('0');
+      clock.advance(30_000);
+      expect(cells()).toHaveLength(0);
+      expect(clock.pendingTimers()).toBe(0);
+      runtime.remove();
+    },
+  );
 
   it('rebases the out-of-season Designer sample at each Play and keeps the published times', async () => {
     const clock = makeClock(Date.parse('2026-12-09T14:00:00Z'));

@@ -5,6 +5,7 @@ import {
   migratePageListMarks,
   migrateScene,
   migrateScenePaths,
+  migrateMaghribCityKey,
   migrateTextFit,
   SceneSchema,
   type Element,
@@ -169,6 +170,7 @@ describe('TEXT-FIT-01 — the one spelling, and intent preserved', () => {
       migrateTextFit,
       migrateCountdownZones,
       migratePageListMarks,
+      migrateMaghribCityKey,
     ]);
   });
 });

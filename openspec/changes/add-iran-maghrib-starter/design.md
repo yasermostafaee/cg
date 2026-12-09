@@ -19,4 +19,8 @@ seconds a reached city expires. Local midnight can refresh an otherwise empty wi
 
 Designer author mode can rehearse the first available day when the season is inactive. The
 exported output uses the actual date and keeps cards empty outside the published schedule.
-Calendar schedules declare runtime 1.3.2.
+Calendar schedules declare runtime 1.3.2. The Maghrib starter declares 1.3.3 for
+date-and-time overrides and the city key used to carry the bundled timetable across workbook edits.
+Designer generates a sheet with a city column and one date-and-time column. The local time on air
+comes from that same deadline. A workbook from before this change may still include the old
+display-time column.

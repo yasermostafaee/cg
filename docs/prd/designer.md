@@ -7206,5 +7206,6 @@ engine media and audio readiness, and both scheduled air paths retain their own 
 - WHEN an author opens the Home card THEN Designer opens an editable, title-safe RTL graphic with six shaped city tiles over a shared background and a real rendered poster. The 1920 × 1080 frame is transparent outside the city lane and title. The on-air title names Ramadan without displaying a Hijri year.
 - WHEN the graphic plays during the Ramadan timetable THEN it uses the current Iran date and displays each city's fixed Maghrib time in Persian digits.
 - WHEN a visible city reaches its Maghrib time THEN its tile switches to a new palette with the same silhouette for 30 seconds, then makes room for the next eligible city.
-- WHEN Designer previews the graphic outside the timetable's dates THEN it rehearses a bundled day. The exported runtime shows dated rows only during the season.
+- WHEN Designer previews the unedited timetable outside its dates THEN it rehearses a bundled day. The exported runtime uses the bundled times during the season and explicit file deadlines on their own dates.
+- WHEN an author enters a city date and time together in the Repeater workbook THEN the timetable uses that deadline and derives the displayed local time from it. The generated workbook offers a single deadline column and leaves the bundled times for other dates available.
 - WHEN a user inspects the timetable THEN it has 30 times for each of the 31 provincial capitals. The published documentation records the date range, coordinate sources and calculation method.

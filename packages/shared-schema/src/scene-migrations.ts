@@ -32,6 +32,8 @@ export const SCENE_MIGRATIONS: readonly ((scene: Scene) => Scene)[] = [
   migrateCountdownZones,
   // `B-353` — a list field bound to a picture sequence is a page list, whatever its stored mark says.
   migratePageListMarks,
+  // D-221 — existing Maghrib projects use the same city key as the refreshed starter.
+  migrateMaghribCityKey,
 ];
 
 /** Run every registered migration over `scene`. Identity-preserving (see above). */
@@ -291,6 +293,34 @@ export function withUpcomingProgramsOutputItems(scene: Scene): Scene {
     return sampleItems.length === element.sampleItems?.length
       ? element
       : { ...element, sampleItems };
+  });
+}
+
+/** Make the original Maghrib starter's city roster safe to update from a workbook. */
+export function migrateMaghribCityKey(scene: Scene): Scene {
+  return mapSceneElements(scene, (element) => {
+    if (
+      element.type !== 'repeater' ||
+      element.id !== 'maghrib-cities' ||
+      element.compositionId !== 'comp-iran-maghrib-city'
+    ) {
+      return element;
+    }
+    const schedule = element.schedule;
+    const calendar = schedule?.calendar;
+    if (
+      calendar === undefined ||
+      calendar.rowKeyFieldId !== undefined ||
+      schedule?.targetFieldId !== 'targetTime' ||
+      calendar.timesFieldId !== 'maghribMinutes' ||
+      calendar.displayFieldId !== 'maghrib'
+    ) {
+      return element;
+    }
+    return {
+      ...element,
+      schedule: { ...schedule, calendar: { ...calendar, rowKeyFieldId: 'city' } },
+    };
   });
 }
 

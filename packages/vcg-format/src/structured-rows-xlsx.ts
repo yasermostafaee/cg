@@ -361,16 +361,111 @@ function columnIndex(reference: string): number {
   return Math.max(0, value - 1);
 }
 
+type ExcelTemporalFormat = 'clock-minute' | 'clock-second' | 'date-time';
+
+// ISO/IEC 29500-1 §18.8.30 includes these clock and date/time formats without a numFmt entry.
+const BUILTIN_TEMPORAL_FORMATS: ReadonlyMap<string, ExcelTemporalFormat> = new Map([
+  ['18', 'clock-minute'],
+  ['19', 'clock-second'],
+  ['20', 'clock-minute'],
+  ['21', 'clock-second'],
+  ['22', 'date-time'],
+]);
+
+function customTemporalFormat(formatCode: string): ExcelTemporalFormat | undefined {
+  const sections = formatCode.replace(/"[^"]*"|[\\_*]./gu, '').split(';');
+  const code = (sections[0] ?? '')
+    .replace(/\[(?:\$[^\]]*|black|blue|cyan|green|magenta|red|white|yellow|color\s*\d+)\]/giu, '')
+    .replace(/am\/pm|a\/p|\s/giu, '')
+    .toLowerCase();
+  const time = /h{1,2}:?m{1,2}(:?s{1,2}(?:[.,]0+)?)?/u.exec(code);
+  if (time === null) return undefined;
+  const date = code.replace(time[0], '');
+  if (date === '') return time[1] === undefined ? 'clock-minute' : 'clock-second';
+  if (/^[dmy./-]+$/u.test(date) && /[dy]/u.test(date)) return 'date-time';
+  return undefined;
+}
+
+function temporalFormatsOfStyles(styles: string): readonly (ExcelTemporalFormat | undefined)[] {
+  const formats = new Map<string, string>();
+  for (const match of styles.matchAll(/<(?:\w+:)?numFmt\b([^>]*)>/gu)) {
+    const tag = match[1] ?? '';
+    const id = attribute(tag, 'numFmtId');
+    const code = attribute(tag, 'formatCode');
+    if (id !== undefined && code !== undefined) formats.set(id, code);
+  }
+  const named = /<(?:\w+:)?cellStyleXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellStyleXfs>/u.exec(
+    styles,
+  )?.[1];
+  const cells = /<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/u.exec(styles)?.[1];
+  const namedFormats = [...(named ?? '').matchAll(/<(?:\w+:)?xf\b([^>]*)>/gu)].map((match) =>
+    attribute(match[1] ?? '', 'numFmtId'),
+  );
+  return [...(cells ?? '').matchAll(/<(?:\w+:)?xf\b([^>]*)>/gu)].map((match) => {
+    const tag = match[1] ?? '';
+    const apply = attribute(tag, 'applyNumberFormat');
+    const inherited = namedFormats[Number(attribute(tag, 'xfId') ?? '0')];
+    const id =
+      (apply === '0' || apply === 'false'
+        ? inherited
+        : (attribute(tag, 'numFmtId') ?? inherited)) ?? '0';
+    const custom = formats.get(id);
+    return custom === undefined ? BUILTIN_TEMPORAL_FORMATS.get(id) : customTemporalFormat(custom);
+  });
+}
+
+function temporalCellValue(
+  value: number,
+  format: ExcelTemporalFormat | undefined,
+  date1904: boolean,
+): string | undefined {
+  if (format === undefined || value < 0) return undefined;
+  const secondsPerDay = 86_400;
+  const seconds = Math.round(value * secondsPerDay);
+  if (format === 'date-time') {
+    const day = Math.floor(seconds / secondsPerDay);
+    // The Windows date system includes the fictitious 1900-02-29 at serial 60.
+    if (!date1904 && (day === 0 || day === 60)) return undefined;
+    const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+    const correction = !date1904 && day > 60 ? secondsPerDay : 0;
+    // UTC here keeps the calendar arithmetic independent of the importer's timezone.
+    const date = new Date(epoch + (seconds - correction) * 1000);
+    if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() > 9999) return undefined;
+    return date.toISOString().slice(0, 19);
+  }
+  if (value >= 1) return undefined;
+  const hour = String(Math.floor(seconds / 3600) % 24).padStart(2, '0');
+  const minute = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  return format === 'clock-minute'
+    ? `${hour}:${minute}`
+    : `${hour}:${minute}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 function worksheetRows(
   worksheet: string,
   strings: readonly string[],
+  formats: readonly (ExcelTemporalFormat | undefined)[],
+  date1904: boolean,
 ): readonly (readonly (string | number | boolean)[])[] {
+  const columnStyles = [...worksheet.matchAll(/<(?:\w+:)?col\b([^>]*)>/gu)].flatMap((match) => {
+    const tag = match[1] ?? '';
+    const style = attribute(tag, 'style');
+    return style === undefined
+      ? []
+      : [{ first: Number(attribute(tag, 'min')), last: Number(attribute(tag, 'max')), style }];
+  });
   const rows: (string | number | boolean)[][] = [];
-  for (const rowMatch of worksheet.matchAll(/<(?:\w+:)?row\b[^>]*>([\s\S]*?)<\/(?:\w+:)?row>/gu)) {
+  for (const rowMatch of worksheet.matchAll(
+    /<(?:\w+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/gu,
+  )) {
+    const rowTag = rowMatch[1] ?? '';
+    const rowStyle = /^(?:1|true)$/u.test(attribute(rowTag, 'customFormat') ?? '')
+      ? attribute(rowTag, 's')
+      : undefined;
     const row: (string | number | boolean)[] = [];
     let fallbackColumn = 0;
-    for (const cellMatch of (rowMatch[1] ?? '').matchAll(
-      /<(?:\w+:)?c\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?c>/gu,
+    for (const cellMatch of (rowMatch[2] ?? '').matchAll(
+      /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/gu,
     )) {
       const tag = cellMatch[1] ?? '';
       const body = cellMatch[2] ?? '';
@@ -386,7 +481,15 @@ function worksheetRows(
       else if (type === 'str' || type === 'e') value = unxml(raw ?? '');
       else if (raw !== undefined && raw !== '') {
         const numeric = Number(raw);
-        value = Number.isFinite(numeric) ? numeric : unxml(raw);
+        const style =
+          attribute(tag, 's') ??
+          rowStyle ??
+          columnStyles.find(({ first, last }) => index + 1 >= first && index + 1 <= last)?.style ??
+          '0';
+        const format = formats[Number(style)];
+        value = Number.isFinite(numeric)
+          ? (temporalCellValue(numeric, format, date1904) ?? numeric)
+          : unxml(raw);
       }
       row[index] = value;
     }
@@ -402,7 +505,8 @@ function csvValue(value: string | number | boolean | undefined): string {
 
 /**
  * Read the visible `Data` sheet of a normal Excel workbook and return the same UTF-8 CSV contract
- * used by Designer and CG Control. Supports inline/shared strings, numbers and booleans.
+ * used by Designer and CG Control. Supports inline/shared strings, numbers and booleans, including
+ * numeric cells formatted as a clock time or date and time.
  */
 export async function structuredRowsXlsxToCsv(bytes: Uint8Array): Promise<string> {
   let files: Map<string, Uint8Array>;
@@ -415,7 +519,11 @@ export async function structuredRowsXlsxToCsv(bytes: Uint8Array): Promise<string
   }
   const path = worksheetPath(files);
   const worksheet = decoder.decode(files.get(path));
-  const rows = worksheetRows(worksheet, sharedStrings(files));
+  const styles = temporalFormatsOfStyles(decoder.decode(files.get('xl/styles.xml')));
+  const workbook = decoder.decode(files.get('xl/workbook.xml'));
+  const workbookProps = /<(?:\w+:)?workbookPr\b([^>]*)>/u.exec(workbook)?.[1] ?? '';
+  const date1904 = /^(?:1|true)$/u.test(attribute(workbookProps, 'date1904') ?? '');
+  const rows = worksheetRows(worksheet, sharedStrings(files), styles, date1904);
   if (rows.length === 0) {
     throw new Error('Excel structure: the workbook Data sheet is empty.');
   }

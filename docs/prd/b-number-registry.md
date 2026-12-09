@@ -4442,3 +4442,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-12-09 — Countdown rendering takes B-475
 
 - B-475 — Preserve hidden layers and the active Step picture in Preview, `docs/prd/bugs-designer.md`.
+
+### 2026-12-09 — Repeater workbook times take B-476
+
+- B-476 — Preserve Excel clock times and local timestamps in Repeater workbooks, `docs/prd/bugs-designer.md`.

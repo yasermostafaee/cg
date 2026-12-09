@@ -8,6 +8,7 @@ import {
   type DynamicField,
   type FieldDigits,
   type ImageFieldAssetOption,
+  type RepeaterElement,
   type Scene,
 } from '@cg/shared-schema';
 
@@ -179,13 +180,17 @@ export function columnsForRepeaterComposition(
   scene: Scene,
   child: Composition | undefined,
   imageChoices: readonly ListItemChoice[],
+  derivedFieldId?: string,
 ): ListItemColumn[] {
   if (child === undefined) return [];
   const { fields } = countdownTargetFieldsOf(scene, child, {
     fields: child.fields ?? [],
     groups: [],
   });
-  return columnsForFields(fields, imageChoices);
+  return columnsForFields(
+    fields.filter((field) => field.id !== derivedFieldId),
+    imageChoices,
+  );
 }
 
 /**
@@ -204,7 +209,7 @@ export function repeaterColumnsByFieldId(
   const findRepeater = (
     children: readonly Scene['layers'][number]['children'][number][],
     elementId: string,
-  ): { compositionId: string } | undefined => {
+  ): RepeaterElement | undefined => {
     for (const el of children) {
       if (el.type === 'repeater' && el.id === elementId) return el;
       if (el.type === 'container') {
@@ -224,7 +229,15 @@ export function repeaterColumnsByFieldId(
           (composition) => composition.id === repeater.compositionId,
         );
         if (child !== undefined) {
-          out.set(binding.fieldId, columnsForRepeaterComposition(scene, child, imageChoices));
+          out.set(
+            binding.fieldId,
+            columnsForRepeaterComposition(
+              scene,
+              child,
+              imageChoices,
+              repeater.schedule?.calendar?.displayFieldId,
+            ),
+          );
         }
         break;
       }

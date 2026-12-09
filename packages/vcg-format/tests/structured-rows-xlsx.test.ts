@@ -5,9 +5,10 @@ import {
   decodeStructuredText,
   structuredRowsXlsxToCsv,
 } from '../src/structured-rows-xlsx.js';
-import { readZip } from '../src/zip.js';
+import { readZip, writeZip } from '../src/zip.js';
 
 const decoder = new TextDecoder();
+const encoder = new TextEncoder();
 
 describe('buildStructuredRowsXlsx', () => {
   it('decodes Excel CSV text saved as UTF-16LE', () => {
@@ -91,4 +92,148 @@ describe('buildStructuredRowsXlsx', () => {
       }),
     ).toEqual([{ id: 'file-1', city: 'تهران', temperature: 20, weather: 2 }]);
   });
+});
+
+describe('structuredRowsXlsxToCsv clock times', () => {
+  it('decodes Excel clock cells without changing other formats or text identifiers', async () => {
+    const textField = (id: string, label = id): ListItemField => ({
+      id,
+      label,
+      type: 'text',
+      default: '',
+      required: false,
+    });
+    const fields: ListItemField[] = [
+      textField('maghrib', 'ساعت اذان'),
+      textField('seconds'),
+      textField('custom'),
+      { id: 'plain', label: 'plain', type: 'number', default: 0, required: false },
+      { id: 'fraction', label: 'fraction', type: 'number', default: 0, required: false },
+      textField('date'),
+      textField('elapsed'),
+      textField('code'),
+    ];
+    const files = await readZip(await buildStructuredRowsXlsx({ fields, rows: [] }));
+    const stylePath = 'xl/styles.xml';
+    const styleXml = decoder
+      .decode(files.get(stylePath))
+      .replace(
+        '<fonts',
+        '<numFmts count="1"><numFmt numFmtId="164" formatCode="[$-409]hh\\:mm\\:ss;@"/></numFmts><fonts',
+      )
+      .replace('cellXfs count="3"', 'cellXfs count="9"')
+      .replace(
+        '</cellXfs>',
+        [18, 21, 164, 12, 14, 46].map((id) => `<xf numFmtId="${String(id)}" xfId="0"/>`).join('') +
+          '</cellXfs>',
+      );
+    files.set(stylePath, encoder.encode(styleXml));
+    const dataPath = 'xl/worksheets/sheet1.xml';
+    const typedTime = '0.8111111111111111';
+    const timeWithSeconds = String((2 * 3600 + 6 * 60 + 7) / 86_400);
+    files.set(
+      dataPath,
+      encoder.encode(
+        decoder.decode(files.get(dataPath)).replace(
+          /<row r="2"[^>]*>.*?<\/row>/u,
+          `<row r="2">
+            <c r="A2" s="3"><v>${typedTime}</v></c>
+            <c r="B2" s="4" t="n"><v>${timeWithSeconds}</v></c>
+            <c r="C2" s="5"><v>${timeWithSeconds}</v></c>
+            <c r="D2"><v>${typedTime}</v></c>
+            <c r="E2" s="6"><v>${typedTime}</v></c>
+            <c r="F2" s="7"><v>46000.5</v></c>
+            <c r="G2" s="8"><v>1.5</v></c>
+            <c r="H2" s="3" t="inlineStr"><is><t>007</t></is></c>
+          </row>`,
+        ),
+      ),
+    );
+
+    const csv = await structuredRowsXlsxToCsv(await writeZip(files));
+    expect(
+      fileSourceContentToFieldValue(csv, 'list', {
+        split: false,
+        delimiter: '',
+        format: 'csv',
+        itemFields: fields,
+      }),
+    ).toEqual([
+      {
+        id: 'file-1',
+        maghrib: '19:28',
+        seconds: '02:06:07',
+        custom: '02:06:07',
+        plain: Number(typedTime),
+        fraction: Number(typedTime),
+        date: '46000.5',
+        elapsed: '1.5',
+        code: '007',
+      },
+    ]);
+  });
+
+  it.each([
+    { date1904: false, serial: 40_729 },
+    { date1904: true, serial: 39_267 },
+  ])(
+    'decodes an Excel date and time without assigning a timezone (date1904=$date1904)',
+    async ({ date1904, serial }) => {
+      const fields: ListItemField[] = [
+        { id: 'targetTime', label: 'موعد اذان', type: 'text', default: '', required: false },
+        { id: 'custom', label: 'موعد دوم', type: 'text', default: '', required: false },
+        { id: 'serial', label: 'Serial', type: 'number', default: 0, required: false },
+      ];
+      const files = await readZip(await buildStructuredRowsXlsx({ fields, rows: [] }));
+      if (date1904) {
+        const workbookPath = 'xl/workbook.xml';
+        const workbook = decoder
+          .decode(files.get(workbookPath))
+          .replace('<sheets>', '<workbookPr date1904="1"/><sheets>');
+        files.set(workbookPath, encoder.encode(workbook));
+      }
+
+      const stylePath = 'xl/styles.xml';
+      const styleXml = decoder
+        .decode(files.get(stylePath))
+        .replace(
+          '<fonts',
+          '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd&quot;T&quot;hh:mm:ss"/></numFmts><fonts',
+        )
+        .replace('cellXfs count="3"', 'cellXfs count="5"')
+        .replace('</cellXfs>', '<xf numFmtId="22"/><xf numFmtId="164"/></cellXfs>');
+      files.set(stylePath, encoder.encode(styleXml));
+      const value = serial + (19 * 3600 + 28 * 60 + 17) / 86_400;
+      const dataPath = 'xl/worksheets/sheet1.xml';
+      const sheet = decoder
+        .decode(files.get(dataPath))
+        .replace(/<col min="2"[^>]*\/>/u, '<col min="2" max="2" style="4"/>')
+        .replace(
+          /<row r="2"[^>]*>.*?<\/row>/u,
+          `<row r="2">
+          <c r="A2" s="3"><v>${String(value)}</v></c>
+          <c r="B2"><v>${String(value)}</v></c>
+          <c r="C2" s="0"><v>${String(value)}</v></c>
+        </row>`,
+        );
+      files.set(dataPath, encoder.encode(sheet));
+
+      const csv = await structuredRowsXlsxToCsv(await writeZip(files));
+      expect(
+        fileSourceContentToFieldValue(csv, 'list', {
+          split: false,
+          delimiter: '',
+          format: 'csv',
+          itemFields: fields,
+        }),
+      ).toEqual([
+        {
+          id: 'file-1',
+          targetTime: '2011-07-05T19:28:17',
+          custom: '2011-07-05T19:28:17',
+          serial: value,
+        },
+      ]);
+    },
+  );
 });

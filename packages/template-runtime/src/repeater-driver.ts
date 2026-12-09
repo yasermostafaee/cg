@@ -1,4 +1,5 @@
 import {
+  preserveRepeaterCalendarTimes,
   repeaterRowLimit,
   type ListItem,
   type RepeaterCalendar,
@@ -315,9 +316,17 @@ export class RepeaterDriver {
    * editing, retained pre-play update): re-stamp so the count is live too.
    */
   setItems(items: ListItem[]): void {
-    this.effectiveItems = items.map((i) => ({ ...i }));
     if (this.destroyed) return;
-    if (this.o.element.schedule !== undefined) {
+    const schedule = this.o.element.schedule;
+    const calendar = schedule?.calendar;
+    const rows = items.map((item) => ({ ...item }));
+    if (calendar?.rowKeyFieldId === undefined) {
+      this.effectiveItems = rows;
+    } else {
+      const current = preserveRepeaterCalendarTimes(rows, this.effectiveItems, calendar);
+      this.effectiveItems = preserveRepeaterCalendarTimes(current, this.o.element.items, calendar);
+    }
+    if (schedule !== undefined) {
       this.refreshSchedule();
       return;
     }
@@ -394,7 +403,7 @@ export class RepeaterDriver {
             const deadline = Date.parse(target.iso);
             return deadline + config.lingerMs > now ? [{ item, deadline }] : [];
           })
-        : this.selectCalendarRows(config.calendar, candidates, now, config.lingerMs);
+        : this.selectCalendarRows(config, config.calendar, candidates, now);
     // Stable sort preserves workbook order for exact ties.
     upcoming.sort((a, b) => a.deadline - b.deadline);
     const previous = [...this.scheduledRows];
@@ -447,50 +456,72 @@ export class RepeaterDriver {
   }
 
   private selectCalendarRows(
+    config: RepeaterSchedule,
     calendar: RepeaterCalendar,
     items: readonly ListItem[],
     now: number,
-    lingerMs: number,
   ): ScheduleCandidate[] {
     this.calendarBoundaryMs = undefined;
     const firstDay = this.calendarStartMs;
     if (firstDay === undefined || !Number.isFinite(firstDay)) return [];
-    const liveIndex = Math.floor((now - firstDay) / DAY_MS);
-    if (
+    const dayIndex = (time: number): number => Math.floor((time - firstDay) / DAY_MS);
+    const liveIndex = dayIndex(now);
+    const overrides = new Map<ListItem, number>();
+    if (calendar.rowKeyFieldId !== undefined) {
+      for (const item of items) {
+        const deadline = calendarOverrideDeadline(item[config.targetFieldId], calendar);
+        if (deadline !== undefined) overrides.set(item, deadline);
+      }
+    }
+
+    if (overrides.size > 0) {
+      this.calendarSampleClock = undefined;
+    } else if (
       this.o.authorCalendarSample === true &&
       this.calendarSampleClock === undefined &&
       (liveIndex < 0 || liveIndex >= calendar.dayCount)
     ) {
       const firstMinute = firstCalendarMinute(items, calendar);
-      if (firstMinute === undefined) return [];
-      this.calendarSampleClock = {
-        firstDayIndex: Math.floor(firstMinute / MINUTES_PER_DAY),
-        shiftMs: firstDay + firstMinute * MINUTE_MS - now - SAMPLE_LEAD_MS,
-      };
+      if (firstMinute !== undefined) {
+        this.calendarSampleClock = {
+          firstDayIndex: Math.floor(firstMinute / MINUTES_PER_DAY),
+          shiftMs: firstDay + firstMinute * MINUTE_MS - now - SAMPLE_LEAD_MS,
+        };
+      }
     }
 
-    // Sample deadlines are expressed in the same clock as the row's hidden countdown.
-    // Only the displayed time retains its actual calendar value.
+    // Sample deadlines share the hidden countdown's clock. The displayed time stays local.
     const sample = this.calendarSampleClock;
     const shiftMs = sample?.shiftMs ?? 0;
-    const index = Math.max(
-      sample?.firstDayIndex ?? -Infinity,
-      Math.floor((now + shiftMs - firstDay) / DAY_MS),
-    );
-    if (index < 0) {
-      this.calendarBoundaryMs = firstDay;
-      return [];
-    }
-    if (index >= calendar.dayCount) return [];
+    const index = Math.max(sample?.firstDayIndex ?? -Infinity, dayIndex(now + shiftMs));
     const dayStart = firstDay + index * DAY_MS - shiftMs;
-    // Wake at the next local midnight even if the last city has already left the board.
-    this.calendarBoundaryMs = dayStart + DAY_MS;
+    const inTimetable = index >= 0 && index < calendar.dayCount;
+    if (inTimetable) {
+      // Wake at local midnight even after the last city has left.
+      this.calendarBoundaryMs = dayStart + DAY_MS;
+    } else {
+      let nextDay = index < 0 ? 0 : Infinity;
+      for (const deadline of overrides.values()) {
+        const overrideDay = dayIndex(deadline);
+        if (overrideDay > index) nextDay = Math.min(nextDay, overrideDay);
+      }
+      if (Number.isFinite(nextDay)) this.calendarBoundaryMs = firstDay + nextDay * DAY_MS;
+    }
+
     return items.flatMap((item) => {
+      const override = overrides.get(item);
+      if (override !== undefined && dayIndex(override) === index) {
+        // An expired override still owns its date. The bundled event must not reappear.
+        if (override + config.lingerMs <= now) return [];
+        const displayMinute = Math.floor((override - dayStart) / MINUTE_MS);
+        return [{ item, deadline: override, displayMinute }];
+      }
+      if (!inTimetable) return [];
       const times = item[calendar.timesFieldId];
       const displayMinute = Array.isArray(times) ? times[index] : undefined;
       if (!isMinuteOfDay(displayMinute)) return [];
       const deadline = dayStart + displayMinute * MINUTE_MS;
-      return deadline + lingerMs > now ? [{ item, deadline, displayMinute }] : [];
+      return deadline + config.lingerMs > now ? [{ item, deadline, displayMinute }] : [];
     });
   }
 
@@ -721,6 +752,15 @@ function isMinuteOfDay(value: unknown): value is number {
   return (
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
   );
+}
+
+function calendarOverrideDeadline(raw: unknown, calendar: RepeaterCalendar): number | undefined {
+  const target = parseClockTarget(raw);
+  if (target?.kind !== 'datetime') return undefined;
+  const { iso } = target;
+  if (/(?:Z|[+-]\d{2}:\d{2})$/u.test(iso)) return Date.parse(iso);
+  // Excel timestamps without an offset are local to the authored timetable.
+  return Date.parse(`${iso}Z`) - calendar.utcOffsetMinutes * MINUTE_MS;
 }
 
 function firstCalendarMinute(

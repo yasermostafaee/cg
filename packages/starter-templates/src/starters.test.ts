@@ -213,6 +213,7 @@ describe('starter templates', () => {
           utcOffsetMinutes: 210,
           timesFieldId: 'maghribMinutes',
           displayFieldId: 'maghrib',
+          rowKeyFieldId: 'city',
         },
       },
     });
@@ -492,7 +493,6 @@ describe('starter templates', () => {
           { elementId: 'countdown-clock', property: 'visible', value: false },
           { elementId: 'countdown-zero', property: 'visible', value: true },
           { elementId: 'countdown-zero-status', property: 'visible', value: true },
-          { elementId: 'countdown-clock-bg', property: 'fill', value: '#205344' },
           {
             elementId: 'countdown-bg',
             property: 'image',
@@ -518,6 +518,14 @@ describe('starter templates', () => {
       size: { w: 1488, h: 248 },
     });
     const elements = onair?.layers.flatMap((layer) => layer.children) ?? [];
+    expect(new Set(elements.map((element) => element.type))).toEqual(
+      new Set(['image', 'text', 'clock']),
+    );
+    expect(elements.filter((element) => element.type === 'image')).toHaveLength(1);
+    const foreground = elements.filter((element) => element.type !== 'image');
+    expect(
+      foreground.map((element) => element.transform.position.y + element.transform.size.h / 2),
+    ).toEqual(Array<number>(6).fill(200));
     expect(elements.find((element) => element.id === 'countdown-bg')).toMatchObject({
       type: 'image',
       assetId: 'countdown-azan-artwork',
@@ -557,24 +565,12 @@ describe('starter templates', () => {
     const elements = onair?.layers.flatMap((layer) => layer.children) ?? [];
     const clock = elements.find((element) => element.type === 'clock');
     if (clock?.type !== 'clock') throw new Error('Missing Azan countdown');
-    const thresholds = clock.steps?.steps.filter((step) => step.atMs > 0) ?? [];
-    const colors = thresholds.map((step) => {
-      const change = step.changes?.find(
-        (entry) => entry.elementId === 'countdown-clock-bg' && entry.property === 'fill',
-      );
-      if (change?.property !== 'fill' || typeof change.value !== 'string')
-        throw new Error(`Missing editable plate color for ${step.name}`);
-      expect(step.changes).toContainEqual({
-        elementId: 'countdown-clock',
-        property: 'textColor',
-        value: '#FFFFFF',
-      });
-      // White digits stay readable at every threshold, not only in the initial screenshot.
-      const linear = (channel: number): number => {
-        const value = channel / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-      };
-      const luminance = (
+    const linear = (channel: number): number => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string): number =>
+      (
         [
           [1, 0.2126],
           [3, 0.7152],
@@ -582,24 +578,20 @@ describe('starter templates', () => {
         ] as const
       ).reduce(
         (sum, [start, weight]) =>
-          sum + weight * linear(Number.parseInt(change.value.slice(start, start + 2), 16)),
+          sum + weight * linear(Number.parseInt(hex.slice(start, start + 2), 16)),
         0,
       );
-      expect(1.05 / (luminance + 0.05), step.name).toBeGreaterThan(4.5);
+    const darkBand = luminance('#203447');
+    const thresholds = clock.steps?.steps.filter((step) => step.atMs > 0) ?? [];
+    const colors = thresholds.map((step) => {
+      const [change] = step.changes;
+      expect(step.changes, step.name).toHaveLength(1);
+      if (change?.property !== 'textColor' || change.elementId !== clock.id)
+        throw new Error(`Missing editable digit color for ${step.name}`);
+      expect((luminance(change.value) + 0.05) / (darkBand + 0.05), step.name).toBeGreaterThan(4.5);
       return change.value;
     });
     expect(new Set(colors).size).toBe(5);
-    const plate = elements.find((element) => element.id === 'countdown-clock-bg');
-    expect(plate).toMatchObject({
-      type: 'shape',
-      fill: { kind: 'solid', color: '#142C3B' },
-      stroke: { color: '#E8C48680', width: 1 },
-    });
-    expect(elements.find((element) => element.id === 'countdown-clock-inlay')).toMatchObject({
-      type: 'shape',
-      fill: { kind: 'solid', color: '#00000000' },
-      stroke: { color: '#FFF5D52E', width: 1 },
-    });
   });
 
   it('D-179: multibox carries switchable 1–4 plate looks with equal boxes per look', () => {

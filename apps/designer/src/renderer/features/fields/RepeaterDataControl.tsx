@@ -11,6 +11,7 @@ import {
 import {
   fileSourceContentToFieldValue,
   fileSourcePolicyOf,
+  preserveRepeaterCalendarTimes,
   repeaterRowLimit,
   type Composition,
   type DynamicField,
@@ -177,11 +178,16 @@ export function RepeaterDataControl({
   const child = scene.compositions?.find(
     (composition) => composition.id === repeater.compositionId,
   );
+  const calendar = repeater.schedule?.calendar;
+  const derivedFieldId = calendar?.displayFieldId;
   const columns = useMemo(
-    () => columnsForRepeaterComposition(scene, child, imageChoices),
-    [scene, child, imageChoices],
+    () => columnsForRepeaterComposition(scene, child, imageChoices, derivedFieldId),
+    [scene, child, imageChoices, derivedFieldId],
   );
   const itemFields = useMemo(() => itemFieldsFor(child, imageChoices), [child, imageChoices]);
+  // Legacy sheets may still carry the derived field. Accept it on import, while new sheets
+  // offer just the date/time that controls both the countdown and its displayed local time.
+  const worksheetFields = itemFields.filter((itemField) => itemField.id !== derivedFieldId);
   const doc = activeDoc(scene);
   const activeCompositionId = designerStore.get().activeCompositionId;
   const sequenceOwners = owningSequences(
@@ -191,7 +197,7 @@ export function RepeaterDataControl({
   const sequenceManaged = sequenceOwners.length > 0;
   const field = listFieldFor(doc, repeater.id);
   const authoredBridgePath = field?.fileSource?.bridgePath;
-  const currentSignature = schemaSignature(repeater, itemFields);
+  const currentSignature = schemaSignature(repeater, worksheetFields);
   const storeId = attachmentId(repeater.id);
   const attachment = getSequencePageDataAttachment(scene.id, storeId);
   const connected = attachment !== null || authoredBridgePath !== undefined;
@@ -295,14 +301,14 @@ export function RepeaterDataControl({
   };
 
   const saveAndConnect = async (): Promise<void> => {
-    if (itemFields.length === 0) {
+    if (worksheetFields.length === 0) {
       setError('The referenced composition has no fields to use as Excel columns.');
       return;
     }
     try {
       const saved = await window.cg.textSources.saveSample({
         suggestedName: workbookFilename(repeater.name),
-        content: await buildStructuredRowsXlsx({ fields: itemFields, rows: draft }),
+        content: await buildStructuredRowsXlsx({ fields: worksheetFields, rows: draft }),
         format: 'xlsx',
       });
       if (saved !== null) connect(saved);
@@ -337,7 +343,9 @@ export function RepeaterDataControl({
           : `The workbook has ${String(rows.length)} rows and the source item limit is ${String(limit)}. Raise the source item limit or remove rows.`,
       );
     }
-    return rows;
+    return calendar === undefined
+      ? rows
+      : preserveRepeaterCalendarTimes(rows, repeater.items, calendar);
   };
 
   const connectExisting = async (): Promise<void> => {
@@ -581,10 +589,11 @@ export function RepeaterDataControl({
             </p>
           )}
           <p className={s.bulkHint}>
-            This workbook is generated from “{child?.name ?? repeater.compositionId}”. One row is
-            one repeated item; Excel choices and number limits follow the template fields.
+            {calendar === undefined
+              ? `This workbook is generated from “${child?.name ?? repeater.compositionId}”. One row is one repeated item; Excel choices and number limits follow the template fields.`
+              : 'Enter a date and time together to override the timetable for that date. The graphic displays the time from the same cell.'}
           </p>
-          <OperatorColumnLocks compositionId={repeater.compositionId} fields={itemFields} />
+          <OperatorColumnLocks compositionId={repeater.compositionId} fields={worksheetFields} />
           {notice !== null && <p className={s.notice}>{notice}</p>}
           {error !== null && <p className={s.error}>{error}</p>}
           <ListItemsEditor

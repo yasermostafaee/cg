@@ -19,10 +19,30 @@ while retaining their source items.
 
 - **WHEN** a timetable remains active across midnight at its configured offset
 - **THEN** the next local date supplies the new times without reloading the scene
-- **AND** output outside the released date range contains no timetable cards
+- **AND** outside that range only rows with explicitly attached targets for the current local date
+  may be scheduled
 
 #### Scenario: Preview a sample day without airing it
 
 - **WHEN** Designer runs an author rehearsal outside the timetable's date range
 - **THEN** it plays a bundled day for inspection
 - **AND** the exported output still uses the actual local date
+
+#### Scenario: Apply a one-day Excel deadline without losing the timetable
+
+- **WHEN** a calendar Repeater configured with a row key receives updated workbook rows
+- **THEN** existing timetable values are retained using stable row identity or an unambiguous
+  matching key, even if the workbook rows were reordered
+- **AND** an explicit deadline is used on its local calendar date, with an offset-free Excel
+  date and time interpreted at the timetable's configured offset
+- **AND** the same deadline drives the displayed local time, At zero, the retention period
+  and removal, even when it falls outside the bundled range
+- **AND** a row with an expired override does not revert to its bundled time on that day
+- **AND** other dates continue to use their bundled times
+- **AND** Designer uses the actual local date while explicit deadlines are attached
+
+#### Scenario: Load an existing Maghrib project
+
+- **WHEN** Designer loads a project based on the original Maghrib starter
+- **THEN** its calendar Repeater adopts the city row key without changing the timetable
+- **AND** the new export requires runtime 1.3.3 while unrelated unkeyed calendars keep their 1.3.2 floor

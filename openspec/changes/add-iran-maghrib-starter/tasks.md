@@ -16,4 +16,8 @@
       The exported project contains all four images. Preview verifies the matching city silhouette
       across the colour switch, transparency, fixed local times, 30-second refill and a separate
       choice between the two detailed masthead palettes.
+- [x] Derive the city time and countdown from the same Excel cell. Chromium verified the two
+      workbook columns, the imported deadline, the unchanged bundled time for a blank deadline,
+      the artwork change and expiry. The schema and runtime suites cover saved-starter migration
+      and preserving bundled times on other dates.
 - [ ] Record the carrying Linux Playwright job.
