@@ -1027,6 +1027,13 @@ export function elementDigitsOf(element: {
   }
 }
 
+/** D-220 — a time-ordered view of rows with dated countdown targets. */
+export const RepeaterScheduleSchema = z.object({
+  targetFieldId: IdSchema,
+  visibleCount: z.number().int().positive().default(10),
+  lingerMs: z.number().int().nonnegative().default(60_000),
+});
+
 /**
  * Repeater / data-driven layout (D-030) — a clipped box that renders one
  * instance of a referenced child composition PER ROW of a data list, laid
@@ -1052,6 +1059,7 @@ export const RepeaterElementSchema = ElementBaseSchema.extend({
   gap: z.number().min(0).default(8),
   /** Optional stamp clamp — at most this many rows per fresh play. Read through `repeaterRowLimit`. */
   maxItems: z.number().int().positive().optional(),
+  schedule: RepeaterScheduleSchema.optional(),
   /** D-197 — shared visual entrance for stamped rows; `none` preserves the legacy reveal. */
   itemEntrance: SequenceEdgeSchema.optional(),
   /** Shared visual exit, awaited before the enclosing composition closes. */

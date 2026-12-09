@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Composition, Element, Playout, Scene } from '@cg/shared-schema';
+import {
+  ClockElementSchema,
+  sequenceItemInstanceId,
+  type Composition,
+  type Element,
+  type Playout,
+  type Scene,
+} from '@cg/shared-schema';
 import { createRuntime } from '../src/runtime.js';
 import { buildScene, clampRowCount } from '../src/scene-builder.js';
 import { repeaterDriverFor } from '../src/repeater-driver.js';
+import { compileStepCss } from '../src/step-css.js';
 
 /**
  * D-030 — repeater: stamped rows are REAL nested scopes (D-025/D-026 by
@@ -227,6 +235,63 @@ const BOUND = {
   ],
   bindings: [{ fieldId: 'rows', target: { kind: 'repeater-items' as const, elementId: 'rep' } }],
 };
+
+const SCHEDULE = { targetFieldId: 'target', visibleCount: 10, lingerMs: 60_000 };
+
+function scheduledChild(): Composition {
+  const comp = rowComp({
+    extra: [
+      ClockElementSchema.parse({
+        ...baseElProps,
+        id: 'clk',
+        name: 'clock',
+        type: 'clock',
+        font: {
+          family: 'Vazirmatn',
+          weight: 600,
+          style: 'normal',
+          size: 24,
+          lineHeight: 1.2,
+          letterSpacing: 0,
+        },
+        color: '#FFFFFF',
+        align: 'center',
+        mode: 'countdown',
+        format: 'mm:ss',
+        digits: 'latin',
+        target: { kind: 'duration', ms: 1_000_000 },
+        afterZero: 'hold',
+        steps: {
+          before: { name: 'Before', changes: [] },
+          steps: [
+            {
+              name: 'At zero',
+              atMs: 0,
+              changes: [{ elementId: 'ax', property: 'fill', value: '#d50000' }],
+            },
+          ],
+        },
+      }),
+    ],
+  });
+  comp.fields = [
+    ...(comp.fields ?? []),
+    { id: 'target', label: 'Target time', required: false, type: 'text', default: '' },
+  ];
+  comp.bindings = [
+    ...(comp.bindings ?? []),
+    { fieldId: 'target', target: { kind: 'clock-target', elementId: 'clk' } },
+  ];
+  return comp;
+}
+
+function scheduledCity(id: number, time: number) {
+  return { id: String(id), target: new Date(time).toISOString(), name: `City ${String(id)}` };
+}
+
+function countdownStep(row: HTMLElement | undefined): string | null | undefined {
+  return row?.querySelector('[data-cg-step-root]')?.getAttribute('data-cg-cd0');
+}
 
 function host(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-cg-element-id="rep"]');
@@ -470,6 +535,84 @@ describe('repeater — live values mid-hold (model B)', () => {
     await runtime.stop();
     await runtime.play({});
     expect(visibleCells()).toHaveLength(5); // …and stamps at the next fresh play
+  });
+});
+
+describe('scheduled repeater', () => {
+  it('paints the independent zero step and refills a ten-city window from all thirty rows', async () => {
+    const clock = makeClock();
+    const scene = repeaterScene({
+      ...BOUND,
+      comp: scheduledChild(),
+      element: { schedule: SCHEDULE },
+      playout: { mode: 'manual' },
+    });
+    const runtime = createRuntime(scene, { skipFontLoad: true, clock });
+    const cities = Array.from({ length: 30 }, (_, i) => scheduledCity(i + 1, 100_000 + i * 10_000));
+    cities[0] = scheduledCity(1, 2_000);
+    cities.reverse();
+    await runtime.update({
+      rows: [{ id: 'bad', target: '12:00' }, scheduledCity(99, -61_000), ...cities],
+    });
+    await runtime.play({});
+    await run(clock, 1_000);
+    expect(rowTexts()).toEqual(Array.from({ length: 10 }, (_, i) => `City ${String(i + 1)}`));
+    const [city1, city2] = cells();
+    expect(countdownStep(city1)).toBe('b');
+    expect(countdownStep(city2)).toBe('b');
+    clock.advance(1_000);
+    expect(countdownStep(city1)).toBe('0');
+    expect(countdownStep(city2)).toBe('b');
+    const slot = city1?.querySelector<HTMLElement>('[data-cg-element-id="ax"]')?.dataset[
+      'cgStepEl'
+    ];
+    expect(slot).toBeDefined();
+    expect(compileStepCss(scene).css).toContain(`--cgs-${String(slot)}-fill:#d50000`);
+
+    clock.advance(59_999);
+    expect(rowTexts()[0]).toBe('City 1');
+    expect(countdownStep(city1)).toBe('0');
+    clock.advance(1);
+    expect(rowTexts()).toEqual(Array.from({ length: 10 }, (_, i) => `City ${String(i + 2)}`));
+    expect(cells()[0]).toBe(city2);
+    expect(city2?.style.top).toBe('0px');
+    expect(city1?.isConnected).toBe(false);
+    clock.advance(138_000); // City 11 entered live at 62s and reaches its own target at 200s.
+    expect(countdownStep(cells().find((row) => row.textContent?.includes('City 11')))).toBe('0');
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('freezes membership during pause, catches up on resume and leaves no running timer after stop', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: scheduledChild(),
+        element: { schedule: { ...SCHEDULE, visibleCount: 2 } },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock },
+    );
+    await runtime.play({ rows: [scheduledCity(1, 2_000)] });
+    await run(clock, 1_000);
+    const city1 = cells()[0];
+    await runtime.update({
+      rows: [scheduledCity(1, 2_000), scheduledCity(2, 70_000), scheduledCity(3, 70_000)],
+    });
+    expect(rowTexts()).toEqual(['City 1', 'City 2']);
+    expect(cells()[0]).toBe(city1);
+    runtime.pause();
+    clock.advance(61_000);
+    expect(rowTexts()).toEqual(['City 1', 'City 2']);
+    runtime.resume();
+    expect(rowTexts()).toEqual(['City 2', 'City 3']);
+    await runtime.stop();
+    await run(clock, 1_000);
+    expect(clock.pendingTimers()).toBe(0);
+    clock.advance(70_000);
+    expect(rowTexts()).toEqual(['City 2', 'City 3']);
+    runtime.remove();
   });
 });
 
@@ -1046,18 +1189,22 @@ describe('repeater — rows are real scopes (lifecycle by reuse)', () => {
 });
 
 describe('repeater held inside a Sequence composition page', () => {
-  function nested(exit: boolean): Scene {
+  function nested(exit: boolean, scheduled = false): Scene {
     const scene = repeaterScene({
+      ...(scheduled ? { ...BOUND, comp: scheduledChild() } : {}),
       element: {
         itemEntrance: 'fade',
         itemExit: exit ? 'fade-left' : 'none',
         itemTransitionMs: 400,
         itemStaggerMs: 100,
+        ...(scheduled ? { schedule: { ...SCHEDULE, visibleCount: 1 } } : {}),
       },
       playout: { mode: 'manual' },
     });
     const page = { ...scene, id: 'page', name: 'Page' } as unknown as Composition;
     scene.compositions = [...(scene.compositions ?? []), page];
+    scene.fields = [];
+    scene.bindings = [];
     scene.layers = [
       {
         id: 'sequence-layer',
@@ -1096,6 +1243,30 @@ describe('repeater held inside a Sequence composition page', () => {
     ];
     return scene;
   }
+
+  it('runs the scheduled row clocks on a held page using the page’s namespaced live data', async () => {
+    const clock = makeClock();
+    const runtime = createRuntime(nested(false, true), { skipFontLoad: true, clock });
+    const page = sequenceItemInstanceId('pages', 'p1');
+    await runtime.play({
+      [page]: { rows: [scheduledCity(2, 120_000), scheduledCity(1, 2_000)] },
+    });
+    await run(clock, 1_000);
+    expect(rowTexts()).toEqual(['City 1']);
+    const first = cells()[0];
+    await runtime.update({
+      [page]: { rows: [scheduledCity(1, 2_000), scheduledCity(3, 130_000)] },
+    });
+    clock.advance(1_000);
+    expect(cells()[0]).toBe(first);
+    expect(countdownStep(first)).toBe('0');
+    clock.advance(60_000);
+    expect(rowTexts()).toEqual(['City 3']);
+    clock.advance(68_000);
+    expect(countdownStep(cells()[0])).toBe('0');
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
 
   it('starts row entrance, awaits row exit before page exit, and preserves pause/replay', async () => {
     const clock = makeClock();

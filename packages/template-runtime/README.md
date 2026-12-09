@@ -1114,7 +1114,7 @@ subtree; the factory exists so DYNAMIC scopes can join and leave the run
 with exactly the same machinery — this is the extension seam for anything
 that stamps scopes at runtime.
 
-`RepeaterDriver` is its first consumer (liveness model B):
+`RepeaterDriver` is its first consumer. With no schedule it uses liveness model B:
 
 - **Count at fresh play:** `play()` resets repeaters FIRST — each tears its
   rows down and re-stamps from the CURRENT effective items (the bound list's
@@ -1132,6 +1132,14 @@ that stamps scopes at runtime.
 - NOT a content source (no `whenComplete`); `tick(frame)` walks the live
   rows so scrubbing paints them like authored instances; teardown is
   leak-checked (no orphan rAF/timers after `remove()`).
+
+A scheduled Repeater (D-220) retains the source rows and displays up to
+`schedule.visibleCount` in target-time order. Equal targets retain source order.
+The selected column must hold a valid date, time and offset. Each row's bound
+target drives its own countdown Steps, including At zero changes. When the
+absolute time reaches a row's target plus `schedule.lingerMs`, a timer refills
+the window from the retained data. Surviving rows keep their scope and playback
+state. The timer belongs to playback and is cleared on pause, exit and removal.
 
 ### animation-applier + keyframe-eval — per-frame writes
 

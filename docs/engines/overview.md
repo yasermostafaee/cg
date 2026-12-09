@@ -101,7 +101,8 @@ the effect.
   content-driven holds; `runtime.next()` dispatches per scope to sequence
   drivers — the D-031 steps seam; the repeater's RepeaterDriver stamps one
   child-composition scope per data row through the `wireScopeSubtree`
-  factory — count at play, values live; pause-safe item entrance/exit motion uses the shared
+  factory — count at play and values live by default; a dated schedule instead refills the
+  visible rows at their expiry times. Pause-safe item entrance/exit motion uses the shared
   transition sampler and exits join the existing element-outro ledger),
 - **plays Upcoming Programs** through the dedicated authored element and shared sequence lifecycle.
   The first visible page and the exiting page resolve their own Entrance and Exit effects. The

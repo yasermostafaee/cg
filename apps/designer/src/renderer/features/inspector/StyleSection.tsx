@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Maximize, Move, Plus, Square, Trash2 } from 
 import { lottieClipMidpoint, lottieFollowWindow, lottieTiming } from '@cg/lottie-bridge';
 import type { LottieTiming } from '@cg/lottie-bridge';
 import {
+  countdownTargetFieldsOf,
   LIVE_REVEAL_MAX_RECTS,
   elementLoopsOnHold,
   elementDigitsOf,
@@ -13,6 +14,7 @@ import {
   ImageFitSchema,
   NumberFieldDigitsSchema,
   playoutOf,
+  RepeaterScheduleSchema,
   SequenceEdgeSchema,
   sequenceItemsBinding,
   sequenceStepsByOperator,
@@ -3535,6 +3537,26 @@ function RepeaterSections({
     (c) => c.id === element.compositionId || designerStore.canNestCompositionInActive(c.id),
   );
   const child = comps.find((c) => c.id === element.compositionId);
+  const schedule = element.schedule;
+  const clockFields =
+    scene === null || child === undefined
+      ? []
+      : countdownTargetFieldsOf(scene, child, {
+          fields: child.fields ?? [],
+          groups: [],
+        }).fields.filter(
+          (field) => field.type === 'text' && field.countdown?.target === 'datetime',
+        );
+  const clockOptions = clockFields.map((field) => ({
+    id: field.id,
+    label: field.label || field.id,
+  }));
+  if (
+    schedule !== undefined &&
+    !clockOptions.some((field) => field.id === schedule.targetFieldId)
+  ) {
+    clockOptions.push({ id: schedule.targetFieldId, label: 'Missing date and time field' });
+  }
   return (
     <>
       <CollapseSection title="Repeater" pinned>
@@ -3550,7 +3572,10 @@ function RepeaterSections({
               compositionId === element.compositionId ||
               designerStore.canNestCompositionInActive(compositionId)
             ) {
-              designerStore.updateElement(id, { compositionId } as Partial<Element>);
+              designerStore.updateElement(id, {
+                compositionId,
+                schedule: compositionId === element.compositionId ? schedule : undefined,
+              } as Partial<Element>);
             }
           }}
         />
@@ -3583,7 +3608,7 @@ function RepeaterSections({
         {/* `DESIGNER-FIX-0905` — "0 max items = unlimited" is the FIELD's own state now: the
             unit slot reads `unlimited` at 0. The stamping mechanism is behind the `i`. */}
         <NumberField
-          label="max items"
+          label={schedule === undefined ? 'max items' : 'source row limit'}
           value={element.maxItems ?? 0}
           step={1}
           min={0}
@@ -3594,6 +3619,49 @@ function RepeaterSections({
             } as Partial<Element>)
           }
         />
+        {clockOptions.length > 0 && (
+          <SelectField
+            label="schedule by"
+            value={schedule?.targetFieldId ?? ''}
+            options={['', ...clockOptions.map((field) => field.id)]}
+            labels={['None', ...clockOptions.map((field) => field.label)]}
+            onCommit={(targetFieldId) =>
+              designerStore.updateElement(id, {
+                schedule:
+                  targetFieldId === ''
+                    ? undefined
+                    : RepeaterScheduleSchema.parse({ ...schedule, targetFieldId }),
+              } as Partial<Element>)
+            }
+          />
+        )}
+        {schedule !== undefined && (
+          <>
+            <NumberField
+              label="visible rows"
+              value={schedule.visibleCount}
+              step={1}
+              min={1}
+              onCommit={(visibleCount) =>
+                designerStore.updateElement(id, {
+                  schedule: { ...schedule, visibleCount: Math.max(1, Math.round(visibleCount)) },
+                } as Partial<Element>)
+              }
+            />
+            <NumberField
+              label="keep after zero"
+              value={schedule.lingerMs / 1000}
+              step={1}
+              min={0}
+              suffix="s"
+              onCommit={(seconds) =>
+                designerStore.updateElement(id, {
+                  schedule: { ...schedule, lingerMs: Math.max(0, Math.round(seconds * 1000)) },
+                } as Partial<Element>)
+              }
+            />
+          </>
+        )}
         {scene !== null && <RepeaterDataControl scene={scene} repeater={element} />}
         <CheckRow
           label="Alternating row background"

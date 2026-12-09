@@ -1,7 +1,10 @@
 import {
+  countdownTargetFieldsOf,
   fieldDigitsOf,
   imageFieldAllowsChoices,
   imageFieldAllowsUpload,
+  type Composition,
+  type CountdownTargetField,
   type DynamicField,
   type FieldDigits,
   type ImageFieldAssetOption,
@@ -12,8 +15,7 @@ import {
  * D-030 — the columned items-editor surface for a repeater: one column per
  * child-composition field. Pure module so the derivation is unit-testable
  * and shared by the inspector section and the preview field form (the same
- * editor both places). The editor renders a number input for numeric child
- * fields and a text input otherwise (the kinds it already distinguishes).
+ * editor both places).
  */
 export interface ListItemColumn {
   /** The item key — the child composition's field id. */
@@ -24,6 +26,8 @@ export interface ListItemColumn {
   kind?: 'text' | 'number' | 'image' | 'color' | 'boolean' | 'select';
   /** `TEXT-DIGITS-01` — a text column's child-field Digits: its cells are typed in them. */
   digits?: FieldDigits;
+  /** Clock-target binding determines how a text cell edits its canonical value. */
+  dateTimeMode?: CountdownTargetField['target'];
   /** Canonical child-field default used when the author adds a row. */
   defaultValue?: unknown;
   /** Numeric constraints copied from the child field for every row editor/import surface. */
@@ -158,6 +162,9 @@ export function columnsForFields(
           ...base,
           digits: fieldDigitsOf(f),
           defaultValue: f.default,
+          ...(f.type === 'text' && f.countdown !== undefined
+            ? { dateTimeMode: f.countdown.target }
+            : {}),
         };
       case 'list':
         // Nested lists do not have a compact cell editor yet. Preserve the old
@@ -165,6 +172,20 @@ export function columnsForFields(
         return { ...base, defaultValue: f.default };
     }
   });
+}
+
+/** Use the same binding-derived clock target metadata as the Preview field form. */
+export function columnsForRepeaterComposition(
+  scene: Scene,
+  child: Composition | undefined,
+  imageChoices: readonly ListItemChoice[],
+): ListItemColumn[] {
+  if (child === undefined) return [];
+  const { fields } = countdownTargetFieldsOf(scene, child, {
+    fields: child.fields ?? [],
+    groups: [],
+  });
+  return columnsForFields(fields, imageChoices);
 }
 
 /**
@@ -203,7 +224,7 @@ export function repeaterColumnsByFieldId(
           (composition) => composition.id === repeater.compositionId,
         );
         if (child !== undefined) {
-          out.set(binding.fieldId, columnsForFields(child.fields, imageChoices));
+          out.set(binding.fieldId, columnsForRepeaterComposition(scene, child, imageChoices));
         }
         break;
       }

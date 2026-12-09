@@ -634,6 +634,25 @@
       "features": [
         {
           "title": {
+            "fa": "فهرست‌های زمان‌بندی‌شده در Designer",
+            "en": "Scheduled lists in Designer",
+            "ar": "القوائم المجدولة في Designer"
+          },
+          "items": [
+            {
+              "fa": "Repeater می‌تواند ردیف‌های فایل اکسل را به ترتیب موعد نشان دهد. با رسیدن شمارش هر ردیف به صفر، تغییرات تعریف‌شده برای همان ردیف اجرا می‌شوند. پس از مهلت تعیین‌شده، ردیف بعدی جای آن را می‌گیرد.",
+              "en": "A Repeater can show Excel rows in deadline order. Each row runs its own authored changes at zero and makes room for the next row after the configured retention time.",
+              "ar": "يمكن للمكرّر عرض صفوف Excel بترتيب مواعيدها. ينفّذ كل صف تغييراته المحدّدة عند الصفر، ثم يفسح المجال للصف التالي بعد مدة الإبقاء المحدّدة."
+            },
+            {
+              "fa": "در ویرایش ردیف‌های Repeater، تاریخ و ساعت شمارش معکوس با همان کنترل‌های Preview انتخاب می‌شوند.",
+              "en": "The Repeater rows editor uses the Preview date and time controls for countdown targets.",
+              "ar": "يستخدم محرّر صفوف المكرّر أدوات التاريخ والوقت نفسها الموجودة في المعاينة لضبط أهداف العدّ التنازلي."
+            }
+          ]
+        },
+        {
+          "title": {
             "fa": "راهنمای استفاده",
             "en": "User guides",
             "ar": "أدلة الاستخدام"
@@ -749,6 +768,20 @@
         }
       ],
       "fixes": [
+        {
+          "title": {
+            "fa": "مرحله‌های شمارش معکوس در Designer",
+            "en": "Countdown steps in Designer",
+            "ar": "مراحل العدّ التنازلي في Designer"
+          },
+          "items": [
+            {
+              "fa": "پس از تغییر زمان یک مرحله، Designer آن را به ترتیب زمانی قرار می‌دهد تا مرحلهٔ صفر و مرحله‌های بعد از آن با ترتیب درست ذخیره شوند.",
+              "en": "Designer reorders a step when you change its time, so the zero step and later steps save in chronological order.",
+              "ar": "يعيد Designer ترتيب المرحلة عند تغيير وقتها، فتُحفظ مرحلة الصفر والمراحل اللاحقة بترتيب زمني."
+            }
+          ]
+        },
         {
           "title": {
             "fa": "پیش‌نمایش، صدای قاب‌ها و میانبرهای CG Control",

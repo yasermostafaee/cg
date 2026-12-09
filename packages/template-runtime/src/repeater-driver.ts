@@ -1,4 +1,5 @@
 import { repeaterRowLimit, type ListItem, type RepeaterElement } from '@cg/shared-schema';
+import { parseClockTarget } from './clock-driver.js';
 import { sampleTransition, type MotionPose, type SequenceEdge } from './sequence-motion.js';
 import type { RuntimeClock } from './types.js';
 import { OUTRO_BACKSTOP_MARGIN_MS } from './video-driver.js';
@@ -19,6 +20,8 @@ import { OUTRO_BACKSTOP_MARGIN_MS } from './video-driver.js';
  *   (display only — their scopes persist and keep lifecycle state); a later
  *   regrowth within the stamped count re-shows them; a LONGER list defers
  *   to the next fresh play.
+ * - A scheduled repeater keeps a live window of dated rows. It retains a visible row's own
+ *   scope as it shifts slots and creates a new scope when another item comes into view.
  *
  * The driver is NOT a content source (no `whenComplete`): rows are real
  * nested scopes whose own content sources drive their OWN content-driven
@@ -39,6 +42,10 @@ export interface RepeaterRowHandle {
   apply(values: Record<string, unknown>): void;
   /** Paint the row's animated elements at `frame` (the scrub-parity hook). */
   applyFrame(frame: number): void;
+  /** Scheduled repeaters can move a visible row to another slot without resetting its scope. */
+  place?(index: number): void;
+  /** Start a row first stamped after the parent has already gone on air. */
+  start?(heldSequencePage: boolean): void;
   /** Symmetric teardown: unwire drivers + controllers, detach the cell. */
   destroy(): void;
 }
@@ -51,9 +58,15 @@ export interface RepeaterDriverOptions {
    * Stamp one row per item (already clamped): build + value-apply + wire +
    * attach, returning the handles in row order. Runtime-supplied.
    */
-  stampRows(items: ListItem[]): RepeaterRowHandle[];
+  stampRows(items: ListItem[], firstIndex?: number): RepeaterRowHandle[];
   /** Injectable animation clock for deterministic timing and teardown tests. */
   clock?: RuntimeClock | undefined;
+}
+
+interface ScheduledRow {
+  item: ListItem;
+  deadline: number;
+  row: RepeaterRowHandle;
 }
 
 export class RepeaterDriver {
@@ -72,6 +85,10 @@ export class RepeaterDriver {
   private exitPromise: Promise<void> | null = null;
   private resolveExit: (() => void) | null = null;
   private exitTimer: unknown = null;
+  private scheduledRows: ScheduledRow[] = [];
+  private scheduleTimer: unknown = null;
+  private scheduleEnding = false;
+  private heldSequencePage = false;
   private readonly rowPoses = new WeakMap<HTMLElement, MotionPose>();
   private exitStarts = new Map<HTMLElement, MotionPose>();
   private exitRowIndices = new Map<HTMLElement, number>();
@@ -109,14 +126,16 @@ export class RepeaterDriver {
     this.exitRowIndices.clear();
     this.phase = 'in';
     this.cancelEntranceFrame();
+    this.clearScheduleTimer();
     this.running = false;
     this.paused = false;
+    this.scheduleEnding = false;
     this.elapsedMs = 0;
     this.restamp();
     this.restoreRows();
   }
 
-  start(): void {
+  start(heldSequencePage = false): void {
     if (this.destroyed) return;
     this.finishExit();
     this.exitStarts.clear();
@@ -124,7 +143,14 @@ export class RepeaterDriver {
     this.phase = 'in';
     this.running = true;
     this.paused = false;
+    this.scheduleEnding = false;
+    this.heldSequencePage = heldSequencePage;
     this.beginEntrance();
+    // Held Sequence pages are outside the root's controller cascade.
+    if (heldSequencePage && this.o.element.schedule !== undefined) {
+      for (const row of this.rows) row.start?.(true);
+    }
+    this.armScheduleTimer();
   }
 
   pause(): void {
@@ -133,24 +159,27 @@ export class RepeaterDriver {
     this.paused = true;
     this.cancelEntranceFrame();
     this.clearExitTimer();
+    this.clearScheduleTimer();
     this.paintEntrance(this.elapsedMs);
   }
 
   resume(): void {
     if (!this.running || !this.paused || this.destroyed) return;
     this.paused = false;
+    this.segmentStartedAt = this.now();
+    this.refreshSchedule();
     if (this.elapsedMs >= this.entranceTotalMs()) {
       this.paintEntrance(this.elapsedMs);
       if (this.phase === 'out') this.finishExit();
       return;
     }
-    this.segmentStartedAt = this.now();
     this.armExitTimer();
     this.scheduleEntranceFrame();
   }
 
   stop(): void {
     this.cancelEntranceFrame();
+    this.endSchedule();
     this.finishExit();
     this.exitStarts.clear();
     this.exitRowIndices.clear();
@@ -162,6 +191,7 @@ export class RepeaterDriver {
 
   destroy(): void {
     this.cancelEntranceFrame();
+    this.endSchedule();
     this.finishExit();
     this.teardown();
     this.running = false;
@@ -171,6 +201,7 @@ export class RepeaterDriver {
 
   /** Existing element-outro seam: background exit waits for the visible row build-down. */
   playOutro(): Promise<void> {
+    this.endSchedule();
     if (this.exitPromise !== null) return this.exitPromise;
     if (this.destroyed || !this.running || (this.o.element.itemExit ?? 'none') === 'none') {
       return Promise.resolve();
@@ -260,6 +291,10 @@ export class RepeaterDriver {
   setItems(items: ListItem[]): void {
     this.effectiveItems = items.map((i) => ({ ...i }));
     if (this.destroyed) return;
+    if (this.o.element.schedule !== undefined) {
+      this.refreshSchedule();
+      return;
+    }
     if (!this.running) {
       this.restamp();
       return;
@@ -285,6 +320,105 @@ export class RepeaterDriver {
   }
 
   // — internals ————————————————————————————————————————————————————————
+
+  /** Keep the outgoing picture stable until the current exit settles. */
+  endSchedule(): void {
+    this.scheduleEnding = true;
+    this.clearScheduleTimer();
+  }
+
+  private clearScheduleTimer(): void {
+    if (this.scheduleTimer === null) return;
+    if (this.o.clock?.clearTimeout !== undefined) this.o.clock.clearTimeout(this.scheduleTimer);
+    else clearTimeout(this.scheduleTimer as ReturnType<typeof setTimeout>);
+    this.scheduleTimer = null;
+  }
+
+  private armScheduleTimer(): void {
+    this.clearScheduleTimer();
+    const config = this.o.element.schedule;
+    const first = this.scheduledRows[0];
+    if (
+      config === undefined ||
+      first === undefined ||
+      !this.running ||
+      this.paused ||
+      this.scheduleEnding
+    ) {
+      return;
+    }
+    const untilExpiry = first.deadline + config.lingerMs - this.now();
+    // Browser timers clamp or wrap longer delays. Wake again when a far-future deadline nears.
+    const delay = Math.min(2_147_483_647, Math.max(0, untilExpiry));
+    const set = this.o.clock?.setTimeout ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
+    this.scheduleTimer = set(() => {
+      this.scheduleTimer = null;
+      this.refreshSchedule();
+    }, delay);
+  }
+
+  private refreshSchedule(): void {
+    const config = this.o.element.schedule;
+    if (config === undefined || this.paused || (this.running && this.scheduleEnding)) return;
+    const now = this.now();
+    const limit = repeaterRowLimit(this.o.element);
+    const candidates =
+      limit === undefined ? this.effectiveItems : this.effectiveItems.slice(0, limit);
+    const upcoming = candidates.flatMap((item) => {
+      const target = parseClockTarget(item[config.targetFieldId]);
+      if (target?.kind !== 'datetime') return [];
+      const deadline = Date.parse(target.iso);
+      return deadline + config.lingerMs > now ? [{ item, deadline }] : [];
+    });
+    // Stable sort preserves workbook order for exact ties.
+    upcoming.sort((a, b) => a.deadline - b.deadline);
+    const previous = [...this.scheduledRows];
+    const next: ScheduledRow[] = [];
+    const added: RepeaterRowHandle[] = [];
+    for (const { item, deadline } of upcoming.slice(0, config.visibleCount)) {
+      const index = next.length;
+      const oldIndex = previous.findIndex(
+        (entry) => entry.item.id === item.id && entry.deadline === deadline,
+      );
+      const old = oldIndex < 0 ? undefined : previous.splice(oldIndex, 1)[0];
+      if (old !== undefined) {
+        if (item !== old.item) old.row.apply(itemValues(item));
+        next.push({ item, deadline, row: old.row });
+      } else {
+        const [row] = this.o.stampRows([item], index);
+        if (row === undefined) continue;
+        next.push({ item, deadline, row });
+        added.push(row);
+      }
+    }
+    const moved =
+      next.length !== this.rows.length || next.some((entry, i) => entry.row !== this.rows[i]);
+    const entranceFinished = this.currentElapsedMs() >= this.entranceTotalMs();
+    this.scheduledRows = next;
+    this.rows = next.map(({ row }) => row);
+    for (const { row } of previous) this.destroyRow(row);
+    if (moved) {
+      let cursor = this.o.host.firstElementChild;
+      for (const [index, row] of this.rows.entries()) {
+        row.place?.(index);
+        // Expiring the leading rows normally leaves the remaining cells in the right DOM order.
+        // Do not disconnect their media nodes just to update their absolute positions.
+        if (row.cell === cursor) cursor = cursor.nextElementSibling;
+        else this.o.host.insertBefore(row.cell, cursor);
+      }
+    }
+    if (this.running) for (const row of added) row.start?.(this.heldSequencePage);
+    if (this.running && moved) {
+      if (entranceFinished) {
+        this.elapsedMs = this.entranceTotalMs();
+        this.restoreRows();
+      } else {
+        this.paintEntrance(this.currentElapsedMs());
+        this.scheduleEntranceFrame();
+      }
+    }
+    this.armScheduleTimer();
+  }
 
   private entranceEdge(): SequenceEdge {
     return (this.phase === 'out' ? this.o.element.itemExit : this.o.element.itemEntrance) ?? 'none';
@@ -313,12 +447,12 @@ export class RepeaterDriver {
   private beginEntrance(): void {
     this.cancelEntranceFrame();
     this.elapsedMs = 0;
+    this.segmentStartedAt = this.now();
     const total = this.entranceTotalMs();
     if (total <= 0) {
       this.restoreRows();
       return;
     }
-    this.segmentStartedAt = this.now();
     this.paintEntrance(0);
     this.scheduleEntranceFrame();
   }
@@ -455,16 +589,10 @@ export class RepeaterDriver {
     // cascade (they'd keep receiving play/stop with no owner).
     const rows = this.rows;
     this.rows = [];
+    this.scheduledRows = [];
     this.exitStarts.clear();
     this.exitRowIndices.clear();
-    for (const row of rows) {
-      try {
-        row.destroy();
-      } catch {
-        // A row that fails to tear down is already detached from `rows`;
-        // the leftover-cell sweep below still removes its DOM.
-      }
-    }
+    for (const row of rows) this.destroyRow(row);
     // Also clear any non-driver-managed stamped cells (the scene-builder's
     // build-time authored stamp on the very first restamp).
     for (const leftover of [...this.o.host.querySelectorAll('[data-cg-repeater-row]')]) {
@@ -472,8 +600,20 @@ export class RepeaterDriver {
     }
   }
 
+  private destroyRow(row: RepeaterRowHandle): void {
+    try {
+      row.destroy();
+    } catch {
+      row.cell.remove();
+    }
+  }
+
   private restamp(): void {
     this.teardown();
+    if (this.o.element.schedule !== undefined) {
+      this.refreshSchedule();
+      return;
+    }
     // `B-106` — the limit is `repeaterRowLimit`'s, the ONE reading the build-time stamp
     // (`clampRowCount`) and the Designer's row editor share; this used to spell it itself.
     const limit = repeaterRowLimit(this.o.element);

@@ -1158,6 +1158,48 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
   const clockDriversByScope = new WeakMap<FieldScope, Map<string, ClockDriver>>();
   // A rehearsal duration deliberately replaces even a bound wall-clock deadline for this run.
   const rehearsalCountdowns = new WeakSet<ClockDriver>();
+  const reportedClockTargets = new Set<string>();
+  const applyClockTargets = (
+    doc_: FieldDocLite,
+    values: NestedFieldValues,
+    scope: FieldScope,
+  ): void => {
+    const drivers = clockDriversByScope.get(scope);
+    if (drivers !== undefined && drivers.size > 0) {
+      const defaults = new Map<string, unknown>();
+      for (const field of doc_.fields ?? []) {
+        defaults.set(field.id, 'default' in field ? field.default : undefined);
+      }
+      for (const binding of doc_.bindings ?? []) {
+        if (binding.target.kind !== 'clock-target') continue;
+        const driver = drivers.get(binding.target.elementId);
+        if (driver === undefined || rehearsalCountdowns.has(driver)) continue;
+        const raw =
+          binding.fieldId in values ? values[binding.fieldId] : defaults.get(binding.fieldId);
+        if (raw === undefined) continue;
+        const target = parseClockTarget(raw);
+        if (target === undefined) {
+          const key = `${binding.target.elementId}:${String(raw)}`;
+          if (!reportedClockTargets.has(key)) {
+            reportedClockTargets.add(key);
+            bus.emit('error', {
+              code: 'clock-target-unparseable',
+              message: `clock target value ${JSON.stringify(raw)} is not HH:mm, HH:mm:ss or an ISO date and time; keeping the current target`,
+              elementId: binding.target.elementId,
+            });
+          }
+          continue;
+        }
+        driver.retarget(target);
+      }
+    }
+    for (const child of scope.children) {
+      const childDoc = scene.compositions?.find((c) => c.id === child.compositionId);
+      if (childDoc === undefined) continue;
+      const sub = values[child.name];
+      applyClockTargets(childDoc, isNamespace(sub) ? sub : {}, child.scope);
+    }
+  };
 
   /*
     `DELTA-RUN-NEXT-VERSION-01-F` — A COUNTDOWN STEP CUES A COMPOSITION INSTANCE'S OWN ENTRANCE AND
@@ -1446,6 +1488,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       // Shared element-outro array for this scope. Books join it below; Lottie, Video and
       // exit-start Audio join it in their own blocks.
       const scopeOutroLotties: ElementOutroDriver[] = [];
+      const scopeRepeaters: RepeaterDriver[] = [];
       const holdSequences: SequenceDriver[] = [];
       const scopeSequences = scope.sequences.map((s) => {
         // D-102 Phase 2 — the session override is PER-ELEMENT (keyed by the sequence's element id),
@@ -1519,7 +1562,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
               for (const c of itemSub.clocks) c.start();
               for (const t of itemSub.tickers) t.start();
               for (const sq of itemSub.sequences) sq.start();
-              for (const rep of itemSub.repeaters) rep.start();
+              for (const rep of itemSub.repeaters) rep.start(true);
             },
             pause: (): void => {
               for (const c of itemSub.clocks) c.pause();
@@ -1535,8 +1578,10 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             },
             // Keep held items outside the controller cascade. Their owner explicitly awaits
             // the active content's element outros, then plays its own page transition.
-            playOutro: (): Promise<void> =>
-              playElementOutrosOnce(collectSubtreeOutros(itemSub.node)) ?? Promise.resolve(),
+            playOutro: (): Promise<void> => {
+              for (const repeater of itemSub.repeaters) repeater.endSchedule();
+              return playElementOutrosOnce(collectSubtreeOutros(itemSub.node)) ?? Promise.resolve();
+            },
             outroDurationMs: (): number =>
               Math.max(0, ...collectSubtreeOutros(itemSub.node).map(elementOutroWatchdogMs)),
             hide: (): void => {
@@ -2629,6 +2674,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             }
           : (): void => {
               stopScopeContent();
+              for (const repeater of scopeRepeaters) repeater.endSchedule();
               resolveSettled(); // B-031 — let a content-driven parent's wait resolve
             },
         // The content closures aggregate THIS scope's own content with its nested
@@ -2663,6 +2709,10 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // each instance's CURRENT visibility at exit time (B-034: hidden subtrees are
         // skipped by the walk; hidden leaves never entered `outroLotties`).
         beforeOutro: (finalExit: boolean): Promise<void> | null => {
+          if (finalExit) {
+            if (isGlobalRoot) endRepeaterSchedules();
+            else for (const repeater of scopeRepeaters) repeater.endSchedule();
+          }
           // B-034 — a scope under a HIDDEN ancestor is fully inert: its cascaded exit
           // must not play (or await) outros for a subtree nobody can see. Checked at
           // exit time from the root, because this node cannot see its own ancestors.
@@ -2744,7 +2794,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       // aggregation; the single bound list field is the data surface.
       for (const entry of scope.repeaters) {
         const comp = scene.compositions?.find((c) => c.id === entry.element.compositionId);
-        const stampRows = (items: ListItem[]): RepeaterRowHandle[] => {
+        const stampRows = (items: ListItem[], firstIndex = 0): RepeaterRowHandle[] => {
           const rows = buildRepeaterRows(
             scene,
             entry.element,
@@ -2755,6 +2805,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             mode,
             paintEditorBackdrop,
             showUpcomingProgramsSampleItems,
+            firstIndex,
           );
           return rows.map((row, i) => {
             // 🔴 D-064 — a row is stamped at every bound-list change, after the page-wide
@@ -2767,7 +2818,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             // preview override govern EVERY stamped row's own driver.
             const rowSub = wireScopeSubtree(
               row.scope,
-              `${path}#${entry.element.id}[${String(i)}]`,
+              `${path}#${entry.element.id}[${String(firstIndex + i)}]`,
               false,
               elementTiming,
             );
@@ -2776,13 +2827,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
             collectScopeAnimated(row.scope, rowAnimated);
             const apply = (values: Record<string, unknown>): void => {
               if (comp !== undefined) {
-                applyScopedFieldValues(
-                  scene,
-                  comp,
-                  values as NestedFieldValues,
-                  row.scope,
-                  options.assetUrls,
-                );
+                const nestedValues = values as NestedFieldValues;
+                applyScopedFieldValues(scene, comp, nestedValues, row.scope, options.assetUrls);
+                applyClockTargets(comp, nestedValues, row.scope);
               }
             };
             const item = items[i];
@@ -2791,6 +2838,18 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
               cell: row.cell,
               motion: row.motion,
               apply,
+              place: row.place,
+              start(heldSequencePage): void {
+                if (heldSequencePage) {
+                  // A Sequence page runs inner time sources without playing its composition intro.
+                  for (const c of rowSub.clocks) c.start();
+                  for (const t of rowSub.tickers) t.start();
+                  for (const s of rowSub.sequences) s.start();
+                  for (const r of rowSub.repeaters) r.start(true);
+                } else {
+                  startLiveRepeaterRow(rowSub);
+                }
+              },
               applyFrame: (frame: number): void => {
                 for (const e of rowAnimated) applyAnimationAtFrame(e, frame);
               },
@@ -2811,6 +2870,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         });
         registerRepeaterDriver(entry.host, driver);
         repeaters.push(driver);
+        scopeRepeaters.push(driver);
         if (entry.element.visible !== false && (entry.element.itemExit ?? 'none') !== 'none') {
           scopeOutroLotties.push(driver);
           entry.host.dataset['cgOutro'] = '1';
@@ -2974,6 +3034,32 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
     for (const child of node.children) cascade(child, op);
   };
 
+  function endRepeaterSchedules(): void {
+    for (const sub of subtrees) for (const repeater of sub.repeaters) repeater.endSchedule();
+  }
+
+  /** A newly seated scheduled row gets the same entrance as fresh-play rows. */
+  function startLiveRepeaterRow(row: WiredSubtree): void {
+    const descendants = new Set<ScopeNode>();
+    const visit = (node: ScopeNode): void => {
+      descendants.add(node);
+      for (const child of node.children) visit(child);
+    };
+    visit(row.node);
+    for (const sub of subtrees) {
+      if (!descendants.has(sub.node)) continue;
+      for (const r of sub.repeaters) r.start();
+      for (const media of [...sub.lotties, ...sub.videos, ...sub.audios]) media.start();
+      for (const step of sub.stepDrivers) step.effects.prime(step.driver.currentStep);
+    }
+    lookMediaPark.reassert();
+    cascade(row.node, (controller) => controller.play());
+    for (const sub of subtrees) {
+      if (!descendants.has(sub.node)) continue;
+      for (const step of sub.stepDrivers) step.driver.syncStep();
+    }
+  }
+
   onRootSettled = (): void => {
     setNativeBorders([]);
     cascade(rootNode, (c) => c.stop()); // root itself is settled — a no-op
@@ -3109,48 +3195,8 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
    * the house rule for operator input reaching air: never a countdown blanked or
    * zeroed by a typo.
    */
-  const reportedClockTargets = new Set<string>();
   const reapplyClockTargets = (): void => {
-    const walk = (doc_: FieldDocLite, values: NestedFieldValues, scope: FieldScope): void => {
-      const drivers = clockDriversByScope.get(scope);
-      if (drivers !== undefined && drivers.size > 0) {
-        const defaults = new Map<string, unknown>();
-        for (const field of doc_.fields ?? []) {
-          defaults.set(field.id, 'default' in field ? field.default : undefined);
-        }
-        for (const binding of doc_.bindings ?? []) {
-          if (binding.target.kind !== 'clock-target') continue;
-          const driver = drivers.get(binding.target.elementId);
-          if (driver === undefined || rehearsalCountdowns.has(driver)) continue;
-          const raw =
-            binding.fieldId in values ? values[binding.fieldId] : defaults.get(binding.fieldId);
-          if (raw === undefined) continue;
-          // DELTA-RUN-NEXT-VERSION-01-C — the value decides the kind: `HH:mm[:ss]` is a time of
-          // day, an ISO date and time an instant (what CG Control's date and time control sends).
-          const target = parseClockTarget(raw);
-          if (target === undefined) {
-            const key = `${binding.target.elementId}:${String(raw)}`;
-            if (!reportedClockTargets.has(key)) {
-              reportedClockTargets.add(key);
-              bus.emit('error', {
-                code: 'clock-target-unparseable',
-                message: `clock target value ${JSON.stringify(raw)} is not HH:mm, HH:mm:ss or an ISO date and time; keeping the current target`,
-                elementId: binding.target.elementId,
-              });
-            }
-            continue;
-          }
-          driver.retarget(target);
-        }
-      }
-      for (const child of scope.children) {
-        const childDoc = scene.compositions?.find((c) => c.id === child.compositionId);
-        if (childDoc === undefined) continue;
-        const sub = values[child.name];
-        walk(childDoc, isNamespace(sub) ? sub : {}, child.scope);
-      }
-    };
-    walk(scene, currentValues, built.scopeTree);
+    applyClockTargets(scene, currentValues, built.scopeTree);
   };
 
   // D-105 — coordinated split exit. Content roots (ticker / clock / sequence)
@@ -4094,6 +4140,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       presetEffectId = undefined;
       cancelFrameTransition();
       if (machine.state !== 'on-air' && machine.state !== 'playing') return;
+      endRepeaterSchedules();
       silenceUpcomingAudio();
       // D-105 — QUICK exit: remove the content IMMEDIATELY (before the background
       // moves), then play the background outro and settle cleared. Lifecycle scenes
@@ -4140,6 +4187,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       presetEffectId = undefined;
       cancelFrameTransition();
       if (machine.state !== 'on-air' && machine.state !== 'playing') return;
+      endRepeaterSchedules();
       silenceUpcomingAudio();
       // D-105 — COORDINATED animated exit: fade the content off FIRST, await it,
       // then (unless a stop()/play()/out() superseded this exit during the fade)

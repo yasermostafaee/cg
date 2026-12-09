@@ -25,7 +25,7 @@ import { isVisibleWindowsSourcePath } from '../inspector/bridgeTextFile.js';
 import { useAssets } from '../assets/useAssets.js';
 import { useSharedImages } from '../sharedLibrary/useSharedImages.js';
 import { ListItemsEditor } from './ListItemsEditor.js';
-import { columnsForFields, imageChoicesForAssets } from './repeater-columns.js';
+import { columnsForRepeaterComposition, imageChoicesForAssets } from './repeater-columns.js';
 import {
   getSequencePageDataAttachment,
   sequencePageDataAttachmentNeedsUpdate,
@@ -169,8 +169,8 @@ export function RepeaterDataControl({
     (composition) => composition.id === repeater.compositionId,
   );
   const columns = useMemo(
-    () => columnsForFields(child?.fields, imageChoices),
-    [child?.fields, imageChoices],
+    () => columnsForRepeaterComposition(scene, child, imageChoices),
+    [scene, child, imageChoices],
   );
   const itemFields = useMemo(() => itemFieldsFor(child, imageChoices), [child, imageChoices]);
   const doc = activeDoc(scene);
@@ -221,23 +221,24 @@ export function RepeaterDataControl({
     setOpen(true);
   };
 
-  const connect = (sourcePath: string): void => {
+  const connect = (sourcePath: string, selectedBridgePath?: string): void => {
     ensureField();
     const name = sourcePath.split(/[\\/]/u).at(-1) ?? sourcePath;
+    const bridgePath = selectedBridgePath ?? name;
     const latest = designerStore.get().scene;
     const latestField = latest === null ? null : listFieldFor(activeDoc(latest), repeater.id);
     designerStore.setElementFieldMeta(repeater.id, {
       allowFileSource: true,
       fileSource: {
         ...latestField?.fileSource,
-        bridgePath: name,
+        bridgePath,
         format: 'csv',
         inputMode: 'file-only',
         lockFile: true,
       },
     });
     setSequencePageDataAttachment(scene.id, storeId, {
-      bridgePath: name,
+      bridgePath,
       sourcePath,
       name,
       format: 'xlsx',
@@ -301,29 +302,56 @@ export function RepeaterDataControl({
     }
   };
 
+  const parseRows = async (
+    source: string | Uint8Array,
+    format: 'json' | 'csv' | 'xlsx',
+  ): Promise<ListItem[]> => {
+    const bytes = typeof source === 'string' ? new TextEncoder().encode(source) : source;
+    const content =
+      format === 'xlsx' ? await structuredRowsXlsxToCsv(bytes) : decodeStructuredText(bytes);
+    const value = fileSourceContentToFieldValue(content, 'list', {
+      split: false,
+      delimiter: '',
+      format: format === 'json' ? 'json' : 'csv',
+      itemFields,
+    });
+    if (!Array.isArray(value)) throw new Error('The selected workbook did not contain row data.');
+    const rows = value as ListItem[];
+    const limit = repeaterRowLimit(repeater);
+    if (limit !== undefined && rows.length > limit) {
+      throw new Error(
+        repeater.schedule === undefined
+          ? `The workbook has ${String(rows.length)} rows, but this Repeater shows at most ${String(limit)}. Raise max items or remove rows.`
+          : `The workbook has ${String(rows.length)} rows and the source row limit is ${String(limit)}. Raise the source row limit or remove rows.`,
+      );
+    }
+    return rows;
+  };
+
+  const connectExisting = async (): Promise<void> => {
+    try {
+      const selected = await window.cg.textSources.pickStructuredRows();
+      if (selected === null) return;
+      if (!/\.xlsx$/iu.test(selected.name)) throw new Error('Choose an .xlsx workbook.');
+      const rows = await parseRows(selected.content, 'xlsx');
+      designerStore.runAsSingleHistoryEntry(() => {
+        connect(selected.sourcePath, selected.bridgePath);
+        designerStore.setRepeaterItems(repeater.id, rows);
+      });
+      setDraft(rows.map((row) => ({ ...row })));
+    } catch (cause) {
+      setNotice(null);
+      setError(
+        `Could not connect the Excel file: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+    }
+  };
+
   const reload = async (): Promise<void> => {
     if (attachment === null) return;
     try {
       const source = await window.cg.textSources.reloadStructuredRows(attachment.sourcePath);
-      const bytes = typeof source === 'string' ? new TextEncoder().encode(source) : source;
-      const content =
-        attachment.format === 'xlsx'
-          ? await structuredRowsXlsxToCsv(bytes)
-          : decodeStructuredText(bytes);
-      const value = fileSourceContentToFieldValue(content, 'list', {
-        split: false,
-        delimiter: '',
-        format: attachment.format === 'json' ? 'json' : 'csv',
-        itemFields,
-      });
-      if (!Array.isArray(value)) throw new Error('The selected workbook did not contain row data.');
-      const rows = value as ListItem[];
-      const limit = repeaterRowLimit(repeater);
-      if (limit !== undefined && rows.length > limit) {
-        throw new Error(
-          `The workbook has ${String(rows.length)} rows, but this Repeater shows at most ${String(limit)}. Raise max items or remove rows.`,
-        );
-      }
+      const rows = await parseRows(source, attachment.format);
       designerStore.setRepeaterItems(repeater.id, rows);
       setDraft(rows.map((row) => ({ ...row })));
       ensureField();
@@ -450,6 +478,11 @@ export function RepeaterDataControl({
                     : 'Connected'}
                 {connectedName === undefined ? '' : ` · ${connectedName}`}
               </span>
+              {repeater.schedule !== undefined && (
+                <Button variant="secondary" onClick={() => void connectExisting()}>
+                  Connect existing Excel file…
+                </Button>
+              )}
               <Button onClick={() => void saveAndConnect()}>
                 Save and connect{' '}
                 {attachment === null && authoredBridgePath === undefined ? '' : 'another '}Excel

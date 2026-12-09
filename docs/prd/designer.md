@@ -7176,3 +7176,16 @@ when the rundown changes close to transmission.
 rehearsal data, local sound and explicit preparation for output. Standalone CG Control preparation
 can be used before the Playout contract is available. Updating an active graphic, Playout integration,
 engine media and audio readiness, and both scheduled air paths retain their own acceptance stages.
+
+## [~] D-220 — Schedule a rolling list of cities by Azan time ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/schedule-repeater-rows/`
+
+**What:** A Repeater can order rows by a date and time field bound to the row composition's countdown. It displays a configurable number of the nearest rows and keeps a reached row for a configurable period.
+
+**Why:** An Excel workbook can list dozens of cities, while a broadcast graphic has room for only the next group. Each card needs its own countdown and zero appearance.
+
+**Acceptance:**
+
+- WHEN the author connects an Excel workbook containing 30 cities and sets the visible count to 10 THEN the workbook keeps all 30 rows and Preview shows the nearest 10 in chronological order.
+- WHEN a visible row reaches its date and time THEN the child countdown runs its authored At zero step, including a background colour change.
+- WHEN a reached row finishes its one-minute retention THEN it leaves the list and the next eligible city fills the opening.
+- WHEN the graphic is exported THEN the receiving runtime applies the same schedule and the workbook remains available through the existing Repeater data flow.

@@ -90,7 +90,10 @@ export function Popover({
     };
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
-      e.stopPropagation();
+      // The enclosing dialog also listens on window. Give Escape to the picker
+      // even when a dialog re-render registered its listener after this one.
+      e.preventDefault();
+      e.stopImmediatePropagation();
       onClose();
     };
     window.addEventListener('pointerdown', onDown, true);

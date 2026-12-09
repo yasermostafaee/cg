@@ -19,17 +19,6 @@ export const structuredList = style({
   paddingBottom: '0.4rem',
 });
 
-globalStyle(`${comfortableList} input, ${comfortableList} select, ${comfortableList} textarea`, {
-  minHeight: '2.25rem',
-  padding: '0.45rem 0.6rem',
-  fontSize: '0.86rem',
-});
-
-globalStyle(`${comfortableList} button`, {
-  minWidth: '2.1rem',
-  minHeight: '2.1rem',
-});
-
 export const itemRow = style({
   display: 'flex',
   alignItems: 'flex-end',
@@ -97,6 +86,20 @@ export const structuredCell = style({
   minWidth: 0,
   color: colors.textMuted,
   fontSize: '0.68rem',
+});
+
+/** Leave room for both inputs and retain the shared date/time control's dimensions. */
+export const structuredDateTimeCell = style({ gridColumn: 'span 2' });
+
+globalStyle(`${comfortableList} :is(input, select, textarea):not(${structuredDateTimeCell} *)`, {
+  minHeight: '2.25rem',
+  padding: '0.45rem 0.6rem',
+  fontSize: '0.86rem',
+});
+
+globalStyle(`${comfortableList} button:not(${structuredDateTimeCell} *)`, {
+  minWidth: '2.1rem',
+  minHeight: '2.1rem',
 });
 
 export const structuredLabel = style({

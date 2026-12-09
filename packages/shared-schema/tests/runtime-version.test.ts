@@ -3,6 +3,7 @@ import {
   AudioElementSchema,
   ClockElementSchema,
   CompositionElementSchema,
+  RepeaterElementSchema,
   UpcomingProgramsElementSchema,
   type Element,
 } from '../src/elements.js';
@@ -143,6 +144,41 @@ describe('CG_RUNTIME_VERSION', () => {
         },
       ],
     });
+
+  it('requires a scheduler-aware runtime for a scheduled Repeater', () => {
+    const repeater = RepeaterElementSchema.parse({
+      id: 'cities',
+      name: 'Cities',
+      type: 'repeater',
+      compositionId: 'city',
+      opacity: 1,
+      visible: true,
+      locked: false,
+      zIndex: 0,
+      transform: {
+        position: { x: 0, y: 0 },
+        size: { w: 900, h: 200 },
+        scale: { x: 1, y: 1 },
+        rotation: 0,
+        anchor: { x: 0, y: 0 },
+      },
+    });
+    expect(versionFor(repeater)).toBe('1.1.0');
+    const scheduled = RepeaterElementSchema.parse({
+      ...repeater,
+      schedule: { targetFieldId: 'target' },
+    });
+    expect(scheduled.schedule).toEqual({
+      targetFieldId: 'target',
+      visibleCount: 10,
+      lingerMs: 60_000,
+    });
+    expect(versionFor(scheduled)).toBe('1.3.1');
+    expect(runtimeShortfall(versionFor(scheduled), '1.3.0')).toEqual({
+      required: '1.3.1',
+      available: '1.3.0',
+    });
+  });
 
   it('requires 1.2.13 for the native Upcoming Programs element', () => {
     const graphic = UpcomingProgramsElementSchema.parse({

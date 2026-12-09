@@ -1370,9 +1370,12 @@ function buildRepeater(element: RepeaterElement, ctx: BuildCtx): HTMLElement {
  * The effective stamped row count: the list length clamped by the row limit. `B-106` — the limit
  * is `repeaterRowLimit`'s, the ONE reading the driver's restamp and the Designer share.
  */
-export function clampRowCount(element: Pick<RepeaterElement, 'maxItems'>, count: number): number {
+export function clampRowCount(
+  element: Pick<RepeaterElement, 'maxItems' | 'schedule'>,
+  count: number,
+): number {
   const limit = repeaterRowLimit(element);
-  return limit === undefined ? count : Math.min(count, limit);
+  return Math.min(count, limit ?? count, element.schedule?.visibleCount ?? count);
 }
 
 /** One stamped repeater row: the flow-positioned cell + its fresh scope. */
@@ -1381,6 +1384,7 @@ export interface RepeaterRowBuild {
   /** Fixed-cell-clipped visual node animated by the D-197 entrance driver. */
   motion: HTMLElement;
   scope: FieldScope;
+  place(index: number): void;
 }
 
 /**
@@ -1449,6 +1453,7 @@ export function buildRepeaterRows(
   paintEditorBackdrop = true,
   // The root has already checked author mode. Static stamps keep their existing visual mode.
   showUpcomingProgramsSampleItems = false,
+  firstIndex = 0,
 ): RepeaterRowBuild[] {
   const comp = scene.compositions?.find((c) => c.id === element.compositionId);
   if (
@@ -1476,25 +1481,12 @@ export function buildRepeaterRows(
     element.alternatingRowFill === undefined ? undefined : repeaterRowClipRadius(comp, scale);
 
   const rows: RepeaterRowBuild[] = [];
-  for (let i = 0; i < count; i += 1) {
+  for (let i = firstIndex; i < firstIndex + count; i += 1) {
     const cell = doc.createElement('div');
-    cell.dataset['cgRepeaterRow'] = String(i);
     cell.style.position = 'absolute';
     cell.style.overflow = 'hidden';
     cell.style.width = `${cellW}px`;
     cell.style.height = `${cellH}px`;
-    if (i % 2 === 1 && alternateClipRadius !== undefined) {
-      cell.style.borderRadius = alternateClipRadius;
-    }
-    if (element.direction === 'column') {
-      cell.style.left = '0';
-      cell.style.top = `${i * (cellH + element.gap)}px`;
-    } else {
-      const offset = i * (cellW + element.gap);
-      cell.style.top = '0';
-      // `flow` orders the ROW axis: 'rtl' lays row 1 at the right edge.
-      cell.style.left = element.flow === 'rtl' ? `${boxW - cellW - offset}px` : `${offset}px`;
-    }
 
     const inner = doc.createElement('div');
     inner.className = 'cg-comp-inner';
@@ -1545,19 +1537,45 @@ export function buildRepeaterRows(
       motion.style.width = '100%';
       motion.style.height = '100%';
       motion.style.willChange = 'transform, opacity';
-      if (i % 2 === 1 && element.alternatingRowFill !== undefined) {
-        motion.style.backgroundColor = element.alternatingRowFill;
-      }
       motion.appendChild(inner);
       cell.appendChild(motion);
     } else {
       cell.appendChild(inner);
-      if (i % 2 === 1 && element.alternatingRowFill !== undefined) {
-        cell.style.backgroundColor = element.alternatingRowFill;
-      }
     }
+    let slot: number | undefined;
+    const place = (index: number): void => {
+      if (slot === index) return;
+      cell.dataset['cgRepeaterRow'] = String(index);
+      const alternate = index % 2 === 1;
+      if (alternateClipRadius !== undefined)
+        cell.style.borderRadius = alternate ? alternateClipRadius : '';
+      if (element.alternatingRowFill !== undefined) {
+        motion.style.backgroundColor = alternate ? element.alternatingRowFill : '';
+      }
+      if (element.direction === 'column') {
+        cell.style.left = '0';
+        cell.style.top = `${index * (cellH + element.gap)}px`;
+      } else {
+        const offset = index * (cellW + element.gap);
+        cell.style.top = '0';
+        // `flow` orders the ROW axis: 'rtl' lays row 1 at the right edge.
+        cell.style.left = element.flow === 'rtl' ? `${boxW - cellW - offset}px` : `${offset}px`;
+      }
+      if (slot !== undefined) {
+        for (const layer of comp.layers) {
+          for (const child of layer.children) {
+            if (child.type !== 'text' || child.rowNumber !== true) continue;
+            const node = rowScope.elementMap.get(child.id);
+            if (node !== undefined)
+              renderTextGlyphs(node, { ...child, text: String(index + 1) }, doc);
+          }
+        }
+      }
+      slot = index;
+    };
+    place(i);
     host.appendChild(cell);
-    rows.push({ cell, motion, scope: rowScope });
+    rows.push({ cell, motion, scope: rowScope, place });
   }
   return rows;
 }

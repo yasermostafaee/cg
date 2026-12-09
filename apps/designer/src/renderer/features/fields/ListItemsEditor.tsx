@@ -17,6 +17,7 @@ import { usePageThumb } from '../inspector/pageThumbs.js';
 import { useTypedNumber } from '../../ui/typedNumber.js';
 import { Button } from '../../ui/Button.js';
 import { Control } from '../../ui/Control.js';
+import { DateTimeInput } from '../../ui/DateTimeInput.js';
 import { Icon } from '../../ui/Icon.js';
 import { Select } from '../../ui/Select.js';
 import { Tag } from '../../ui/Tag.js';
@@ -400,6 +401,22 @@ function StructuredCellEditor({
   onChange: (row: ListItem) => void;
 }): JSX.Element {
   const ariaLabel = `${label} item ${String(rowNumber)} ${column.label}`;
+  if (column.dateTimeMode !== undefined) {
+    const digits = column.digits ?? 'latin';
+    return (
+      <div className={cx(s.structuredCell, s.structuredDateTimeCell)} title={column.key}>
+        <span className={s.structuredLabel}>{column.label}</span>
+        <DateTimeInput
+          mode={column.dateTimeMode}
+          ariaLabel={ariaLabel}
+          digits={digits === 'as-typed' ? 'latin' : digits}
+          value={cellOf(row, column.key)}
+          onCommit={(value) => onChange(withCell(row, column, value))}
+        />
+      </div>
+    );
+  }
+
   let control: JSX.Element;
 
   if (column.kind === 'number') {

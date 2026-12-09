@@ -1,0 +1,107 @@
+import type { Locator, Page } from '@playwright/test';
+import type { Scene } from '@cg/shared-schema';
+import { expect, test, type DesignerApp } from './fixtures/designer.js';
+
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const latin = (value: string): string =>
+  value.replace(/[۰-۹]/g, (digit) => String(PERSIAN_DIGITS.indexOf(digit)));
+
+async function retype(page: Page, input: Locator, digits: string): Promise<void> {
+  await input.focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type(digits);
+}
+
+async function addCityClock(app: DesignerApp, mode: 'datetime' | 'timeofday'): Promise<void> {
+  await app.newProject('RepeaterClockTarget');
+  await app.newComposition('City');
+  await app.openComposition('City');
+  await app.addClock({ x: 240, y: 160 });
+  await app.inspector
+    .getByRole('combobox', { name: 'mode', exact: true })
+    .selectOption('countdown');
+  await app.inspector.getByRole('combobox', { name: 'target', exact: true }).selectOption(mode);
+}
+
+test('B-473 — Repeater rows edit existing clock targets with the Preview pickers', async ({
+  app,
+}) => {
+  test.setTimeout(90_000);
+  await addCityClock(app, 'datetime');
+  const clockTarget = app.inspector.getByRole('group', {
+    name: 'Countdown target date and time',
+    exact: true,
+  });
+  await clockTarget.getByTestId('datetime-calendar').selectOption('gregorian');
+  await retype(app.page, clockTarget.getByRole('textbox', { name: / date$/ }), '20300102');
+  await retype(app.page, clockTarget.getByRole('textbox', { name: / time$/ }), '030405');
+
+  await app.openComposition('comp1');
+  await app.addRepeater();
+  const openRows = app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true });
+  const dialog = app.page.getByRole('dialog', { name: 'Repeater data · Repeater', exact: true });
+  const target = dialog.getByRole('group', { name: 'Repeater item 1 Target time', exact: true });
+  const date = target.getByRole('textbox', { name: / date$/ });
+  const time = target.getByRole('textbox', { name: / time$/ });
+  await openRows.click();
+  await expect(target.getByTestId('datetime-calendar')).toHaveValue('gregorian');
+  await expect.poll(async () => latin(await date.inputValue())).toBe('2030/01/02');
+  await expect.poll(async () => latin(await time.inputValue())).toBe('03:04:05');
+
+  await target.getByRole('button', { name: 'Pick a date', exact: true }).click();
+  const month = app.page.getByRole('dialog', { name: 'Pick a date', exact: true });
+  await expect(month.locator('[data-datetime-day="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await month.locator('[data-datetime-day="3"]').click();
+
+  await target.getByRole('button', { name: 'Pick a time', exact: true }).click();
+  const clock = app.page.getByRole('dialog', { name: 'Pick a time', exact: true });
+  await clock.getByRole('button', { name: 'Seconds 30', exact: true }).click();
+  await app.page.keyboard.press('Escape');
+  await expect(clock).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Apply rows', exact: true }).click();
+
+  await openRows.click();
+  await expect.poll(async () => latin(await date.inputValue())).toBe('2030/01/03');
+  await expect.poll(async () => latin(await time.inputValue())).toBe('03:04:30');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  const { html } = await app.exportHtml();
+  const sceneLiteral = /var scene = (\{[^\n]+\});/.exec(html);
+  expect(sceneLiteral).not.toBeNull();
+  const scene = JSON.parse(sceneLiteral?.[1] ?? '') as Scene;
+  const repeater = scene.layers
+    .flatMap((layer) => layer.children)
+    .find((element) => element.type === 'repeater');
+  expect(repeater?.items[0]?.['targetTime']).toMatch(/^2030-01-03T03:04:30[+-]\d{2}:\d{2}$/);
+  expect(repeater?.items[1]?.['targetTime']).toMatch(/^2030-01-02T03:04:05[+-]\d{2}:\d{2}$/);
+
+  await app.setDataKey('schedule');
+  await app.openPreviewModal();
+  await app.previewDialog.getByRole('button', { name: /Edit rows/ }).click();
+  const previewRows = app.page.getByRole('dialog', { name: 'Rows · schedule', exact: true });
+  const previewDate = previewRows.getByRole('textbox', {
+    name: 'schedule item 1 Target time date',
+    exact: true,
+  });
+  await expect.poll(async () => latin(await previewDate.inputValue())).toBe('2030/01/03');
+});
+
+test('B-473 — a time-of-day target offers the clock picker', async ({ app }) => {
+  await addCityClock(app, 'timeofday');
+  await app.openComposition('comp1');
+  await app.addRepeater();
+  const openRows = app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true });
+  const dialog = app.page.getByRole('dialog', { name: 'Repeater data · Repeater', exact: true });
+  const target = dialog.getByRole('group', { name: 'Repeater item 1 Target time', exact: true });
+  const time = target.getByRole('textbox', { name: / time$/ });
+
+  await openRows.click();
+  await expect(target.getByRole('textbox')).toHaveCount(1);
+  await expect(target.getByRole('button', { name: 'Pick a time', exact: true })).toBeVisible();
+  await retype(app.page, time, '123456');
+  await dialog.getByRole('button', { name: 'Apply rows', exact: true }).click();
+
+  await openRows.click();
+  await expect.poll(async () => latin(await time.inputValue())).toBe('12:34:56');
+});
