@@ -59,7 +59,11 @@ while retaining their source items.
 - **WHEN** an author selects the calendar Repeater or opens its row data
 - **THEN** Designer identifies the deadline field and the destination field using the child template's labels
 - **AND** the Repeater inspector identifies the clock that receives that deadline and exposes its At zero steps
-- **AND** the author can inspect the published dates and see the resulting fixed hour and its source beside each row
+- **AND** deadline entry and display use the calendar Repeater's configured UTC offset in every browser timezone
+- **AND** the row editor shows the hour from any entered deadline even when its date differs from
+  the selected timetable date, and identifies the deadline’s date beside the derived hour
+- **AND** the default-date picker lists only dates from the built-in timetable, and rows with an empty
+  deadline show the published hour for the selected date, when available
 - **AND** selecting a date uses its timetable entries for a new Excel file while preserving authored overrides in the same deadline column
 
 #### Scenario: Load an existing Maghrib project

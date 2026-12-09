@@ -9,6 +9,7 @@ import {
   type FieldDigits,
   type ImageFieldAssetOption,
   type RepeaterElement,
+  type RepeaterSchedule,
   type Scene,
 } from '@cg/shared-schema';
 
@@ -29,6 +30,8 @@ export interface ListItemColumn {
   digits?: FieldDigits;
   /** Clock-target binding determines how a text cell edits its canonical value. */
   dateTimeMode?: CountdownTargetField['target'];
+  /** Calendar deadlines use the timetable's configured offset. */
+  utcOffsetMinutes?: number;
   /** Canonical child-field default used when the author adds a row. */
   defaultValue?: unknown;
   /** Numeric constraints copied from the child field for every row editor/import surface. */
@@ -180,16 +183,23 @@ export function columnsForRepeaterComposition(
   scene: Scene,
   child: Composition | undefined,
   imageChoices: readonly ListItemChoice[],
-  derivedFieldId?: string,
+  schedule?: RepeaterSchedule,
 ): ListItemColumn[] {
   if (child === undefined) return [];
   const { fields } = countdownTargetFieldsOf(scene, child, {
     fields: child.fields ?? [],
     groups: [],
   });
-  return columnsForFields(
-    fields.filter((field) => field.id !== derivedFieldId),
+  const calendar = schedule?.calendar;
+  const columns = columnsForFields(
+    fields.filter((field) => field.id !== calendar?.displayFieldId),
     imageChoices,
+  );
+  if (calendar === undefined) return columns;
+  return columns.map((column) =>
+    column.key === schedule?.targetFieldId && column.dateTimeMode === 'datetime'
+      ? { ...column, utcOffsetMinutes: calendar.utcOffsetMinutes }
+      : column,
   );
 }
 
@@ -231,12 +241,7 @@ export function repeaterColumnsByFieldId(
         if (child !== undefined) {
           out.set(
             binding.fieldId,
-            columnsForRepeaterComposition(
-              scene,
-              child,
-              imageChoices,
-              repeater.schedule?.calendar?.displayFieldId,
-            ),
+            columnsForRepeaterComposition(scene, child, imageChoices, repeater.schedule),
           );
         }
         break;

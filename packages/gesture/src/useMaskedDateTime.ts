@@ -39,7 +39,7 @@ import {
  * no styles — each app renders its own inputs, icons and pickers from its own primitives (`@cg/ui`
  * stays tokens-only and components stay app-local); this hook hands them the props.
  *
- * What is STORED is unchanged: an ISO instant with this machine's offset (`datetime`), or
+ * A stored value is an ISO instant with the configured or machine offset (`datetime`), or
  * `HH:mm[:ss]` (`timeofday`), whatever calendar is shown. A mask that does not yet name a whole value
  * stores nothing — the last value stays — and a keystroke that would name an impossible one is
  * REFUSED with its reason (`refusal`), which stays until the masks name a whole value again.
@@ -58,6 +58,8 @@ export interface MaskedDateTimeOptions {
   adjust: number;
   /** The digits the inputs are written in (any digits are read). */
   digits: DigitSet;
+  /** Fixed offset in minutes east of UTC. Defaults to the machine's time zone. */
+  utcOffsetMinutes?: number | undefined;
   /** The clock an empty part's arrows read. */
   now?: () => number;
 }
@@ -101,6 +103,7 @@ export function masksOfValue(
   mode: MaskedMode,
   calendar: CalendarSystem,
   adjust: number,
+  utcOffsetMinutes?: number,
 ): Masks {
   const empty: Masks = { date: emptySlots('date'), time: emptySlots('time') };
   if (value.trim() === '') return empty;
@@ -114,7 +117,7 @@ export function masksOfValue(
       };
     }
   }
-  const p = partsOfIso(value, calendar, adjust);
+  const p = partsOfIso(value, calendar, adjust, utcOffsetMinutes);
   if (p === null) return empty;
   return {
     date: mode === 'datetime' ? slotsOfParts('date', p) : emptySlots('date'),
@@ -131,13 +134,19 @@ export function valueOfMasks(
   mode: MaskedMode,
   calendar: CalendarSystem,
   adjust: number,
+  utcOffsetMinutes?: number,
 ): string | null {
   const t = completeTimeParts(partsOfSlots('time', masks.time), masks.time);
   if (t === null) return null;
   if (mode === 'timeofday') return formatTimeOfDay(t.hour, t.minute, t.second, t.second !== 0);
   const d = partsOfSlots('date', masks.date);
   if (d.year === undefined || d.month === undefined || d.day === undefined) return null;
-  return isoOfParts({ year: d.year, month: d.month, day: d.day, ...t }, calendar, adjust);
+  return isoOfParts(
+    { year: d.year, month: d.month, day: d.day, ...t },
+    calendar,
+    adjust,
+    utcOffsetMinutes,
+  );
 }
 
 type TimeParts = Pick<DateTimeParts, 'hour' | 'minute' | 'second'>;
@@ -156,13 +165,13 @@ const NOT_ONE: Readonly<Record<MaskKind, string>> = {
 };
 
 export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
-  const { mode, value, onChange, calendar, adjust, digits } = o;
+  const { mode, value, onChange, calendar, adjust, digits, utcOffsetMinutes } = o;
   const now = o.now ?? Date.now;
   const ctx: MaskContext = { calendar, adjust };
 
   /*
     The masks are the operator's TEXT; the value is what is stored. A draft remembers the stored
-    value and the reading (calendar, adjustment, mode) it was made against; while both still hold it
+    value and the reading (calendar, adjustment, mode, offset) it was made against; while both hold it
     is what the inputs show, so a part still being typed survives the echo of the operator's own edit.
     When either moves from OUTSIDE (a Discard, an apply, another row, another calendar), the draft is
     stale and the inputs show the stored value read afresh — DERIVED here, never set during render.
@@ -173,20 +182,20 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
     store's new snapshot on the render-phase re-render, so a switch back to the FIRST value compares
     equal to the stale record and renders nothing — until the countdown's 15-second refresh.
   */
-  const seedKey = `${calendar}|${String(adjust)}|${mode}`;
+  const seedKey = `${calendar}|${String(adjust)}|${mode}|${String(utcOffsetMinutes ?? 'local')}`;
   const [draft, setDraft] = useState<{
     masks: Masks;
     refusal: string | null;
     value: string;
     seedKey: string;
   }>(() => ({
-    masks: masksOfValue(value, mode, calendar, adjust),
+    masks: masksOfValue(value, mode, calendar, adjust, utcOffsetMinutes),
     refusal: null,
     value,
     seedKey,
   }));
   const fresh = draft.value === value && draft.seedKey === seedKey;
-  const masks = fresh ? draft.masks : masksOfValue(value, mode, calendar, adjust);
+  const masks = fresh ? draft.masks : masksOfValue(value, mode, calendar, adjust, utcOffsetMinutes);
   const refusal = fresh ? draft.refusal : null;
   const setRefusal = (reason: string | null): void =>
     setDraft({ masks, refusal: reason, value, seedKey });
@@ -201,7 +210,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
   });
 
   const commit = (next: Masks): void => {
-    const v = valueOfMasks(next, mode, calendar, adjust);
+    const v = valueOfMasks(next, mode, calendar, adjust, utcOffsetMinutes);
     const whole = v !== null || (isEmptyMask(next.date) && isEmptyMask(next.time));
     const stored = v !== null && v !== value ? v : value;
     // Made against the value it stores: its echo finds the draft still fresh.
@@ -218,7 +227,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
       commit(withKind(kind, own));
       return;
     }
-    const parsed = parsePastedDateTime(text, calendar, adjust);
+    const parsed = parsePastedDateTime(text, calendar, adjust, utcOffsetMinutes);
     const hasDate = mode === 'datetime' && parsed?.year !== undefined;
     const hasTime = parsed?.hour !== undefined;
     if (parsed === null || (!hasDate && !hasTime)) {
@@ -244,7 +253,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const base: DateTimeParts = {
-          ...partsOfInstant(now(), calendar, adjust),
+          ...partsOfInstant(now(), calendar, adjust, utcOffsetMinutes),
           ...partsOfSlots(OTHER[kind], masks[OTHER[kind]]),
         };
         caret.current = { el, at };
@@ -296,7 +305,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
         return;
       }
       // Not the mask's shape: a whole date or time dropped or autofilled is read as a paste.
-      if (parsePastedDateTime(text, calendar, adjust) !== null) paste(kind, text);
+      if (parsePastedDateTime(text, calendar, adjust, utcOffsetMinutes) !== null) paste(kind, text);
     },
   });
 
@@ -319,7 +328,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
     setTime: (t) => commit({ ...masks, time: slotsOfParts('time', t) }),
     setValue: (v) => {
       setDraft({
-        masks: masksOfValue(v, mode, calendar, adjust),
+        masks: masksOfValue(v, mode, calendar, adjust, utcOffsetMinutes),
         refusal: null,
         value: v,
         seedKey,

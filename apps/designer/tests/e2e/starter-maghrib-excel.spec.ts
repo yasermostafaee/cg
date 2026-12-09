@@ -7,6 +7,8 @@ import { expect, test, type DesignerApp } from './fixtures/designer.js';
 
 const SAMPLE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+test.use({ timezoneId: 'UTC' });
+
 async function selectMaghribRepeater(app: DesignerApp): Promise<void> {
   const { page } = app;
   await page.clock.install({ time: new Date('2027-02-08T14:00:00Z') });
@@ -90,7 +92,7 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(dataFlow).toContainText('موعد اذان');
   await expect(dataFlow).toContainText('ساعت اذان');
   await expect(dataFlow).toContainText('UTC+03:30');
-  const date = rowsDialog.getByRole('combobox', { name: 'Timetable date' });
+  const date = rowsDialog.getByRole('combobox', { name: 'Default date for blank deadlines' });
   await expect(date).toHaveValue('2027-02-08');
   await expect(date.locator('option')).toHaveCount(30);
   const firstHour = rowsDialog.getByRole('group', { name: /item 1 ساعت اذان$/ });
@@ -105,8 +107,6 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
     rowsDialog.getByText(/Download started.*Connect existing Excel file/u),
   ).toBeVisible();
   await expect(rowsDialog.getByText('Not connected', { exact: true })).toBeVisible();
-  await date.selectOption('2027-02-08');
-
   const fileChooser = page.waitForEvent('filechooser');
   await rowsDialog
     .getByRole('button', { name: 'Connect existing Excel file…', exact: true })
@@ -118,8 +118,15 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(rowsDialog.getByRole('textbox', { name: /item 1 ساعت اذان$/ })).toHaveCount(0);
   const importedTime = rowsDialog.getByRole('textbox', { name: /item 1 موعد اذان time$/ });
   await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:32:20');
+  await expect(date).toHaveValue('2027-02-09');
+  await expect(date.locator('option')).toHaveCount(30);
   await expect(firstHour).toContainText('۱۷:۳۲');
-  await expect(firstHour).toContainText('From deadline');
+  await expect(firstHour).toContainText('From deadline · 2027-02-08');
+  await importedTime.press('Control+a');
+  await importedTime.pressSequentially('173320');
+  await importedTime.press('Tab');
+  await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:33:20');
+  await expect(firstHour).toContainText('۱۷:۳۳');
   await rowsDialog.getByRole('button', { name: 'Apply rows', exact: true }).click();
   await app.openComposition('اذان مغرب مراکز استان‌ها');
   await app.openPreviewModal();
@@ -128,16 +135,16 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   const rows = app.previewFrame.locator('[data-cg-repeater-row]:visible');
   const tabriz = rows.filter({ hasText: 'تبریز' });
   const tehran = rows.filter({ hasText: 'تهران' });
-  await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۲');
+  await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۳');
   await expect(tehran.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۵۸');
   const artwork = tabriz.locator('[data-cg-element-id="maghrib-city-artwork"]');
   await expect(artwork).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
   await page.clock.fastForward(
-    Date.parse('2027-02-08T14:02:20Z') + 50 - (await page.evaluate(() => Date.now())),
+    Date.parse('2027-02-08T14:03:20Z') + 50 - (await page.evaluate(() => Date.now())),
   );
   await expect(artwork).toHaveAttribute('data-cg-step-asset-id', /.+/);
-  await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۲');
+  await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۳');
   await page.clock.fastForward(30_000);
   await expect(tabriz).toHaveCount(1);
   const opacity = await tabriz

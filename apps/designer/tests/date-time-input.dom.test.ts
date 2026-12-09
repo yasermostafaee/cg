@@ -285,3 +285,70 @@ describe('-B §2 — the Now + shortcuts and the time of day', () => {
     expect(onCommit).toHaveBeenCalledWith('20:45');
   });
 });
+
+describe('a deadline uses the timetable’s offset', () => {
+  beforeEach(() => {
+    window.localStorage.setItem('cg.designer.calendar.v1', 'gregorian');
+  });
+
+  it('shows the same clock for an Excel wall time and its explicit instant', () => {
+    const onCommit = vi.fn();
+    const props = {
+      mode: 'datetime',
+      onCommit,
+      ariaLabel: 'Target',
+      utcOffsetMinutes: 210,
+    } as const;
+    const host = mount({ ...props, value: '2027-02-08T17:58:00' });
+    expect([mask(host, 'date').value, mask(host, 'time').value]).toEqual([
+      '2027/02/08',
+      '17:58:00',
+    ]);
+    mount({ ...props, value: '2027-02-08T14:28:00Z' });
+    expect([mask(host, 'date').value, mask(host, 'time').value]).toEqual([
+      '2027/02/08',
+      '17:58:00',
+    ]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('stores typed wall time and pastes explicit instants in the configured offset', () => {
+    const onCommit = vi.fn();
+    const host = mount({
+      mode: 'datetime',
+      value: '2027-02-08T17:58:00',
+      onCommit,
+      ariaLabel: 'Target',
+      utcOffsetMinutes: 210,
+    });
+    type(mask(host, 'time'), '42', 3);
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-08T17:42:00+03:30');
+    act(() => {
+      const ev = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'clipboardData', {
+        value: { getData: () => '2027-02-08T22:35:10Z' },
+      });
+      mask(host, 'date').dispatchEvent(ev);
+    });
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-09T02:05:10+03:30');
+  });
+
+  it('uses the timetable clock for Now and its date for +5 min around midnight', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-02-08T21:28:00.500Z'));
+    const onCommit = vi.fn();
+    const host = mount({
+      mode: 'datetime',
+      value: '2027-02-08T17:58:00',
+      onCommit,
+      ariaLabel: 'Target',
+      utcOffsetMinutes: 210,
+    });
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Pick a time"]')?.click());
+    act(() => document.querySelector<HTMLButtonElement>('[data-datetime-clock-now]')?.click());
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-08T00:58:00+03:30');
+    const plus5 = [...host.querySelectorAll('button')].find((b) => b.textContent === '+5 min');
+    act(() => plus5?.click());
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-09T01:03:00+03:30');
+  });
+});

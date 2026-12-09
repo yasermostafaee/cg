@@ -153,6 +153,18 @@ describe('a paste fills the segments it names', () => {
   });
 });
 
+describe('a fixed offset defines the wall time', () => {
+  it('reads an Excel wall time and an explicit ISO instant as the same Tehran date and time', () => {
+    const wall = p(2027, 2, 9, 1, 28);
+    const instant = Date.parse('2027-02-08T21:58:00Z');
+    expect(partsOfIso('2027-02-09T01:28:00', 'gregorian', 0, 210)).toEqual(wall);
+    expect(partsOfIso('2027-02-08T21:58:00Z', 'gregorian', 0, 210)).toEqual(wall);
+    expect(partsOfInstant(instant, 'gregorian', 0, 0)).toEqual(p(2027, 2, 8, 21, 58));
+    expect(instantOfParts(wall, 'gregorian', 0, 210)).toBe(instant);
+    expect(isoOfParts(wall, 'gregorian', 0, 210)).toBe('2027-02-09T01:28:00+03:30');
+  });
+});
+
 describe('the Now + … shortcuts', () => {
   it('are +1 min, +5 min and +1 h, and land on a whole second', () => {
     expect(NOW_PLUS_SHORTCUTS.map((s) => s.label)).toEqual(['+1 min', '+5 min', '+1 h']);

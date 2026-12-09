@@ -47,8 +47,8 @@ import * as s from './DateTimeInput.css.js';
  *   Lunar Hijri reading takes this browser's day adjustment (−2 … +2);
  * - `+1 min`, `+5 min`, `+1 h` set the target from now.
  *
- * What is STORED never changes with the calendar shown: an ISO instant with this machine's offset
- * (`datetime`), or `HH:mm[:ss]` (`timeofday`).
+ * A stored value is an ISO instant with the configured or machine offset (`datetime`), or
+ * `HH:mm[:ss]` (`timeofday`), regardless of the calendar shown.
  */
 
 const CALENDAR_KEY = 'cg.designer.calendar.v1';
@@ -79,17 +79,27 @@ export interface DateTimeInputProps {
   ariaLabel: string;
   /** The digits the inputs are written in. */
   digits?: DigitSet;
+  /** Fixed offset for the displayed and entered time, in minutes east of UTC. */
+  utcOffsetMinutes?: number | undefined;
 }
 
 export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
-  const { mode, value, onCommit, ariaLabel, digits = 'latin' } = props;
+  const { mode, value, onCommit, ariaLabel, digits = 'latin', utcOffsetMinutes } = props;
   const [calendar, setCalendar] = useState<CalendarSystem>(() =>
     readStored(CALENDAR_KEY, (v) => (isCalendarSystem(v) ? v : DEFAULT_CALENDAR)),
   );
   const [adjust, setAdjust] = useState<number>(() =>
     readStored(LUNAR_ADJUST_KEY, (v) => clampLunarAdjust(v === null ? 0 : Number(v))),
   );
-  const m = useMaskedDateTime({ mode, value, onChange: onCommit, calendar, adjust, digits });
+  const m = useMaskedDateTime({
+    mode,
+    value,
+    onChange: onCommit,
+    calendar,
+    adjust,
+    digits,
+    utcOffsetMinutes,
+  });
   const refusalId = useId();
   const dateAnchor = useRef<HTMLButtonElement>(null);
   const timeAnchor = useRef<HTMLButtonElement>(null);
@@ -175,6 +185,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
             calendar={calendar}
             adjust={adjust}
             digits={digits}
+            utcOffsetMinutes={utcOffsetMinutes}
             onPick={(day) => {
               m.setDate(day);
               setPicker(null);
@@ -194,7 +205,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
             digits={digits}
             onPick={m.setTime}
             onNow={() => {
-              const p = partsOfInstant(Date.now(), calendar, adjust);
+              const p = partsOfInstant(Date.now(), calendar, adjust, utcOffsetMinutes);
               m.setTime({ hour: p.hour, minute: p.minute, second: p.second });
               setPicker(null);
             }}
@@ -250,9 +261,9 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
             size="sm"
             onClick={() => {
               const at = nowPlus(Date.now(), sc.ms);
-              if (mode === 'datetime') m.setValue(isoOfInstant(at));
+              if (mode === 'datetime') m.setValue(isoOfInstant(at, utcOffsetMinutes));
               else {
-                const p = partsOfInstant(at, 'gregorian');
+                const p = partsOfInstant(at, 'gregorian', 0, utcOffsetMinutes);
                 m.setValue(formatTimeOfDay(p.hour, p.minute, p.second, true));
               }
             }}
@@ -294,6 +305,7 @@ function MonthGrid(props: {
   calendar: CalendarSystem;
   adjust: number;
   digits: DigitSet;
+  utcOffsetMinutes?: number | undefined;
   onPick: (day: { year: number; month: number; day: number }) => void;
 }): JSX.Element {
   const { calendar, adjust, digits, parts } = props;
@@ -301,7 +313,7 @@ function MonthGrid(props: {
     if (parts.year !== undefined && parts.month !== undefined) {
       return { year: parts.year, month: parts.month };
     }
-    const today = partsOfInstant(Date.now(), calendar, adjust);
+    const today = partsOfInstant(Date.now(), calendar, adjust, props.utcOffsetMinutes);
     return { year: today.year, month: today.month };
   });
   const start = weekStartOf(calendar);

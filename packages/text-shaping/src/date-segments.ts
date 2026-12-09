@@ -1,6 +1,6 @@
 import { daysInMonth, fromGregorian, toGregorian, type CalendarSystem } from './calendar.js';
 import { arabicIndicDigits, latinDigits, persianDigits } from './digits.js';
-import type { DigitSet } from './numerals.js';
+import { parseIsoInstant, type DigitSet } from './numerals.js';
 
 /**
  * `DELTA-RUN-NEXT-VERSION-01-B` §2 / `-C` §1 — **THE SEGMENTS OF A TYPED DATE AND TIME.**
@@ -8,8 +8,8 @@ import type { DigitSet } from './numerals.js';
  * A date and time is entered as six typed segments, `YYYY / MM / DD` and `HH : MM : SS`, 24-hour, in
  * any calendar ({@link CalendarSystem}) and any digit set. These are the pure rules both apps'
  * control applies: what a segment accepts, what Up / Down does to it, what a paste fills, and the
- * ISO instant the six segments name. What is STORED is always ISO with the offset of the machine the
- * operator typed on, so the instant is exact whatever calendar was shown.
+ * ISO instant the six segments name. Stored values carry the configured fixed offset, or the
+ * machine's offset by default, so the instant is exact whatever calendar was shown.
  */
 
 export type DateTimeSegment = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second';
@@ -113,33 +113,67 @@ export function stepSegment(
   return setSegment(parts, segment, min + value, system, adjust);
 }
 
-/** The local wall-clock segments of an instant, read in `system`. */
-export function partsOfInstant(ms: number, system: CalendarSystem, adjust = 0): DateTimeParts {
-  const d = new Date(ms);
-  const day = fromGregorian(
-    { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() },
-    system,
-    adjust,
-  );
-  return { ...day, hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() };
+/** The wall-clock segments of an instant in the fixed offset, or this machine's zone by default. */
+export function partsOfInstant(
+  ms: number,
+  system: CalendarSystem,
+  adjust = 0,
+  utcOffsetMinutes?: number,
+): DateTimeParts {
+  const d = new Date(ms + (utcOffsetMinutes ?? 0) * 60_000);
+  const parts =
+    utcOffsetMinutes === undefined
+      ? {
+          year: d.getFullYear(),
+          month: d.getMonth() + 1,
+          day: d.getDate(),
+          hour: d.getHours(),
+          minute: d.getMinutes(),
+          second: d.getSeconds(),
+        }
+      : {
+          year: d.getUTCFullYear(),
+          month: d.getUTCMonth() + 1,
+          day: d.getUTCDate(),
+          hour: d.getUTCHours(),
+          minute: d.getUTCMinutes(),
+          second: d.getUTCSeconds(),
+        };
+  return { ...parts, ...fromGregorian(parts, system, adjust) };
 }
 
-/** The segments of a stored ISO value, or `null` when it is not one. */
-export function partsOfIso(iso: string, system: CalendarSystem, adjust = 0): DateTimeParts | null {
+/** The segments of an ISO value. An offset-free date-time is wall time in the configured zone. */
+export function partsOfIso(
+  iso: string,
+  system: CalendarSystem,
+  adjust = 0,
+  utcOffsetMinutes?: number,
+): DateTimeParts | null {
+  if (utcOffsetMinutes !== undefined) {
+    const canonical = parseIsoInstant(iso);
+    if (canonical !== undefined && !/(?:Z|[+-]\d{2}:\d{2})$/u.test(canonical)) {
+      iso = `${canonical}${formatOffset(utcOffsetMinutes)}`;
+    }
+  }
   const ms = Date.parse(latinDigits(iso));
-  return Number.isNaN(ms) ? null : partsOfInstant(ms, system, adjust);
+  return Number.isNaN(ms) ? null : partsOfInstant(ms, system, adjust, utcOffsetMinutes);
 }
 
-/** The instant six segments name on this machine's clock, or `null` when the date does not exist. */
+/** The instant six segments name in the selected zone, or `null` when the date does not exist. */
 export function instantOfParts(
   parts: DateTimeParts,
   system: CalendarSystem,
   adjust = 0,
+  utcOffsetMinutes?: number,
 ): number | null {
   const g = toGregorian(parts, system, adjust);
   if (g === null) return null;
   if (parts.hour > 23 || parts.minute > 59 || parts.second > 59) return null;
   if (parts.hour < 0 || parts.minute < 0 || parts.second < 0) return null;
+  if (utcOffsetMinutes !== undefined) {
+    const instant = Date.parse(formatIsoParts({ ...parts, ...g }, utcOffsetMinutes));
+    return Number.isNaN(instant) ? null : instant;
+  }
   return new Date(g.year, g.month - 1, g.day, parts.hour, parts.minute, parts.second).getTime();
 }
 
@@ -151,16 +185,19 @@ export function formatOffset(minutesEast: number): string {
   return `${sign}${pad(Math.floor(Math.abs(minutesEast) / 60))}:${pad(Math.abs(minutesEast) % 60)}`;
 }
 
-/**
- * An instant as the STORED value: ISO 8601 with this machine's offset at that instant
- * (`2026-10-15T21:45:00+03:30`), Latin digits — the same instant `Date.parse` reads back.
- */
-export function isoOfInstant(ms: number): string {
-  const d = new Date(ms);
+function formatIsoParts(parts: DateTimeParts, utcOffsetMinutes: number): string {
   return (
-    `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
-    `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` +
-    formatOffset(-d.getTimezoneOffset())
+    `${pad(parts.year, 4)}-${pad(parts.month)}-${pad(parts.day)}` +
+    `T${pad(parts.hour)}:${pad(parts.minute)}:${pad(parts.second)}` +
+    formatOffset(utcOffsetMinutes)
+  );
+}
+
+/** An instant in ISO 8601 using the fixed offset, defaulting to this machine's offset then. */
+export function isoOfInstant(ms: number, utcOffsetMinutes?: number): string {
+  return formatIsoParts(
+    partsOfInstant(ms, 'gregorian', 0, utcOffsetMinutes),
+    utcOffsetMinutes ?? -new Date(ms).getTimezoneOffset(),
   );
 }
 
@@ -169,9 +206,10 @@ export function isoOfParts(
   parts: DateTimeParts,
   system: CalendarSystem,
   adjust = 0,
+  utcOffsetMinutes?: number,
 ): string | null {
-  const ms = instantOfParts(parts, system, adjust);
-  return ms === null ? null : isoOfInstant(ms);
+  const ms = instantOfParts(parts, system, adjust, utcOffsetMinutes);
+  return ms === null ? null : isoOfInstant(ms, utcOffsetMinutes);
 }
 
 /** A time of day as `HH:mm`, or `HH:mm:ss` when `withSeconds` (the schema's two spellings). */
@@ -200,10 +238,11 @@ export function parsePastedDateTime(
   text: string,
   system: CalendarSystem,
   adjust = 0,
+  utcOffsetMinutes?: number,
 ): Partial<DateTimeParts> | null {
   const s = latinDigits(text).trim().replace(/\s+/g, ' ');
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
-    return partsOfIso(s, system, adjust);
+    return partsOfIso(s, system, adjust, utcOffsetMinutes);
   }
   const time = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
   if (time !== null) {

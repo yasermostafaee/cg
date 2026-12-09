@@ -24,14 +24,18 @@ function selectedDayStart(date: string | undefined): number | undefined {
   return Number.isFinite(dayStart) && localDateAt(dayStart) === date ? dayStart : undefined;
 }
 
+function enteredDeadlineWallTime(value: unknown, calendar: RepeaterCalendar): number | undefined {
+  const deadline = calendarOverrideDeadline(value, calendar);
+  return deadline === undefined ? undefined : deadline + calendar.utcOffsetMinutes * MINUTE_MS;
+}
+
 function authoredDeadlineWallTime(
   row: ListItem,
   targetFieldId: string,
   calendar: RepeaterCalendar,
 ): number | undefined {
-  const deadline = calendarOverrideDeadline(row[targetFieldId], calendar);
-  if (deadline === undefined) return undefined;
-  const wallTime = deadline + calendar.utcOffsetMinutes * MINUTE_MS;
+  const wallTime = enteredDeadlineWallTime(row[targetFieldId], calendar);
+  if (wallTime === undefined) return undefined;
   if (calendar.rowKeyFieldId === undefined) return wallTime;
   const dayStart = Math.floor(wallTime / DAY_MS) * DAY_MS;
   // A reloaded sample may already contain the exact bundled deadline.
@@ -50,23 +54,12 @@ function bundledWallTime(
   return isMinuteOfDay(minute) ? dayStart + minute * MINUTE_MS : undefined;
 }
 
-/** All timetable days, plus local dates of any authored deadlines outside the table. */
-export function calendarWorkbookDates(
-  rows: readonly ListItem[],
-  targetFieldId: string,
-  calendar: RepeaterCalendar,
-): string[] {
+/** Only the dates that the built-in timetable can supply as defaults. */
+export function calendarWorkbookDates(calendar: RepeaterCalendar): string[] {
   const firstDay = localMidnight(calendar.firstDate);
-  const dates = new Set(
-    Array.from({ length: calendar.dayCount }, (_, index) => localDateAt(firstDay + index * DAY_MS)),
+  return Array.from({ length: calendar.dayCount }, (_, index) =>
+    localDateAt(firstDay + index * DAY_MS),
   );
-  if (calendar.rowKeyFieldId !== undefined) {
-    for (const row of rows) {
-      const wallTime = authoredDeadlineWallTime(row, targetFieldId, calendar);
-      if (wallTime !== undefined) dates.add(localDateAt(wallTime));
-    }
-  }
-  return [...dates].sort();
 }
 
 /** Use the current local day in season or the first populated timetable day in rehearsal. */
@@ -106,6 +99,25 @@ export function calendarWorkbookTime(
   return bundled === undefined
     ? undefined
     : { time: new Date(bundled).toISOString().slice(11, 16), source: 'timetable' };
+}
+
+/** Reflect the row's entered deadline in the editor, or show the selected day's fallback. */
+export function calendarWorkbookEditorTime(
+  row: ListItem,
+  targetFieldId: string,
+  calendar: RepeaterCalendar,
+  selectedDate: string | undefined,
+): { time: string; date: string; source: 'timetable' | 'deadline' } | undefined {
+  const value = row[targetFieldId];
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+    if (selectedDate === undefined) return undefined;
+    const fallback = calendarWorkbookTime(row, targetFieldId, calendar, selectedDate);
+    return fallback === undefined ? undefined : { ...fallback, date: selectedDate };
+  }
+  const wallTime = enteredDeadlineWallTime(value, calendar);
+  if (wallTime === undefined) return undefined;
+  const localIso = new Date(wallTime).toISOString();
+  return { time: localIso.slice(11, 16), date: localIso.slice(0, 10), source: 'deadline' };
 }
 
 /** Snapshot a selected timetable day, preserving each row's single authored deadline. */

@@ -42,7 +42,7 @@ import { columnsForRepeaterComposition, imageChoicesForAssets } from './repeater
 import {
   calendarWorkbookDates,
   calendarWorkbookDefaultDate,
-  calendarWorkbookTime,
+  calendarWorkbookEditorTime,
   rowsForCalendarWorkbook,
 } from './repeater-workbook.js';
 import {
@@ -191,8 +191,8 @@ export function RepeaterDataControl({
   const calendar = schedule?.calendar;
   const derivedFieldId = calendar?.displayFieldId;
   const columns = useMemo(
-    () => columnsForRepeaterComposition(scene, child, imageChoices, derivedFieldId),
-    [scene, child, imageChoices, derivedFieldId],
+    () => columnsForRepeaterComposition(scene, child, imageChoices, schedule),
+    [scene, child, imageChoices, schedule],
   );
   const itemFields = useMemo(() => itemFieldsFor(child, imageChoices), [child, imageChoices]);
   // Legacy sheets may still carry the derived field. Accept it on import, while new sheets
@@ -231,8 +231,7 @@ export function RepeaterDataControl({
   const shownField = itemFields.find((itemField) => itemField.id === derivedFieldId);
   const deadlineLabel = requestedField?.label || targetFieldId;
   const timeLabel = shownField?.label || derivedFieldId || '';
-  const availableDates =
-    open && calendar !== undefined ? calendarWorkbookDates(draft, targetFieldId, calendar) : [];
+  const availableDates = open && calendar !== undefined ? calendarWorkbookDates(calendar) : [];
   const selectedDate =
     timetableDate !== undefined && availableDates.includes(timetableDate)
       ? timetableDate
@@ -245,13 +244,22 @@ export function RepeaterDataControl({
       : {
           label: timeLabel,
           value: (item: ListItem) => {
-            const hour = calendarWorkbookTime(item, targetFieldId, calendar, selectedDate);
-            return hour === undefined
-              ? { text: '—', detail: 'No time on this date' }
-              : {
-                  text: shown(hour.time, fieldDigitsOf(shownField)),
-                  detail: hour.source === 'deadline' ? 'From deadline' : 'From timetable',
-                };
+            const hour = calendarWorkbookEditorTime(item, targetFieldId, calendar, selectedDate);
+            if (hour === undefined) {
+              const entry = item[targetFieldId];
+              const detail =
+                typeof entry === 'string' && entry.trim() !== ''
+                  ? 'Check the deadline'
+                  : 'No time on this date';
+              return { text: '—', detail };
+            }
+            const detail =
+              hour.source === 'timetable'
+                ? 'From timetable'
+                : hour.date === selectedDate
+                  ? 'From deadline'
+                  : 'From deadline · ' + hour.date;
+            return { text: shown(hour.time, fieldDigitsOf(shownField)), detail };
           },
         };
 
@@ -661,11 +669,11 @@ export function RepeaterDataControl({
               </p>
               {availableDates.length > 0 && (
                 <label className={s.timetableDate}>
-                  Timetable date
+                  Default date for blank deadlines
                   <Select
                     value={selectedDate ?? ''}
                     onChange={(event) => setTimetableDate(event.target.value)}
-                    aria-label="Timetable date"
+                    aria-label="Default date for blank deadlines"
                   >
                     {availableDates.map((date) => (
                       <option key={date} value={date}>
@@ -676,9 +684,9 @@ export function RepeaterDataControl({
                 </label>
               )}
               <p className={s.timetableHint}>
-                The timetable supplies times for dates without an entered deadline. Times use{' '}
-                <bdi>UTC{formatOffset(calendar.utcOffsetMinutes)}</bdi>. New Excel files use the
-                selected date for timetable entries and retain entered deadlines.
+                Designer looks up blank deadlines for this day and fills them when you save a new
+                Excel file. Entered deadlines keep their own date. Times use{' '}
+                <bdi>UTC{formatOffset(calendar.utcOffsetMinutes)}</bdi>.
               </p>
             </section>
           )}

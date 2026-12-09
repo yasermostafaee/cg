@@ -29,4 +29,7 @@
 - [x] Verify the three-second text blink, optional configured city exit, and scheduled refill in Chromium.
       The browser verified two three-cycle text animations, Settings and Steps, the exiting slot at
       30 seconds, and the replacement at the end of the fade. The Home clip was recaptured.
+- [x] Verify the entered deadline and derived hour agree on a different date from the selected timetable date.
+      Chromium in UTC showed a December deadline entered as 17:58 while switching between two
+      Ramadan defaults. The default-date selector contained only the 30 published timetable dates.
 - [ ] Record the carrying Linux Playwright job.
