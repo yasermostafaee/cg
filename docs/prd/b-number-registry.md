@@ -4438,3 +4438,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-12-09 — Repeater image controls take B-474
 
 - B-474 — Keep image choice and upload legible in structured rows, `docs/prd/bugs-designer.md`.
+
+### 2026-12-09 — Countdown rendering takes B-475
+
+- B-475 — Preserve hidden layers and the active Step picture in Preview, `docs/prd/bugs-designer.md`.

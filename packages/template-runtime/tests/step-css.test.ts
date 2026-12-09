@@ -241,6 +241,45 @@ describe('compileStepCss — show, hide and opacity MULTIPLY, never fight', () =
     expect(stepPlanOf(s).shown.has('now')).toBe(true);
   });
 
+  it('only a step that shows an authored-hidden element can make it visible through opacity', () => {
+    const s = scene([
+      layer('L1', [
+        countdown('c', {
+          steps: [
+            {
+              name: 'Before',
+              atMs: 60_000,
+              changes: [
+                { elementId: 'marker', property: 'opacity', value: 0.4 },
+                { elementId: 'panel', property: 'opacity', value: 0.7 },
+              ],
+            },
+            {
+              name: 'At zero',
+              atMs: 0,
+              changes: [
+                { elementId: 'marker', property: 'opacity', value: 0.6 },
+                { elementId: 'marker', property: 'visible', value: true },
+              ],
+            },
+            {
+              name: 'After',
+              atMs: -60_000,
+              changes: [{ elementId: 'marker', property: 'opacity', value: 0.8 }],
+            },
+          ],
+        }),
+        shape('marker', { visible: false }),
+        shape('panel'),
+      ]),
+    ]);
+    const { css } = compileStepCss(s);
+    expect(css).toContain("[data-cg-cd0='0']{--cgs-dur:300ms;--cgs-1-op:0.7}");
+    expect(css).toContain("[data-cg-cd0='1']{--cgs-dur:300ms;--cgs-0-op:0.6}");
+    expect(css).toContain("[data-cg-cd0='2']{--cgs-dur:300ms}");
+    expect(css).toContain("[data-cg-step-wrap='0']{opacity:var(--cgs-0-op,0)");
+  });
+
   it('a composition instance shown or hidden gets NO fade — it plays its own entrance and exit (-F)', () => {
     const s = scene(
       [

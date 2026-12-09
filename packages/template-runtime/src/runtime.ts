@@ -129,6 +129,7 @@ import { ensureBaselineCss } from './css.js';
 import { createManagedStaticStage } from './managed-static-stage.js';
 import { ensureStepCss, STEP_ROOT_DATASET, stepAttribute, stepPlanOf } from './step-css.js';
 import { createStepEffects, type StepEffects, type StepInstance } from './step-effects.js';
+import { imageSourceUrl } from './image-source.js';
 import { EventBus } from './event-bus.js';
 import { LifecycleStateMachine } from './lifecycle.js';
 import { PlayoutController } from './playout-controller.js';
@@ -540,7 +541,7 @@ function applyAssetUrls(
   nodes.forEach((node) => {
     const id = node.dataset['cgAssetId'];
     if (id === undefined) return;
-    const url = assetUrls[id];
+    const url = node instanceof HTMLImageElement ? imageSourceUrl(node, assetUrls) : assetUrls[id];
     if (url !== undefined && url !== '') node.src = url;
   });
 }

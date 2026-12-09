@@ -282,7 +282,7 @@ export class Preview {
       import '${cgJsLottieUrl}';`
           : ''
       }
-      import { createRuntime, installCasparGlobals, setSoundMuted, resumeSoundOutput } from '${cgJsUrl}';
+      import { createRuntime, imageAssetId, imageSourceUrl, installCasparGlobals, setSoundMuted, resumeSoundOutput } from '${cgJsUrl}';
       // DELTA-RUN-NEXT-VERSION-01-G — the Designer calls this INSIDE the click that starts the
       // timeline's playback (same-origin frame), so the page's sound output is running before a
       // sound is asked to play.
@@ -567,9 +567,9 @@ export class Preview {
             // D-165 — and AUDIO: a sound's blob URL, set as an image's is. A sound has no
             // picture, so an unresolved one is simply left without a src (never the missing picture).
             if (tag !== 'IMG' && tag !== 'VIDEO' && tag !== 'AUDIO') return;
-            const id = node.dataset && node.dataset.cgAssetId;
+            const id = tag === 'IMG' ? imageAssetId(node) : node.dataset.cgAssetId;
             if (!id) return;
-            const url = assetUrls[id];
+            const url = tag === 'IMG' ? imageSourceUrl(node, assetUrls) : assetUrls[id];
             if (node.hasAttribute('data-cg-upcoming-media-source')) {
               if (url && node.getAttribute('src') !== url) node.src = url;
               else if (!url) node.removeAttribute('src');

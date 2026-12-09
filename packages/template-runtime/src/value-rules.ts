@@ -8,6 +8,7 @@ import {
   type ValueRuleSet,
 } from '@cg/shared-schema';
 import { colorChangeTargets, STEP_WRAP_DATASET } from './step-css.js';
+import { imageNodeOf, paintImageSource } from './image-source.js';
 import type { FieldScope } from './types.js';
 
 export interface ValueRuleDoc {
@@ -63,11 +64,12 @@ function applyEffect(
       return;
     }
     case 'image': {
-      if (!(host instanceof HTMLImageElement) || authored.type !== 'image') return;
+      if (authored.type !== 'image') return;
+      const image = imageNodeOf(host);
+      if (image === null) return;
       const value = active?.property === 'image' ? active.value : authored;
-      host.dataset['cgAssetId'] = value.assetId;
-      const url = assetUrls?.[value.assetId] ?? value.assetId;
-      if (host.getAttribute('src') !== url) host.src = url;
+      image.dataset['cgAssetId'] = value.assetId;
+      paintImageSource(image, assetUrls, true);
       return;
     }
     case 'textColor':

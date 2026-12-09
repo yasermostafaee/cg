@@ -42,6 +42,7 @@ export { AudioDriver, gainOfDb, type AudioHandle } from './audio-driver.js';
 export { providePagePicture, hostPagePicture } from './page-pictures-host.js';
 export { provideUpcomingProgramMedia } from './upcoming-program-media.js';
 export { buildScene } from './scene-builder.js';
+export { imageAssetId, imageSourceUrl } from './image-source.js';
 export { applyFieldValues } from './bindings.js';
 export { applyTransform, stringifyValue } from './transforms.js';
 export { LifecycleStateMachine, canTransition } from './lifecycle.js';

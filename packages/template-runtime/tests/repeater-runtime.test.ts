@@ -580,6 +580,72 @@ describe('repeater — live values mid-hold (model B)', () => {
 });
 
 describe('scheduled repeater', () => {
+  it('keeps an active Step picture through row data updates and restores the latest base', async () => {
+    const child = scheduledChild();
+    const elements = child.layers[0]?.children;
+    const timer = elements?.find((element) => element.type === 'clock');
+    const zero = timer?.steps?.steps[0];
+    if (elements === undefined || zero === undefined || timer?.steps === undefined)
+      throw new Error('Missing scheduled child fixture');
+    elements.push({
+      ...baseElProps,
+      id: 'bg',
+      name: 'Background picture',
+      type: 'image',
+      assetId: 'original',
+      source: 'project',
+      fit: 'fit-width',
+      preserveAspect: true,
+    });
+    zero.changes.push({
+      elementId: 'bg',
+      property: 'image',
+      value: { assetId: 'reached', source: 'project' },
+    });
+    timer.steps.steps.push({ name: 'After zero', atMs: -5_000, changes: [] });
+    child.fields?.push({
+      id: 'picture',
+      label: 'Picture',
+      type: 'image',
+      required: false,
+      accept: ['png'],
+    });
+    child.bindings?.push({ fieldId: 'picture', target: { kind: 'image', elementId: 'bg' } });
+
+    const clock = makeClock();
+    const assetUrls = { original: 'assets/original.png', reached: 'assets/reached.png' };
+    const runtime = createRuntime(
+      repeaterScene({
+        ...BOUND,
+        comp: child,
+        element: { schedule: SCHEDULE },
+        playout: { mode: 'manual' },
+      }),
+      { skipFontLoad: true, clock, assetUrls },
+    );
+    const first = scheduledCity(1, 2_000);
+    const second = { ...scheduledCity(2, 20_000), picture: { assetId: 'original' } };
+    await runtime.play({ rows: [{ ...first, picture: { assetId: 'original' } }, second] });
+    await run(clock, 1_000);
+    const [firstRow, secondRow] = cells();
+    const firstImage = firstRow?.querySelector('[data-cg-element-id="bg"] img');
+    const secondImage = secondRow?.querySelector('[data-cg-element-id="bg"] img');
+    expect(firstImage?.getAttribute('src')).toBe(assetUrls.original);
+    clock.advance(1_000);
+    expect(countdownStep(firstRow)).toBe('0');
+    expect(firstImage?.getAttribute('src')).toBe(assetUrls.reached);
+
+    const upload = 'data:image/png;base64,base-image';
+    await runtime.update({ rows: [{ ...first, picture: { assetId: upload } }, second] });
+    expect(cells()[0]).toBe(firstRow);
+    expect(firstImage?.getAttribute('src')).toBe(assetUrls.reached);
+    expect(secondImage?.getAttribute('src')).toBe(assetUrls.original);
+
+    clock.advance(5_000);
+    expect(firstImage?.getAttribute('src')).toBe(upload);
+    runtime.remove();
+  });
+
   it('paints the independent zero step and refills a ten-city window from all thirty rows', async () => {
     const clock = makeClock();
     const scene = repeaterScene({

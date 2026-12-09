@@ -18,6 +18,7 @@ import { lottiePlayerFor } from './lottie-registry.js';
 import { applyTransform, stringifyValue } from './transforms.js';
 import { parseLocalizedNumber, writeFieldDigits } from '@cg/text-shaping';
 import { applyValueRules, type ValueRuleDoc } from './value-rules.js';
+import { imageNodeOf, paintImageSource } from './image-source.js';
 
 /**
  * How a field's value is written wherever the page writes it as TEXT: its digits
@@ -240,24 +241,10 @@ function applyOne(
       return;
     }
     case 'image': {
-      const el = elementMap.get(target.elementId);
-      if (!(el instanceof HTMLImageElement)) return;
-      const assetId = stringifyValue(raw);
-      el.dataset['cgAssetId'] = assetId;
-      // An optional image with no selection is an empty graphic slot, not a browser request for
-      // `src=""` (which paints the broken-image glyph and the authored alt text). `hidden` leaves
-      // the element's authored opacity/animation styles untouched and is reversed on the next
-      // non-empty update.
-      if (assetId === '') {
-        el.hidden = true;
-        el.removeAttribute('src');
-        return;
-      }
-      el.hidden = false;
-      // D-180 — an image field carries an asset id, never a browser URL. Resolve
-      // through the same host map used for static images; the fallback keeps
-      // legacy/custom hosts that already send URLs working.
-      el.src = assetUrls?.[assetId] ?? assetId;
+      const image = imageNodeOf(elementMap.get(target.elementId));
+      if (image === null) return;
+      image.dataset['cgAssetId'] = stringifyValue(raw);
+      paintImageSource(image, assetUrls, true);
       return;
     }
     case 'color': {

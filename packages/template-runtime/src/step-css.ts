@@ -344,6 +344,11 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
           ? cd.steps.before?.transition
           : cd.steps.steps[set.token]?.transition;
       const decls: string[] = [`--cgs-dur:${String(transitionMs(transition))}ms`];
+      const shownInSet = new Set(
+        set.changes.flatMap((change) =>
+          change.property === 'visible' && change.value ? [change.elementId] : [],
+        ),
+      );
       /** Per element in this set: the opacity it ends at (hide wins over an opacity value). */
       const ops = new Map<number, number>();
       for (const change of set.changes) {
@@ -368,6 +373,8 @@ export function compileStepCss(scene: Scene, mode: RenderMode = 'output'): StepC
             break;
           }
           case 'opacity':
+            // A hidden element mounted for a Show in another step still rests transparent here.
+            if (plan.shown.has(el.id) && !shownInSet.has(el.id)) break;
             if (!ops.has(n) || (ops.get(n) ?? 1) !== 0) ops.set(n, change.value);
             break;
           case 'visible':

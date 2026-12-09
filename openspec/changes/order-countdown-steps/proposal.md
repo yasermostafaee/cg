@@ -9,6 +9,7 @@ time edit never reaches the project.
 - Place each step in countdown order when its threshold changes and keep it selected.
 - Preserve the step's name, changes and transition.
 - Keep duplicate thresholds invalid.
+- Preserve the selected picture through asset hydration and data updates. An opacity edit shall respect an element's authored hidden state until a step explicitly shows it.
 
 ## Capabilities
 
@@ -19,5 +20,4 @@ time edit never reaches the project.
 
 ## Impact
 
-- The Designer Steps dialog and its tests.
-- The signed threshold schema and the runtime's Hold at zero behavior are unchanged.
+- The Designer Steps dialog, Preview and countdown step effects in the template runtime.

@@ -1,5 +1,6 @@
-import type { CountdownSteps, ElementChange, ImageChangeValue } from '@cg/shared-schema';
+import type { CountdownSteps, ElementChange } from '@cg/shared-schema';
 import type { StepChangeReason } from './clock-driver.js';
+import { imageNodeOf, paintImageSource } from './image-source.js';
 import { changesOf, type StepPlan, type StepToken } from './step-css.js';
 
 /**
@@ -7,7 +8,7 @@ import { changesOf, type StepPlan, type StepToken } from './step-css.js';
  * (`step-css.ts`) carries colours, opacity, show / hide and blink; two changes are actions instead:
  *
  * - **a picture** — an `image` element's `<img>` shows another asset while the step is active, and its
- *   authored one again when the step that set it is left;
+ *   latest base image again when the step that set it is left;
  * - **a composition instance shown or hidden** — it plays its OWN entrance or exit through the nested
  *   lifecycle it already has (`-F`), never a fade: a rich change is a composition with its own
  *   animation, and a step only cues it.
@@ -82,18 +83,10 @@ export function createStepEffects(o: StepEffectsOptions): StepEffects {
       // above a governed node is exactly that one; a nested countdown's root in between means the
       // node is governed by THAT countdown, never this one.
       if (node.closest(`[data-cg-step-root]`) !== o.root) return;
-      const img = node instanceof HTMLImageElement ? node : node.querySelector('img');
+      const img = imageNodeOf(node);
       if (img !== null) out.push(img);
     });
     return out;
-  };
-
-  const urlOf = (
-    value: ImageChangeValue | undefined,
-    img: HTMLImageElement,
-  ): string | undefined => {
-    const id = value?.assetId ?? img.dataset['cgAssetId'];
-    return id === undefined ? undefined : o.assetUrls?.[id];
   };
 
   /** Whether an instance is IN under a token: the token's own change, else its authored start. */
@@ -111,8 +104,9 @@ export function createStepEffects(o: StepEffectsOptions): StepEffects {
       for (const id of imageIds) {
         const value = findChange(now, id, 'image')?.value;
         for (const img of imagesOf(id)) {
-          const url = urlOf(value, img);
-          if (url !== undefined && img.getAttribute('src') !== url) img.src = url;
+          if (value === undefined) delete img.dataset['cgStepAssetId'];
+          else img.dataset['cgStepAssetId'] = value.assetId;
+          paintImageSource(img, o.assetUrls);
         }
       }
       // A RESET is not a cue: the next run re-primes every instance before its entrance.

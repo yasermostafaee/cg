@@ -5004,3 +5004,9 @@ are undone together. Existing destinations and presets retain their authored set
 **Repro / Actual:** Open Repeater data with a calendar, a city field and an image field set to choices and upload. The browser's file input crowds and clips the image picker.
 
 **Expected / regression:** Align the image controls with the calendar and city inputs. The cell shows the selected thumbnail, a compact choice picker, and an icon button with an Upload image tooltip. Both actions work and the uploaded image survives applying and reopening the rows.
+
+## [~] B-475 — Preserve hidden layers and the active Step picture in Preview ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/order-countdown-steps/`
+
+**Repro / Actual:** Rehearse a countdown with an At zero picture change inside a Repeater. Refreshing asset URLs or reapplying row values can replace the active picture with the base image. A hidden background prepared for a Show in one step can also appear in a different step that changes only its opacity.
+
+**Expected / regression:** The active step picture remains selected through browser repaints, URL resolution and updates to the base image. Leaving the step restores the latest base. An authored-hidden Rectangle shows only in a step with an explicit Show.

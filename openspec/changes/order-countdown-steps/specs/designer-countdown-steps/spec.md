@@ -54,3 +54,37 @@ and negative thresholds. Duplicate thresholds SHALL remain invalid.
 - **WHEN** the author applies the preset
 - **THEN** three steps at 60 / 30 / 10 minutes are written as ONE undo entry, each turning the
   countdown's own digits yellow, orange and red, named `60 min`, `30 min`, `10 min`
+
+### Requirement: A change sets one property of one element and reverts when its step is left
+
+Entering a step SHALL apply its changes. Leaving it SHALL restore each property to the authored or
+current data-bound value unless the next step sets that property. Colours SHALL resolve through
+inherited custom properties. Opacity, show / hide and blink SHALL act on a layout-transparent
+wrapper so a step's opacity multiplies the element's animated opacity. A picture swap SHALL be a cut.
+
+An element authored hidden that a step shows SHALL be built visible and rest at opacity 0. Above
+zero, at zero and after zero, a step's opacity value alone SHALL preserve that hidden state. An
+explicit Show in the same step SHALL enable its visibility and use the step's opacity if supplied.
+
+An active picture change SHALL take precedence over scene and scoped field picture sources through
+asset URL refreshes and row updates. Once the step no longer changes the picture, the element SHALL
+show its current base picture or return to its empty image slot. If a selected picture becomes
+available after its step starts, loading it SHALL apply the still-active picture.
+
+#### Scenario: Leaving a step reverts what the next one does not set
+
+- **WHEN** step 1 turns a rectangle red and hides a label, and step 2 turns the rectangle orange
+- **THEN** on entering step 2 the rectangle turns orange and the label shows again
+
+#### Scenario: Layer opacity does not show a hidden background on its own
+
+- **GIVEN** a hidden Rectangle that a countdown explicitly shows in one step
+- **WHEN** a different step changes the Rectangle's fill and opacity without a Show
+- **THEN** the Rectangle stays hidden
+
+#### Scenario: A Repeater row keeps the At zero picture through a data update
+
+- **WHEN** a row's countdown reaches zero and changes a picture bound to the row
+- **THEN** Preview shows the selected picture and keeps it through asset URL refreshes
+- **AND** updating the base picture leaves the active Step picture in that row
+- **AND** the next step without a picture change restores the latest base picture

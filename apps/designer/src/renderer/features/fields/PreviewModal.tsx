@@ -20,13 +20,19 @@ import {
   type Scene,
   type Raster,
 } from '@cg/shared-schema';
-import { getAll as assetUrlGetAll } from '../assets/assetUrlCache.js';
+import {
+  getAll as assetUrlGetAll,
+  subscribe as assetUrlSubscribe,
+} from '../assets/assetUrlCache.js';
 import { useAssets } from '../assets/useAssets.js';
 import {
   getForScene as lottieAssetsForScene,
   primeScene as primeSceneLottie,
 } from '../assets/lottieAssetCache.js';
-import { getAll as sharedUrlGetAll } from '../sharedLibrary/sharedImageUrlCache.js';
+import {
+  getAll as sharedUrlGetAll,
+  subscribe as sharedUrlSubscribe,
+} from '../sharedLibrary/sharedImageUrlCache.js';
 import { getAll as sharedFontUrlGetAll } from '../sharedLibrary/sharedFontUrlCache.js';
 import { useSharedImages } from '../sharedLibrary/useSharedImages.js';
 import { Modal } from '../shell/Modal.js';
@@ -587,6 +593,22 @@ export function PreviewModal({
       scopeOverrides: overrides,
     });
   }, [overrides, scene, post, transportReady]);
+
+  useEffect(() => {
+    if (!transportReady) return;
+    const repost = (): void =>
+      post({
+        action: 'asset-urls',
+        assetUrls: { ...assetUrlGetAll(), ...sharedUrlGetAll(), ...sharedFontUrlGetAll() },
+      });
+    const offProjectAssets = assetUrlSubscribe(repost);
+    const offSharedPictures = sharedUrlSubscribe(repost);
+    repost();
+    return () => {
+      offProjectAssets();
+      offSharedPictures();
+    };
+  }, [post, transportReady]);
 
   // Seed our iframe (only ours) once it signals readiness.
   useEffect(() => {
