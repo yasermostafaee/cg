@@ -180,6 +180,30 @@ describe('steps AFTER zero (-D §2)', () => {
     h.clock.advance(120_000);
     expect(h.node.textContent).toBe(text);
   });
+
+  it('with Hold at zero, reaches two successive after-zero steps while showing 00:00', () => {
+    const h = make('hold', {
+      steps: {
+        steps: [...AFTER.steps, { name: '2 min after zero', atMs: -120_000, changes: [] }],
+      },
+    });
+    h.driver.start();
+    const reached = (token: string): void => {
+      expect(tokenOf(h.root)).toBe(token);
+      expect(h.node.textContent).toBe('00:00');
+    };
+
+    h.clock.advance(30_000);
+    reached('0');
+    h.clock.advance(59_000);
+    reached('0');
+    h.clock.advance(1_000);
+    reached('1');
+    h.clock.advance(59_000);
+    reached('1');
+    h.clock.advance(1_000);
+    reached('2');
+  });
 });
 
 describe('🔴 -E — an on-air re-target into the future BEFORE zero closes nothing', () => {

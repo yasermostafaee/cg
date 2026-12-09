@@ -140,6 +140,62 @@ test.describe('-H — the Steps dialog', () => {
     await expect.poll(stepAttr).toBeNull();
   });
 
+  test('🔴 B-472 saves At zero and both after-zero steps with their changes and Hold at zero', async ({
+    app,
+  }) => {
+    await seed(app, 'StepsAfterZero');
+    const dialog = stepsDialog(app.page);
+    const row = (index: number): Locator => dialog.getByTestId(`steps-row-${String(index)}`);
+    const selected = dialog.locator('[data-step][data-selected="true"]');
+    const magnitude = dialog.getByRole('spinbutton', { name: 'when' });
+    const side = dialog.getByRole('combobox', { name: 'side' });
+    const transition = dialog.getByRole('combobox', { name: 'transition' });
+    const colour = dialog.getByRole('textbox', { name: 'value hex value' });
+    const rehearsing = dialog.getByTestId('steps-rehearse').getByRole('button', { pressed: true });
+
+    await expect(dialog.getByRole('combobox', { name: 'after zero' })).toHaveValue('hold');
+    await dialog.getByTestId('steps-add-zero').click();
+    await dialog.getByTestId('steps-add-change').click();
+    await colour.fill('468CF0');
+    await colour.press('Enter');
+
+    await row(1).click();
+    await dialog.getByTestId('steps-rehearse').getByRole('button', { name: '30 min' }).click();
+    await transition.selectOption('cut');
+    await magnitude.fill('1');
+    await magnitude.press('Enter');
+    await side.selectOption('after');
+    await expect(selected).toContainText('1 min after zero');
+    await expect(selected.locator('bdi')).toHaveText('30 min');
+    await expect(rehearsing).toHaveText('30 min');
+    await expect(transition).toHaveValue('cut');
+    await expect(colour).toHaveValue('FF9100');
+
+    await row(0).click();
+    await magnitude.fill('2');
+    await magnitude.press('Enter');
+    await side.selectOption('after');
+    await expect(selected).toContainText('2 min after zero');
+    await expect(selected.locator('bdi')).toHaveText('60 min');
+    await expect(rehearsing).toHaveText('30 min');
+    await expect(dialog.locator('[data-step-issue]')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Done' }).click();
+
+    await app.inspector.getByTestId('steps-edit').click();
+    await expect.poll(() => stepNames(dialog)).toEqual(['10 min', 'At zero', '30 min', '60 min']);
+    await expect(row(1)).toContainText('At zero');
+    await expect(row(2)).toContainText('1 min after zero');
+    await expect(row(3)).toContainText('2 min after zero');
+    await row(1).click();
+    await expect(colour).toHaveValue('468CF0');
+    await row(2).click();
+    await expect(colour).toHaveValue('FF9100');
+    await expect(transition).toHaveValue('cut');
+    await row(3).click();
+    await expect(colour).toHaveValue('FFD600');
+    await expect(dialog.getByRole('combobox', { name: 'after zero' })).toHaveValue('hold');
+  });
+
   test('🔴 the dialog fits at 1280 × 720, at 200 % text and in RTL — the footer inside it, nothing past its edge', async ({
     app,
   }) => {

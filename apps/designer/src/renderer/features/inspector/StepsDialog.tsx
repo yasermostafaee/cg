@@ -40,6 +40,7 @@ import {
   moveStep,
   presetSteps,
   PROPERTY_LABELS,
+  retimeStep,
   stepGroup,
   stepIssues,
   stepName,
@@ -67,7 +68,7 @@ import {
  *
  * Every edit is applied at once and is ONE undo step (`Ctrl+Z` works with the dialog open); a
  * destructive one says so in a notice with its own Undo. Same records as before — the behaviour on
- * air does not change. A draft the schema refuses (a threshold out of order) is kept and its row
+ * air does not change. A draft the schema refuses (such as a duplicate threshold) is kept and its row
  * marked; nothing invalid is stored.
  */
 
@@ -167,9 +168,11 @@ export function StepsDialog({
   const issues = stepIssues(draft);
   const afterZero = afterZeroOf(clock.afterZero);
 
-  const edit = (next: CountdownSteps, message?: string): void => {
+  const edit = (next: CountdownSteps, message?: string): boolean => {
     setDraft(next);
-    setNotice(commitSteps(clock.id, next) ? (message ?? null) : null);
+    const saved = commitSteps(clock.id, next);
+    setNotice(saved ? (message ?? null) : null);
+    return saved;
   };
 
   const close = (): void => {
@@ -183,6 +186,25 @@ export function StepsDialog({
     edit(next);
     if (current === from) setSelected(to);
     setFocusHandle(to);
+  };
+
+  const retime = (index: number, atMs: number): void => {
+    const next = retimeStep(draft, index, atMs);
+    if (next.steps === draft) return;
+    setSelected(next.index);
+    const saved = edit(next.steps);
+    if (!saved || rehearsal?.clockId !== clock.id || rehearsal.step === 'before') return;
+    if (issues.size > 0) {
+      designerStore.setStepRehearsal(null);
+      return;
+    }
+    const rehearsedStep = draft.steps[rehearsal.step];
+    if (rehearsedStep === undefined) return;
+    const rehearsedIndex =
+      rehearsal.step === index ? next.index : next.steps.steps.indexOf(rehearsedStep);
+    if (rehearsedIndex !== rehearsal.step) {
+      designerStore.setStepRehearsal({ clockId: clock.id, step: rehearsedIndex });
+    }
   };
 
   return (
@@ -342,6 +364,7 @@ export function StepsDialog({
               issue={issues.get(current === 'before' ? 'before' : `steps.${String(current)}`)}
               onFilter={setFilter}
               onEdit={edit}
+              onRetime={retime}
             />
           )}
         </div>
@@ -501,6 +524,7 @@ function StepEditor({
   issue,
   onFilter,
   onEdit,
+  onRetime,
 }: {
   steps: CountdownSteps;
   token: StepToken;
@@ -510,6 +534,7 @@ function StepEditor({
   issue: string | undefined;
   onFilter: (elementId: string) => void;
   onEdit: (next: CountdownSteps, message?: string) => void;
+  onRetime: (index: number, atMs: number) => void;
 }): JSX.Element {
   const key = tokenKey(token);
   const step = token === 'before' ? undefined : steps.steps[token];
@@ -520,7 +545,7 @@ function StepEditor({
     .map((change, index) => ({ change, index }))
     .filter(({ change }) => filter === '' || change.elementId === filter);
 
-  const patch = (p: { name?: string; atMs?: number; transition?: typeof transition }): void => {
+  const patch = (p: { name?: string; transition?: typeof transition }): void => {
     if (token === 'before') {
       onEdit({
         ...steps,
@@ -561,7 +586,7 @@ function StepEditor({
           <Tag>At zero</Tag>
         </div>
       )}
-      {step !== undefined && parts !== null && step.atMs !== 0 && (
+      {token !== 'before' && step !== undefined && parts !== null && step.atMs !== 0 && (
         <div className={s.line} data-testid="step-when">
           <div className={s.grow}>
             <NumberField
@@ -569,7 +594,7 @@ function StepEditor({
               value={parts.value}
               min={1}
               step={1}
-              onCommit={(v) => patch({ atMs: atMsOf(v, parts.unit, parts.side) })}
+              onCommit={(v) => onRetime(token, atMsOf(v, parts.unit, parts.side))}
             />
           </div>
           <div className={s.narrow}>
@@ -579,7 +604,7 @@ function StepEditor({
               value={parts.unit}
               options={['min', 's'] as const}
               labels={['min', 's']}
-              onCommit={(unit) => patch({ atMs: atMsOf(parts.value, unit, parts.side) })}
+              onCommit={(unit) => onRetime(token, atMsOf(parts.value, unit, parts.side))}
             />
           </div>
           <div className={s.grow}>
@@ -589,7 +614,7 @@ function StepEditor({
               value={parts.side}
               options={['before', 'after'] as const}
               labels={['or less remain', 'after zero']}
-              onCommit={(side) => patch({ atMs: atMsOf(parts.value, parts.unit, side) })}
+              onCommit={(side) => onRetime(token, atMsOf(parts.value, parts.unit, side))}
             />
           </div>
         </div>

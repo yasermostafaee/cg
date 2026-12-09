@@ -385,6 +385,22 @@ export function moveStep(steps: CountdownSteps, from: number, to: number): Count
   };
 }
 
+/** Reposition the same step by time. Equal thresholds are left for the schema to reject. */
+export function retimeStep(
+  steps: CountdownSteps,
+  index: number,
+  atMs: number,
+): { steps: CountdownSteps; index: number } {
+  const step = steps.steps[index];
+  if (step === undefined || step.atMs === atMs) return { steps, index };
+  const list = [...steps.steps];
+  list.splice(index, 1);
+  const earlier = list.findIndex((other) => other.atMs < atMs);
+  const nextIndex = earlier === -1 ? list.length : earlier;
+  list.splice(nextIndex, 0, { ...step, atMs });
+  return { steps: { ...steps, steps: list }, index: nextIndex };
+}
+
 /** Round to the whole second a threshold is written in. */
 const wholeSecond = (ms: number): number => Math.round(ms / 1000) * 1000;
 

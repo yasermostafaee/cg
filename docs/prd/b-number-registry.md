@@ -4429,3 +4429,8 @@ The next unassigned platform number is `P-080`.
 ### 2026-12-09 — PVW resizing takes B-471
 
 - B-471 — Fit the PVW raster immediately after maximizing, `docs/prd/bugs-runtime.md`.
+
+### 2026-12-09 — Azan Repeater authoring takes B-472 and B-473
+
+- B-472 — Keep countdown steps in time order after zero, `docs/prd/bugs-designer.md`.
+- B-473 — Use the Preview date and time picker in Repeater rows, `docs/prd/bugs-designer.md`.

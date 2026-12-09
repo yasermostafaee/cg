@@ -199,13 +199,13 @@ describe('-A — the preset, validation and the mode gate', () => {
     expect(elementById<ClockElement>('c1').steps).toBeUndefined();
   });
 
-  it('🔴 a threshold that is not below the step above marks THAT row only, and nothing invalid is stored', () => {
+  it('🔴 a duplicate threshold marks the edited row only and keeps the saved steps', () => {
     seedCountdown();
     designerStore.updateElement('c1', { steps: presetSteps('c1') } as Partial<Element>);
     const dialog = openSteps(renderClock());
     click(q<HTMLButtonElement>(dialog, '[data-testid="steps-row-1"]'));
     const editor = q<HTMLElement>(dialog, '[data-testid="step-editor"]');
-    type(q<HTMLInputElement>(editor, 'input[aria-label="when"]'), '90');
+    type(q<HTMLInputElement>(editor, 'input[aria-label="when"]'), '60');
     expect(q<HTMLElement>(dialog, '[data-step="1"]').dataset['stepInvalid']).toBe('true');
     expect(q<HTMLElement>(dialog, '[data-step="0"]').dataset['stepInvalid']).toBe('false');
     expect(dialog.querySelector('[data-step-issue="1"]')).not.toBeNull();

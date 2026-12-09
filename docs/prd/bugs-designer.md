@@ -4986,3 +4986,15 @@ its matching one-plate destination.
 enabling it in CG Control. An author can select a matching existing destination or
 create and link an editable one-plate preset for the same source. Creation and linking
 are undone together. Existing destinations and presets retain their authored settings.
+
+## [~] B-472 — Keep countdown steps in time order after zero ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/order-countdown-steps/`
+
+**Repro / Actual:** Add a countdown step and set it to run one minute after zero. The editor can leave it above At zero, so validation rejects the schedule.
+
+**Expected / regression:** Adding and editing thresholds puts the steps in time order. Reopening retains At zero, one minute after, and two minutes after with their own changes. All three execute even when the displayed clock holds at zero.
+
+## [~] B-473 — Use the Preview date and time picker in Repeater rows ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/edit-repeater-clock-targets/`
+
+**Repro / Actual:** Open Rows and data file on a Repeater whose child countdown exposes its target. The target cell is an ordinary text input showing the serialized timestamp.
+
+**Expected / regression:** Use the same calendar and clock controls as Preview for the row target. After Apply rows and reopening, preserve the selected instant and its canonical value for Excel and playout.
