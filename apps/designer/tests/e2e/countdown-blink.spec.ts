@@ -71,7 +71,9 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
   const name = first.locator('[data-cg-element-id="maghrib-city-name"]');
   const time = first.locator('[data-cg-element-id="maghrib-city-time"]');
   const shape = first.locator(`[data-cg-element-id="${shapeId}"]`);
-  await clock.runFor(10_100);
+  await expect(artwork).toBeVisible();
+  await clock.fastForward(9900);
+  await clock.runFor(200);
   await expect(artwork).toHaveAttribute('data-cg-step-asset-id', /.+/);
   await expect(time).toHaveCSS('color', 'rgb(255, 243, 209)');
   const ordinaryFill = await shape.evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -94,7 +96,7 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
     };
   });
   expect(visibility).toEqual({ period: 600, first: 'visible', second: 'hidden' });
-  await clock.runFor(2800);
+  await clock.fastForward(2800);
   await expect(time).toHaveCSS('color', 'rgb(255, 243, 209)');
   await expect(shape).toHaveCSS('background-color', ordinaryFill);
 });

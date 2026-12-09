@@ -20,6 +20,13 @@ async function addChange(
   elementId: string,
   property: ElementChangeProperty,
 ): Promise<Locator> {
+  const elementRow = steps.locator(`[data-step-element="${elementId}"]`);
+  if ((await elementRow.count()) > 0) {
+    await elementRow.getByRole('button', { name: /^Add property to / }).click();
+    const change = elementRow.locator('[data-change]').last();
+    await change.getByRole('combobox', { name: 'property', exact: true }).selectOption(property);
+    return change;
+  }
   await steps.getByTestId('steps-add-change').click();
   const key = await steps
     .locator('[data-testid="step-changes"] [data-change]')
