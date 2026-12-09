@@ -52,11 +52,11 @@ The new set is:
    with four large cards per page and eight pages for all 31 alphabetically ordered capitals.
 
 The Azan lower third is a Persian architectural illustration with transparent edges, bundled as
-an editable project image. An inset dark panel grounds the editable Persian title and timer with
-the architectural detail clear on the right. Its five warning colors preserve white-digit contrast.
-The Step at zero keeps the timer well, replaces the
-digits with «هم‌اکنون», reveals the title announcement, and swaps the artwork for a matched
-silhouette in a warmer palette.
+an editable project image. Its raised dark band carries the title, countdown and their gold
+labels in one line. The foreground contains Text and Clock elements, leaving the right-hand
+architecture clear. The five warning Steps color the digits with high contrast against the
+band. At zero, «هم‌اکنون» and the title announcement occupy the same positions and the artwork
+switches to a matched silhouette in a warmer palette.
 
 The attempted `iran-weather-outlook` / «پیش‌بینی پنج‌روزه — نمای تلویزیونی» entry is removed by the
 latest owner decision. Its earlier source/capture records are historical, not a required catalog item.

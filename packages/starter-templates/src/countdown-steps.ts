@@ -1,14 +1,5 @@
 import { withoutEditorBackdrop, type Element } from '@cg/shared-schema';
-import {
-  galleryScene,
-  gradient,
-  image,
-  reveal,
-  shape,
-  solid,
-  text,
-  tf,
-} from './gallery-helpers.js';
+import { galleryScene, image, reveal, text, tf } from './gallery-helpers.js';
 
 const FAM = 'asset-countdown-steps-vazir';
 export const COUNTDOWN_AZAN_ARTWORK = 'countdown-azan-artwork';
@@ -19,18 +10,22 @@ const ANNOUNCEMENT = 'اذان مغرب به افق تهران';
 // A teaching deadline, not a calculated prayer time. The normal bound date/time field owns it.
 const DEMO_TARGET = new Date(Date.now() + 7 * 60_000).toISOString();
 const BOARD = { width: 1488, height: 248 };
+const LINE_Y = 162;
+const LINE_HEIGHT = 76;
+const TIMER = { x: 221, width: 246 };
+const HEADLINE = { x: 624, width: 349 };
 const INK = '#FFF7E9';
 const GOLD = '#EDCF96';
 const TIMER_INK = '#FFFFFF';
-const TIMER_BASE = '#142C3B';
-const TIMER_REACHED = '#205344';
 const TIME_STAGES = [
-  { minutes: 60, name: 'شصت دقیقه تا اذان', color: '#134A51' },
-  { minutes: 30, name: 'سی دقیقه تا اذان', color: '#213F6A' },
-  { minutes: 10, name: 'ده دقیقه تا اذان', color: '#3A4B52' },
-  { minutes: 5, name: 'پنج دقیقه تا اذان', color: '#70451E' },
-  { minutes: 1, name: 'یک دقیقه تا اذان', color: '#741F31' },
+  { minutes: 60, name: 'شصت دقیقه تا اذان', color: '#8DE7DE' },
+  { minutes: 30, name: 'سی دقیقه تا اذان', color: '#AED0FF' },
+  { minutes: 10, name: 'ده دقیقه تا اذان', color: '#FFE7AD' },
+  { minutes: 5, name: 'پنج دقیقه تا اذان', color: '#FFBD80' },
+  { minutes: 1, name: 'یک دقیقه تا اذان', color: '#FFABAC' },
 ] as const;
+
+const line = (x: number, width: number) => tf(x, LINE_Y, width, LINE_HEIGHT);
 
 const children: Element[] = [
   image(
@@ -41,59 +36,33 @@ const children: Element[] = [
     0,
     'contain',
   ),
-  shape(
-    'countdown-copy-panel',
-    'زمینهٔ عنوان و زمان',
-    tf(57, 60, 1053, 144),
-    gradient(107, '#0B1828FC', '#1B3236F5'),
-    1,
-    {
-      radius: 13,
-      stroke: { color: '#A7864B80', width: 1 },
-    },
-  ),
-  shape('countdown-clock-bg', 'قاب شمارش', tf(91, 77, 332, 114), solid(TIMER_BASE), 2, {
-    radius: 12,
-    stroke: { color: '#E8C48680', width: 1 },
-  }),
-  shape('countdown-clock-inlay', 'حاشیهٔ قاب شمارش', tf(96, 82, 322, 104), solid('#00000000'), 3, {
-    radius: 8,
-    stroke: { color: '#FFF5D52E', width: 1 },
-  }),
-  shape(
-    'countdown-title-divider',
-    'خط کنار عنوان',
-    tf(464, 88, 1, 90),
-    gradient(180, '#EDCF9600', '#EDCF9680'),
-    3,
-  ),
   text(
     'countdown-badge-label',
     'برچسب اوقات شرعی',
     'اوقات شرعی',
-    tf(488, 78, 589, 27),
+    line(990, 117),
     FAM,
     21,
     700,
     GOLD,
-    3,
-    { maxLines: 1 },
+    1,
+    { align: 'end', maxLines: 1 },
   ),
-  text('countdown-title', 'عنوان', TITLE, tf(488, 104, 589, 73), FAM, 51, 800, INK, 3, {
+  text('countdown-title', 'عنوان', TITLE, line(HEADLINE.x, HEADLINE.width), FAM, 51, 800, INK, 1, {
     maxLines: 1,
   }),
   text(
     'countdown-normal',
     'برچسب شمارش',
     'زمان باقی‌مانده',
-    tf(108, 89, 298, 26),
+    line(482, 126),
     FAM,
-    19,
-    600,
+    21,
+    700,
     GOLD,
-    3,
+    1,
     {
-      align: 'center',
+      align: 'end',
       maxLines: 1,
     },
   ),
@@ -101,21 +70,21 @@ const children: Element[] = [
     id: 'countdown-clock',
     name: 'شمارش معکوس',
     type: 'clock',
-    transform: tf(104, 114, 306, 66),
+    transform: line(TIMER.x, TIMER.width),
     opacity: 1,
     visible: true,
     locked: false,
-    zIndex: 3,
+    zIndex: 1,
     font: {
       family: FAM,
       weight: 800,
       style: 'normal',
-      size: 59,
+      size: 57,
       lineHeight: 1.05,
-      letterSpacing: 1,
+      letterSpacing: 0.02,
     },
     color: TIMER_INK,
-    align: 'center',
+    align: 'end',
     verticalAlign: 'middle',
     mode: 'countdown',
     format: 'HH:mm:ss',
@@ -127,20 +96,14 @@ const children: Element[] = [
       before: {
         name: 'بیش از یک ساعت',
         transition: { kind: 'fade', ms: 300 },
-        changes: [
-          { elementId: 'countdown-clock', property: 'textColor', value: TIMER_INK },
-          { elementId: 'countdown-clock-bg', property: 'fill', value: TIMER_BASE },
-        ],
+        changes: [{ elementId: 'countdown-clock', property: 'textColor', value: TIMER_INK }],
       },
       steps: [
         ...TIME_STAGES.map(({ minutes, name, color }) => ({
           name,
           atMs: minutes * 60_000,
           transition: { kind: 'fade', ms: 350 },
-          changes: [
-            { elementId: 'countdown-clock', property: 'textColor', value: TIMER_INK },
-            { elementId: 'countdown-clock-bg', property: 'fill', value: color },
-          ],
+          changes: [{ elementId: 'countdown-clock', property: 'textColor', value: color }],
         })),
         {
           name: 'اذان مغرب',
@@ -153,7 +116,6 @@ const children: Element[] = [
               value: { source: 'project', assetId: COUNTDOWN_AZAN_REACHED },
             },
             { elementId: 'countdown-clock', property: 'visible', value: false },
-            { elementId: 'countdown-clock-bg', property: 'fill', value: TIMER_REACHED },
             { elementId: 'countdown-title', property: 'visible', value: false },
             { elementId: 'countdown-normal', property: 'visible', value: false },
             { elementId: 'countdown-zero', property: 'visible', value: true },
@@ -168,12 +130,12 @@ const children: Element[] = [
       'countdown-zero',
       'اعلان اذان',
       ANNOUNCEMENT,
-      tf(488, 104, 589, 73),
+      line(HEADLINE.x, HEADLINE.width),
       FAM,
       51,
       800,
       INK,
-      3,
+      1,
       {
         maxLines: 1,
       },
@@ -185,13 +147,13 @@ const children: Element[] = [
       'countdown-zero-status',
       'وضعیت اذان',
       'هم‌اکنون',
-      tf(102, 98, 310, 71),
+      line(TIMER.x, TIMER.width),
       FAM,
-      44,
+      49,
       800,
       '#FFF1CC',
-      3,
-      { align: 'center', maxLines: 1 },
+      1,
+      { maxLines: 1 },
     ),
     visible: false,
   } as Element,

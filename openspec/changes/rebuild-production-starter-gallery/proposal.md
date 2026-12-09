@@ -36,9 +36,9 @@ broadcast designer now needs to discover from the landing page.
   full-frame pages instead of placeholder SVG artwork.
 - Add an Azan lower-third Countdown with an editable absolute date/time and remaining-time Steps;
   at zero it becomes «اذان مغرب به افق تهران» and remains until manual Stop, rather than closing itself.
-- Frame the Azan countdown in transparent Persian architectural artwork, keep distinct timer
-  colors at 60/30/10/5/1 minutes and give the persistent zero announcement a matched artwork
-  palette with an explicit «هم‌اکنون» status.
+- Set the editable Azan countdown and title in one line on the dark band of the transparent
+  Persian architectural artwork. Use distinct digit colors at 60/30/10/5/1 minutes and give
+  the persistent zero announcement a matched artwork palette with an explicit «هم‌اکنون» status.
 - Add a real-Looks multibox with one full-screen plate, larger two/four-plate layouts and a
   three-plate layout with two above one; no detached per-input titles or background plates.
 - Drive weather pictures from a visible, normally authored weather-type choice and image-change

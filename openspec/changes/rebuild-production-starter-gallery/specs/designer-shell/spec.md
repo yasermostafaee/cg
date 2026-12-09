@@ -156,15 +156,16 @@ for data-rich sports, weather, image-sequence, countdown-step and multibox workf
 #### Scenario: Azan countdown becomes a persistent announcement
 
 - **WHEN** the author opens the Azan countdown starter
-- **THEN** a Persian architectural artwork frames an editable title and separate timer well in the lower safe area
-- **AND** the scene is transparent outside the artwork and the inset copy panel
+- **THEN** the editable title, countdown and gold labels share one horizontal line on the dark band of the Persian architectural artwork
+- **AND** each gold label sits to the right of its corresponding text, with the artwork supplying the entire background
+- **AND** the scene is transparent outside the artwork
 - **AND** the card poster and its hover motion are captured from the same redesigned scene
 - **AND** its editable absolute date/time is a demonstration deadline, not a calculated prayer schedule
-- **AND** ordinary editable Steps at 60, 30, 10, 5 and 1 minute use distinct, high-contrast timer colors
+- **AND** ordinary editable Steps at 60, 30, 10, 5 and 1 minute apply distinct, high-contrast colors directly to the countdown digits
 - **AND** the artwork is an editable project image with no baked-in text
 - **WHEN** the countdown reaches zero
 - **THEN** ordinary Countdown Steps hide the timer and reveal «اذان مغرب به افق تهران»
-- **AND** the timer well displays «هم‌اکنون» and the artwork changes palette while keeping its silhouette
+- **AND** «هم‌اکنون» replaces the digits on the same line and the artwork changes palette while keeping its silhouette
 - **AND** the announcement remains on air until manual Stop plays the authored closing animation
 - **AND** the compact graphic uses a reusable on-air composition inside the full-frame main composition
 

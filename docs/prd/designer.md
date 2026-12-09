@@ -6245,10 +6245,11 @@ announcement. Generate the card poster and hover motion from the same scene and 
 transparency outside the graphic.
 
 **Azan illustration refresh (2026-12-09):** give the existing single-city countdown a Persian
-architectural background with a transparent silhouette and editable foreground text. Keep the five
-warning thresholds. At zero the image switches palette within the same silhouette and the timer
-well displays «هم‌اکنون». The editable announcement continues until manual Stop. Refresh the
-gallery poster and motion from the redesigned composition.
+architectural background with a transparent silhouette. Align the editable title, timer and gold
+labels in one horizontal line directly on the dark band of the artwork. Use distinct timer-digit
+colors at the five warning thresholds. At zero the image switches palette within the same
+silhouette and «هم‌اکنون» replaces the digits in place. The editable announcement continues until
+manual Stop. Refresh the gallery poster and motion from the redesigned composition.
 
 **Saved-project and motion follow-up:** the owner's `جدول-لیگ-برتر-ایران.cgproj` is the
 league starter's new authored baseline; preserve its layout, keyframes and independent row timings,

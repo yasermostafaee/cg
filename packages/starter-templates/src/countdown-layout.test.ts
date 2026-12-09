@@ -4,7 +4,7 @@ import { createRuntime } from '@cg/template-runtime';
 import { countdownStepsScene } from './countdown-steps.js';
 
 describe('countdown starter authored motion coordinates', () => {
-  it('keeps the lower-third title, digits and announcement in their own authored positions', () => {
+  it('keeps the text and digits aligned on one line during the entrance and outro', () => {
     const scene = countdownStepsScene;
     const entry = scene.compositions?.find((comp) => comp.id === 'comp-countdown-steps-onair');
     if (entry === undefined) throw new Error('Missing countdown entry composition');
@@ -13,13 +13,12 @@ describe('countdown starter authored motion coordinates', () => {
     const runtime = createRuntime({ ...scene, ...entry }, { root, skipFontLoad: true });
     const positions = {
       'countdown-bg': 0,
-      'countdown-copy-panel': 60,
-      'countdown-title': 104,
-      'countdown-clock-bg': 77,
-      'countdown-clock': 114,
-      'countdown-normal': 89,
-      'countdown-zero': 104,
-      'countdown-zero-status': 98,
+      'countdown-badge-label': 162,
+      'countdown-title': 162,
+      'countdown-clock': 162,
+      'countdown-normal': 162,
+      'countdown-zero': 162,
+      'countdown-zero-status': 162,
     };
     const yOf = (id: string): number => {
       const node = root.querySelector<HTMLElement>(`[data-cg-element-id="${id}"]`);

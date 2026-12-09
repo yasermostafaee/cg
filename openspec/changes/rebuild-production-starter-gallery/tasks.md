@@ -407,3 +407,7 @@ type remain required; compact degree adjacency is now a targeted correction acro
 - [x] 19.2 Verify the appearance and zero hold in Chromium, then regenerate its Home poster and motion.
       The three Designer checks passed, covering the five colours, at-zero art and announcement,
       manual Stop and the authored exit delay.
+- [x] 19.3 Adopt the owner's single-line title and time layout directly over the illustrated band
+      and move the five warning colors to the digits.
+- [x] 19.4 Verify the aligned live and zero states in Chromium and recapture the gallery media.
+      The poster and motion show the timer and announcement directly on the illustrated band.
