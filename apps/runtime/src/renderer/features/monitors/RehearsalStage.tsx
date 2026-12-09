@@ -797,7 +797,10 @@ export function RehearsalStage({
       setFit(Math.min(w / raster.width, h / raster.height));
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    // Desktop PVW renders in a separate document, whose viewport can resize
+    // without waking the main window.
+    const PanelResizeObserver = box.ownerDocument.defaultView?.ResizeObserver ?? ResizeObserver;
+    const observer = new PanelResizeObserver(measure);
     observer.observe(box);
     return () => {
       observer.disconnect();

@@ -411,6 +411,8 @@ test('R-129 floats and redocks stable panel documents with one selection, draft 
   const layers = documents.get('layers')!;
   const inspector = documents.get('inspector')!;
   const pvw = documents.get('pvw')!;
+  const restoredSize = { width: 640, height: 420 };
+  await pvw.setViewportSize(restoredSize);
   const loaded = await page.evaluate(async () => {
     const previewHtml = '<!doctype html><html><body>Floating workspace</body></html>';
     await window.cg.templates.import({
@@ -476,10 +478,35 @@ test('R-129 floats and redocks stable panel documents with one selection, draft 
   await expect(preview).toHaveText('Floating workspace');
   await preview.evaluate((body) => body.setAttribute('data-running-preview', 'retained'));
 
+  const checker = pvw.locator('[data-rehearsal-checker]');
+  const rasterFitError = () =>
+    checker.evaluate((element) => {
+      const stage = element.parentElement!;
+      const frame = stage.querySelector<HTMLIFrameElement>('iframe[data-rehearsal-frame]')!;
+      const fit = Math.min(
+        stage.clientWidth / frame.offsetWidth,
+        stage.clientHeight / frame.offsetHeight,
+      );
+      const width = frame.offsetWidth * fit;
+      const height = frame.offsetHeight * fit;
+      const checkerRect = element.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
+      return Math.max(
+        Math.abs(checkerRect.width - width),
+        Math.abs(checkerRect.height - height),
+        Math.abs(frameRect.width - width),
+        Math.abs(frameRect.height - height),
+      );
+    });
+  await expect.poll(rasterFitError).toBeLessThan(1);
+
   await pvw.getByRole('button', { name: /^Float / }).click();
   await expect.poll(() => placement(page, 'pvw')).toMatchObject({ width: expect.any(Number) });
   await pvw.getByRole('button', { name: /^Maximize floating / }).click();
   await expect.poll(async () => (await placement(page, 'pvw'))?.maximized).toBe(true);
+  // B-471: the native arrange mock does not resize its independent document.
+  await pvw.setViewportSize({ width: 1280, height: 840 });
+  await expect.poll(rasterFitError).toBeLessThan(1);
   await expect(pvw.locator('[data-monitor-companion-controls]')).toHaveCount(0);
   await expect(preview).toHaveAttribute('data-running-preview', 'retained');
 
@@ -515,6 +542,12 @@ test('R-129 floats and redocks stable panel documents with one selection, draft 
     .toMatchObject({ width: expect.any(Number) });
   await expect(preview).toHaveAttribute('data-running-preview', 'retained');
   await expect(headline).toHaveValue('An unapplied edit');
+
+  await pvw.getByRole('button', { name: /^Restore floating / }).click();
+  await expect.poll(async () => (await placement(page, 'pvw'))?.maximized).toBe(false);
+  await pvw.setViewportSize(restoredSize);
+  await expect.poll(rasterFitError).toBeLessThan(1);
+  await expect(preview).toHaveAttribute('data-running-preview', 'retained');
   expect(
     await page.evaluate(() => (window as unknown as ProbeWindow).floatingWindowProbe.playoutWrites),
   ).toBe(0);

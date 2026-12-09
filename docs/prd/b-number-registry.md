@@ -4425,3 +4425,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-11-29 — Restore Playlist sound after Clear takes B-470
 
 - B-470 — Restore Playlist sound after clearing the last multi-plate layout, `docs/prd/bugs-runtime.md`.
+
+### 2026-12-09 — PVW resizing takes B-471
+
+- B-471 — Fit the PVW raster immediately after maximizing, `docs/prd/bugs-runtime.md`.

@@ -14433,3 +14433,15 @@ gain to 0 dB, and clear the last layout. The original Playlist output can stay m
 **Expected.** The confirmed end of the last layout releases the mute that CG Control set.
 The original Playlist resumes at 0 dB, and a mute already set outside CG Control stays in effect.
 The operator does not need to reopen the Playlist audio dialog to trigger the release.
+
+## [~] B-471 — Fit the PVW raster immediately after maximizing ⟨priority: medium — owner, 2026-12-09⟩ — `openspec/changes/fit-pvw-after-maximize/`
+
+**Repro / Actual.** Maximize desktop PVW while the transparency checkerboard is visible.
+The checkerboard remains at its previous size, centred in the larger panel. Pointer activity
+can cause it to jump to the fitted size.
+
+**Expected.** The checkerboard and active preview graphics fit the panel as soon as its viewport
+resizes. Maximizing and restoring preserve the aspect ratio and the active rehearsal.
+
+**Regression.** Resize the separate desktop panel document through a maximize and restore in
+Chromium. Verify the checkerboard and rehearsal frame geometry before further pointer activity.
