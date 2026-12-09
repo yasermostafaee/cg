@@ -399,3 +399,11 @@ type remain required; compact degree adjacency is now a targeted correction acro
 - [x] 18.4 The full pre-push gate and [carrying Linux E2E](https://github.com/yasermostafaee/cg/actions/runs/42582556024/job/129044614984)
       passed on `0a553a24`, including all 12 clip decodes and reduced-motion opt-in.
 - [ ] 18.5 Exercise the installed-app smoke on the next requested Windows installer build.
+
+## 19. Illustrated Azan lower third — 2026-12-09
+
+- [x] 19.1 Rebuild the Azan starter with transparent architectural artwork, editable type, a
+      new high-contrast warning palette and a distinct at-zero status.
+- [x] 19.2 Verify the appearance and zero hold in Chromium, then regenerate its Home poster and motion.
+      The three Designer checks passed, covering the five colours, at-zero art and announcement,
+      manual Stop and the authored exit delay.

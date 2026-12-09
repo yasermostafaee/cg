@@ -3,6 +3,8 @@
 - [x] Bundle a reproducible 30-day Maghrib timetable for all 31 provincial capitals with sources.
 - [x] Support dated calendar values in scheduled Repeaters and preserve the ordinary absolute schedule.
 - [x] Author the editable lower third and register the Designer Home card and preview media.
+- [x] Redesign the lower third with separate shaped city artwork, matched palettes and a transparent canvas.
+- [x] Add an editable background beneath the Repeater on the transparent 1920 × 1080 canvas.
 
 ## Verification
 
@@ -10,4 +12,8 @@
       The focused runtime and schema runs passed 76 and 19 tests respectively.
 - [x] Open the Home card and verify the actual design, six fixed local times, rehearsal and export in Chromium.
       The Chromium scenario verified the bundled 31-capital source, the change at zero, the refill and the export floor.
+- [x] Verify and capture the revised artwork in Chromium and regenerate both Home previews.
+      The exported project contains all four images. Preview verifies the matching city silhouette
+      across the colour switch, transparency, fixed local times, 30-second refill and a separate
+      choice between the two detailed masthead palettes.
 - [ ] Record the carrying Linux Playwright job.

@@ -51,10 +51,12 @@ The new set is:
 7. `iran-weather-cards` — «آب‌وهوای شهرها — کارت‌های تصویری», a separate image-forward city variant
    with four large cards per page and eight pages for all 31 alphabetically ordered capitals.
 
-The Azan lower third uses a cool translucent glass body, a separate soft highlight, a crisp white
-edge and a controlled blue depth shadow. These are ordinary editable shape fills/strokes/shadows,
-not a browser-only backdrop-filter effect, so Canvas, Preview and exported CEF render the same
-design. The timer plate keeps opaque high-contrast Step colors and the outer frame remains clear.
+The Azan lower third is a Persian architectural illustration with transparent edges, bundled as
+an editable project image. An inset dark panel grounds the editable Persian title and timer with
+the architectural detail clear on the right. Its five warning colors preserve white-digit contrast.
+The Step at zero keeps the timer well, replaces the
+digits with «هم‌اکنون», reveals the title announcement, and swaps the artwork for a matched
+silhouette in a warmer palette.
 
 The attempted `iran-weather-outlook` / «پیش‌بینی پنج‌روزه — نمای تلویزیونی» entry is removed by the
 latest owner decision. Its earlier source/capture records are historical, not a required catalog item.

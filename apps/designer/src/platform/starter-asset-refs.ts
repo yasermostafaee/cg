@@ -23,6 +23,15 @@ export function rewriteStarterAssetRefs(
         }
       }
     }
+    if (el.type === 'clock' && el.steps !== undefined) {
+      for (const step of [el.steps.before, ...el.steps.steps]) {
+        for (const change of step?.changes ?? []) {
+          if (change.property === 'image' && change.value.source === 'project') {
+            change.value.assetId = fixImageId(change.value.assetId) ?? change.value.assetId;
+          }
+        }
+      }
+    }
     if (el.type === 'image') {
       el.assetId = fixImageId(el.assetId) ?? el.assetId;
     } else if (el.type === 'video-placeholder') {

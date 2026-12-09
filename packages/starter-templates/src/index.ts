@@ -1,9 +1,22 @@
 import type { Scene } from '@cg/shared-schema';
 import { IRIB_NEWS_SEPARATOR_ASSET, iribNewsScene } from './irib-news.js';
 import { iranPremierLeagueScene, LEAGUE_LOGOS } from './azadegan-table.js';
-import { countdownStepsScene } from './countdown-steps.js';
+import {
+  COUNTDOWN_AZAN_ARTWORK,
+  COUNTDOWN_AZAN_REACHED,
+  countdownStepsScene,
+} from './countdown-steps.js';
 import { imageFolderSequenceScene } from './image-folder-sequence.js';
-import { IRAN_MAGHRIB_STARTER_ID, iranMaghribRamadanScene } from './iran-maghrib-ramadan.js';
+import {
+  IRAN_MAGHRIB_CARD_ACTIVE_ASSET,
+  IRAN_MAGHRIB_CARD_BASE_ASSET,
+  IRAN_MAGHRIB_DUSK_ASSET,
+  IRAN_MAGHRIB_DUSK_LABEL,
+  IRAN_MAGHRIB_STARTER_ID,
+  IRAN_MAGHRIB_SUNSET_ASSET,
+  IRAN_MAGHRIB_SUNSET_LABEL,
+  iranMaghribRamadanScene,
+} from './iran-maghrib-ramadan.js';
 import { iranWeatherForecastScene } from './iran-weather-forecast.js';
 import { iranWeatherPagesScene } from './iran-weather-pages.js';
 import { iranWeatherCardsScene } from './iran-weather-cards.js';
@@ -349,7 +362,7 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
   {
     id: 'countdown-steps',
     label: 'شمارش معکوس اذان',
-    description: 'زیرنویس اذان مغرب؛ زمان هدف قابل ویرایش و تبدیل شمارش به اعلان ماندگار با Steps.',
+    description: 'زیرنویس تصویری اذان مغرب با زمان هدف قابل ویرایش و اعلان اذان در پایان شمارش.',
     preview: '/starters/countdown-steps.png',
     motionPreview: '/starters/motion/countdown-steps.webm',
     assets: [
@@ -360,10 +373,16 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
         url: VAZIRMATN_URL,
       },
       {
-        key: 'countdown-azan-icon',
+        key: COUNTDOWN_AZAN_ARTWORK,
         kind: 'image',
-        filename: 'azan-mosque.svg',
-        url: '/starters/assets/azan-mosque.svg',
+        filename: 'countdown-azan-artwork.png',
+        url: '/starters/assets/countdown-azan-artwork.png',
+      },
+      {
+        key: COUNTDOWN_AZAN_REACHED,
+        kind: 'image',
+        filename: 'countdown-azan-reached.png',
+        url: '/starters/assets/countdown-azan-reached.png',
       },
     ],
     scene: countdownStepsScene,
@@ -371,7 +390,7 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
   {
     id: IRAN_MAGHRIB_STARTER_ID,
     label: iranMaghribRamadanScene.name,
-    description: 'ساعت اذان مغرب ۳۱ مرکز استان در رمضان ۱۴۴۸، با نمایش پیوستهٔ نزدیک‌ترین موعدها.',
+    description: iranMaghribRamadanScene.metadata.description ?? '',
     preview: '/starters/iran-maghrib-ramadan.png',
     motionPreview: '/starters/motion/iran-maghrib-ramadan.webm',
     assets: [
@@ -380,6 +399,30 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
         kind: 'font',
         filename: 'Vazirmatn.woff2',
         url: VAZIRMATN_URL,
+      },
+      {
+        key: IRAN_MAGHRIB_DUSK_ASSET,
+        kind: 'image',
+        filename: `${IRAN_MAGHRIB_DUSK_LABEL}.png`,
+        url: '/starters/assets/iran-maghrib-city-dusk.png',
+      },
+      {
+        key: IRAN_MAGHRIB_SUNSET_ASSET,
+        kind: 'image',
+        filename: `${IRAN_MAGHRIB_SUNSET_LABEL}.png`,
+        url: '/starters/assets/iran-maghrib-city-sunset.png',
+      },
+      {
+        key: IRAN_MAGHRIB_CARD_BASE_ASSET,
+        kind: 'image',
+        filename: 'iran-maghrib-card-base.png',
+        url: '/starters/assets/iran-maghrib-card-base.png',
+      },
+      {
+        key: IRAN_MAGHRIB_CARD_ACTIVE_ASSET,
+        kind: 'image',
+        filename: 'iran-maghrib-card-active.png',
+        url: '/starters/assets/iran-maghrib-card-active.png',
       },
     ],
     scene: iranMaghribRamadanScene,

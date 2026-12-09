@@ -1,8 +1,12 @@
 ## Design
 
-The lower third uses editable shapes, Persian type and a right-to-left lane of six city cards.
-Each card draws the city's scheduled time as text. A concealed clock applies only the card's authored visual change at zero.
-The outside of the lower third remains transparent for compositing over programme video.
+The lower third uses Persian type and a right-to-left lane of six separate city tiles.
+The city names and local times are editable text elements above simple matte tiles.
+At zero a concealed clock switches that city's artwork to a different palette with the same alpha
+silhouette. An editable background sits beneath the city lane. The detailed ornament is sized for
+the masthead, where a picture field selects one of two palette variants behind the centered title
+and season. The 1920 × 1080 canvas remains transparent outside that lane and the masthead for
+compositing over programme video. The masthead names Ramadan without displaying a year.
 
 The bundle uses Gregorian dates from February 8 through March 9, 2027, as listed in the Iranian
 1405 calendar, and local times at UTC+03:30. The timetable stores one compact array of 30 daily

@@ -13,7 +13,7 @@ async function setAzanTarget(app: DesignerApp, target: Date): Promise<void> {
   await app.updateAllPreviewFields();
 }
 
-test('Azan uses five readable minute colors and a replaceable prayer-time mark', async ({
+test('Azan uses five readable minute colors and replaceable architectural artwork', async ({
   app,
 }) => {
   await app.page.getByTestId('starter-card').filter({ hasText: 'شمارش معکوس اذان' }).click();
@@ -31,19 +31,19 @@ test('Azan uses five readable minute colors and a replaceable prayer-time mark',
     'اذان مغرب · At zero',
   ]);
   await app.play();
-  const icon = app.previewElement('countdown-azan-icon');
-  await expect(icon).toBeVisible();
-  await expect(icon).toHaveJSProperty('tagName', 'IMG');
+  const artwork = app.previewElement('countdown-bg');
+  await expect(artwork).toBeVisible();
+  await expect(artwork).toHaveJSProperty('tagName', 'IMG');
   await expect
-    .poll(() => icon.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .poll(() => artwork.evaluate((node) => (node as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   await expect(app.previewElement('countdown-badge-time')).toHaveCount(0);
   const colors = [
-    'rgb(15, 118, 110)',
-    'rgb(36, 93, 155)',
-    'rgb(102, 82, 155)',
-    'rgb(154, 90, 24)',
-    'rgb(163, 62, 72)',
+    'rgb(19, 74, 81)',
+    'rgb(33, 63, 106)',
+    'rgb(58, 75, 82)',
+    'rgb(112, 69, 30)',
+    'rgb(116, 31, 49)',
   ];
   for (const [index, color] of colors.entries()) {
     await forceStep.selectOption(`countdown-clock|${index}`);
@@ -81,13 +81,21 @@ test('Azan lower-third uses the shared date picker, replaces zero with its messa
   await app.play();
   await expect(app.previewElement('countdown-clock')).toBeVisible();
   const message = app.previewElement('countdown-zero');
+  const status = app.previewElement('countdown-zero-status');
+  const artwork = app.previewElement('countdown-bg');
+  await artwork.evaluate((node) => (node as HTMLImageElement).decode());
+  const beforeArtwork = await artwork.getAttribute('src');
   const messageOpacity = () =>
     message.evaluate((node) => getComputedStyle(node.closest('[data-cg-step-wrap]')!).opacity);
+  const statusWrap = status.locator('xpath=ancestor::*[@data-cg-step-wrap][1]');
   await expect.poll(messageOpacity).toBe('0');
+  await expect(statusWrap).toHaveCSS('opacity', '0');
   await expect(app.previewElement('countdown-clock')).not.toHaveText('۰۰:۰۰:۰۰');
   const instance = app.previewElement('countdown-steps-onair-instance');
   await expect(instance).toHaveCSS('opacity', '1');
-  const stage = await app.previewFrame.locator('.cg-stage').first().boundingBox();
+  const stageNode = app.previewFrame.locator('.cg-stage').first();
+  await expect(stageNode).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const stage = await stageNode.boundingBox();
   const lowerThird = await instance.boundingBox();
   expect(stage).not.toBeNull();
   expect(lowerThird).not.toBeNull();
@@ -99,6 +107,14 @@ test('Azan lower-third uses the shared date picker, replaces zero with its messa
 
   await expect(message).toHaveText('اذان مغرب به افق تهران');
   await expect.poll(messageOpacity, { timeout: 10_000 }).toBe('1');
+  await expect(status).toHaveText('هم‌اکنون');
+  await expect(statusWrap).toHaveCSS('opacity', '1');
+  await expect(app.previewElement('countdown-clock-bg')).toHaveCSS(
+    'background-color',
+    'rgb(32, 83, 68)',
+  );
+  expect(await artwork.getAttribute('src')).not.toBe(beforeArtwork);
+  await artwork.evaluate((node) => (node as HTMLImageElement).decode());
   await expect
     .poll(() =>
       app

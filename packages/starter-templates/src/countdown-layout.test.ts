@@ -12,12 +12,14 @@ describe('countdown starter authored motion coordinates', () => {
     document.body.appendChild(root);
     const runtime = createRuntime({ ...scene, ...entry }, { root, skipFontLoad: true });
     const positions = {
-      'countdown-bg': 18,
-      'countdown-title': 64,
-      'countdown-clock-bg': 18,
-      'countdown-clock': 62,
-      'countdown-normal': 35,
-      'countdown-zero': 64,
+      'countdown-bg': 0,
+      'countdown-copy-panel': 60,
+      'countdown-title': 104,
+      'countdown-clock-bg': 77,
+      'countdown-clock': 114,
+      'countdown-normal': 89,
+      'countdown-zero': 104,
+      'countdown-zero-status': 98,
     };
     const yOf = (id: string): number => {
       const node = root.querySelector<HTMLElement>(`[data-cg-element-id="${id}"]`);
@@ -108,6 +110,9 @@ describe('countdown starter authored motion coordinates', () => {
       expect(root.querySelector('[data-cg-clock-time]')?.textContent).toBe('');
       expect(root.querySelector('[data-cg-element-id="countdown-zero"]')?.textContent).toBe(
         'اذان مغرب به افق تهران',
+      );
+      expect(root.querySelector('[data-cg-element-id="countdown-zero-status"]')?.textContent).toBe(
+        'هم‌اکنون',
       );
       await advance(10_000);
       expect(selfEnded).toBe(false);

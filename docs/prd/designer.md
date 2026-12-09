@@ -6244,6 +6244,12 @@ Preserve the existing elements, five Step thresholds, editable date/time and per
 announcement. Generate the card poster and hover motion from the same scene and preserve
 transparency outside the graphic.
 
+**Azan illustration refresh (2026-12-09):** give the existing single-city countdown a Persian
+architectural background with a transparent silhouette and editable foreground text. Keep the five
+warning thresholds. At zero the image switches palette within the same silhouette and the timer
+well displays «هم‌اکنون». The editable announcement continues until manual Stop. Refresh the
+gallery poster and motion from the redesigned composition.
+
 **Saved-project and motion follow-up:** the owner's `جدول-لیگ-برتر-ایران.cgproj` is the
 league starter's new authored baseline; preserve its layout, keyframes and independent row timings,
 normalize packaged asset identifiers and leave the supplied file unchanged. Replace the sparse
@@ -7196,8 +7202,8 @@ engine media and audio readiness, and both scheduled air paths retain their own 
 
 **Acceptance:**
 
-- WHEN an author opens the Home card THEN Designer opens an editable, title-safe RTL graphic with a populated preview and a real rendered poster.
+- WHEN an author opens the Home card THEN Designer opens an editable, title-safe RTL graphic with six shaped city tiles over a shared background and a real rendered poster. The 1920 × 1080 frame is transparent outside the city lane and title. The on-air title names Ramadan without displaying a Hijri year.
 - WHEN the graphic plays during the Ramadan timetable THEN it uses the current Iran date and displays each city's fixed Maghrib time in Persian digits.
-- WHEN a visible city reaches its Maghrib time THEN its card is highlighted for 30 seconds, then makes room for the next eligible city.
+- WHEN a visible city reaches its Maghrib time THEN its tile switches to a new palette with the same silhouette for 30 seconds, then makes room for the next eligible city.
 - WHEN Designer previews the graphic outside the timetable's dates THEN it rehearses a bundled day. The exported runtime shows dated rows only during the season.
 - WHEN a user inspects the timetable THEN it has 30 times for each of the 31 provincial capitals. The published documentation records the date range, coordinate sources and calculation method.

@@ -1,6 +1,39 @@
 import { readFile } from 'node:fs/promises';
+import type { Locator } from '@playwright/test';
 import { unpack } from '@cg/vcg-format';
 import { expect, test } from './fixtures/designer.js';
+
+async function artworkSample(artwork: Locator) {
+  return artwork.evaluate(async (node) => {
+    const image = node as HTMLImageElement;
+    await image.decode();
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('Cannot inspect the tile silhouette');
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    const alpha = new Uint8Array(width * height);
+    let transparent = 0;
+    for (let i = 0; i < alpha.length; i++) {
+      alpha[i] = data[i * 4 + 3] ?? 0;
+      if (alpha[i] === 0) transparent++;
+    }
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', alpha));
+    const imageResponse = await fetch(image.currentSrc);
+    const imageDigest = new Uint8Array(
+      await crypto.subtle.digest('SHA-256', await imageResponse.arrayBuffer()),
+    );
+    return {
+      width,
+      height,
+      transparent,
+      silhouette: Array.from(digest),
+      sha256: Array.from(imageDigest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
+    };
+  });
+}
 
 test('D-221 — Home opens the Ramadan timetable and Preview highlights and replaces a city', async ({
   app,
@@ -21,6 +54,20 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
   ]);
   const { manifest, scene } = await unpack(await readFile(await download.path()));
   expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.2');
+  expect(scene.editorBackdrop).toBe('transparent');
+  expect(scene.compositions?.every((comp) => comp.editorBackdrop === 'transparent')).toBe(true);
+  const dusk = manifest.assetIndex.find((asset) => asset.filename === 'کاشی نیلی.png');
+  const sunset = manifest.assetIndex.find((asset) => asset.filename === 'کاشی سبز.png');
+  const cardBase = manifest.assetIndex.find(
+    (asset) => asset.filename === 'iran-maghrib-card-base.png',
+  );
+  const cardActive = manifest.assetIndex.find(
+    (asset) => asset.filename === 'iran-maghrib-card-active.png',
+  );
+  expect(dusk).toMatchObject({ kind: 'image', mime: 'image/png' });
+  expect(sunset).toMatchObject({ kind: 'image', mime: 'image/png' });
+  expect(cardBase).toMatchObject({ kind: 'image', mime: 'image/png' });
+  expect(cardActive).toMatchObject({ kind: 'image', mime: 'image/png' });
   const repeater = [...scene.layers, ...(scene.compositions ?? []).flatMap((comp) => comp.layers)]
     .flatMap((layer) => layer.children)
     .find((element) => element.type === 'repeater');
@@ -42,24 +89,52 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
   const rows = app.previewFrame.locator('[data-cg-repeater-row]:visible');
   const times = rows.locator('[data-cg-element-id="maghrib-city-time"]');
   const firstName = rows.first().locator('[data-cg-element-id="maghrib-city-name"]');
-  const firstCard = rows.first().locator('[data-cg-element-id="maghrib-city-panel"]');
+  const firstCard = rows.first().locator('img[data-cg-element-id="maghrib-city-artwork"]');
+  const masthead = app.previewElement('maghrib-title-artwork');
   await expect(rows).toHaveCount(6);
   await expect(times).toHaveText(Array.from({ length: 6 }, () => /^[۰-۹]{2}:[۰-۹]{2}$/));
   await expect(rows.locator('[data-cg-clock-time]:visible')).toHaveCount(0);
+  await expect(app.previewElement('maghrib-season')).toHaveText('ماه مبارک رمضان');
+  await expect(app.previewElement('maghrib-repeater-backdrop')).toBeVisible();
+  await expect(app.previewFrame.locator('.cg-stage').first()).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
   const city = await firstName.textContent();
   const time = await times.first().textContent();
   const firstRow = await rows.first().elementHandle();
   if (firstRow === null) throw new Error('The preview needs a visible city card');
   expect(city).toBeTruthy();
-  await expect(firstCard).not.toHaveCSS('background-color', 'rgb(9, 99, 94)');
+  const mastheadArt = await artworkSample(masthead);
+  expect(mastheadArt.sha256).toBe(dusk?.sha256);
+  expect(mastheadArt.transparent).toBeGreaterThan(0);
+  expect(mastheadArt.transparent).toBeLessThan(mastheadArt.width * mastheadArt.height);
+  const before = await artworkSample(firstCard);
+  expect(before.sha256).toBe(cardBase?.sha256);
+  expect(before.transparent).toBeGreaterThan(0);
+  expect(before.transparent).toBeLessThan(before.width * before.height);
 
   await clock.fastForward(9_000);
   await clock.runFor(350);
   await expect(firstName).toHaveText(city ?? '');
   await expect(times.first()).toHaveText(time ?? '');
-  await expect(firstCard).toHaveCSS('background-color', 'rgb(9, 99, 94)');
+  const active = await artworkSample(firstCard);
+  expect(active.sha256).toBe(cardActive?.sha256);
+  expect(active.sha256).not.toBe(before.sha256);
+  expect(active.silhouette).toEqual(before.silhouette);
+  expect((await artworkSample(masthead)).sha256).toBe(mastheadArt.sha256);
 
   await clock.fastForward(30_000);
   await expect(rows).toHaveCount(6);
   await expect.poll(() => firstRow.evaluate((row) => row.isConnected)).toBe(false);
+
+  await app.previewDialog.getByRole('button', { name: 'طرح سربرگ رمضان', exact: true }).click();
+  const pictures = app.page.getByRole('dialog', {
+    name: 'Choose picture for طرح سربرگ رمضان',
+    exact: true,
+  });
+  await expect(pictures.getByRole('button', { name: 'کاشی نیلی', exact: true })).toBeVisible();
+  await pictures.getByRole('button', { name: 'کاشی سبز', exact: true }).click();
+  await app.previewDialog.getByRole('button', { name: 'Update all', exact: true }).click();
+  await expect.poll(async () => (await artworkSample(masthead)).sha256).toBe(sunset?.sha256);
 });

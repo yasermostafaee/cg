@@ -15,6 +15,46 @@ white cloud sky, with no UI, text or broadcast branding. The generated result is
 `apps/designer/public/starters/assets/weather-sky-broadcast.png`; existing weather artwork is not
 modified or replaced. The owner's photo/video files are visual references only, not bundled assets.
 
+## Maghrib city artwork
+
+The two `iran-maghrib-city-*.png` files are the detailed Persian title artwork and its
+alternate palette. The two `iran-maghrib-card-*.png` files are the quieter city artwork
+and its reached palette. All four use the built-in ImageGen tool. Each pair ships as
+660 × 330 RGBA PNGs with a shared alpha channel. The Designer adds editable text.
+
+### Detailed title prompt
+
+> Use case: stylized-concept
+> Asset type: transparent raster panel for a polished Iranian TV Maghrib prayer times lower third, repeated city tile.
+> Create one single wide horizontal 2:1 decorative tile, straight-on 2D with a precisely readable irregular outer contour. Fill the image with the asset, a small transparent safety margin at most. The silhouette is a low, broad Persian four-centred iwan arch at the center whose crown lifts the upper contour, tapering into two clipped shoulders with tiny ogee details. The bottom has a subtle shallow central point and clipped corners. It must read as one clean authored shape even at 230 pixels wide, with genuine transparent alpha around the whole silhouette, no outside shadow. Sophisticated, modern Iranian broadcast package, art-directed and restrained: very dark blue-black lapis enamel interior, one smooth turquoise gradient of dusk and muted antiqued gold fine inlaid outlines. Tiny cut-paper silhouettes of a Persian mosque dome and one minaret on the far left flank, and restrained hand-worked star-and-lozenge Persian tile details on right and left extremities. Preserve the central 70% as uninterrupted light-safe dark navy with very subtle matte ceramic texture, room for two lines of dynamically overlaid white text. Dark at center, fine contrast at edges. No words, no numbers, no markings that resemble letters, no watermark, no frame around the canvas, no scene behind the asset. Graphic, intentional forms, tangible fine craft, calm and sophisticated. This is a deliverable transparent-background art asset, not a graphic design mockup.
+
+### Alternate title prompt
+
+> Use case: precise-object-edit. Make only a colorway for the attached exact tile for state change on Iranian TV. Produce the same artwork with precisely the same alpha silhouette, canvas dimensions, framing, all contours, golden trim, dome and minaret and floral details in exactly the same positions and at the same scale. Apply one coherent evening color grade: change the midnight-blue center to rich luminous dark emerald teal (center approximately #124D46), the lapis flanks to brighter Persian turquoise/patina, and slightly warm the existing brass outline toward honey/gold, so the tile lighting reads distinctly active next to the idle blue tile but white overlaid graphics will remain highly legible. All details and silhouette must coincide exactly with the reference, which is the fixed geometry. Do not zoom, shift, change outline, add ornaments, add features, or write any text. True transparent background, preserve the alpha margins and cutout.
+
+### Compact city tile prompt
+
+> Use case: stylized-concept. Create a single minimalist translucent-edge Iranian TV lower-third city tile asset, approximately 2:1 aspect ratio, viewed perfectly straight on. This will be repeated six times at only 218 pixels wide, so make it quiet, highly legible and graphic. One solid dark midnight-petrol field with very subtle ceramic enamel feel, a clean low silhouette with chamfered ends and a single slight four-centered-arch rise in the CENTER of the top edge (gentle, modern geometric nod to Iranian architecture, not a U-top rectangle), a very fine desaturated pale-brass inlay tracing the perimeter, tiny single paired diamond accents only at the two extreme edges. Preserve a completely uninterrupted dark text-safe central 80% with ample height for a city and fixed time. Field should stay almost uniform. The two slim points at either shoulder can read even tiny. Use true transparent alpha around the whole silhouette, 3% safety margin, no outer shadow. No text, numbers, flourishes, actual mosque imagery, ornate filigree, floral decoration, mock-up or watermark.
+
+### Reached city tile prompt
+
+> Use case: precise-object-edit. Make only the on-air reached colorway of the attached exact tile. Keep all geometry, canvas size, exact cutout outline, center arch, tiny diamonds, and the same delicate gold inlay in exactly the same positions. Recolor only the almost-black petrol enamel interior to an unambiguously brighter rich jade-green (#1B664B center) and warm its gold hairline slightly toward warm amber, so one active tile is distinguishable from five dark waiting tiles at 218 px despite preserving the outline. Flat, quiet field suitable for white text. Preserve transparent alpha background and the crop. No additional artwork, patterns, objects, shadows, text or watermarks.
+
+## Azan countdown artwork
+
+The built-in ImageGen tool created `countdown-azan-artwork.png` and recoloured
+it for `countdown-azan-reached.png`. Both ship as 1500 × 249 RGBA PNGs with a
+shared alpha channel. The title, timer, and at-zero announcement are editable
+Designer elements.
+
+### Countdown artwork prompt
+
+> Use case: stylized-concept. Asset type: a premium Persian TV broadcast countdown ident background, one transparent horizontal graphic for Azan at sunset. Make the opaque artwork an ultra-wide low strip, around 5.2:1 width-to-height, occupying almost the entire width but only the middle half of the source canvas so the transparent top and bottom can be cropped. A bespoke asymmetrical silhouette: slim taper at left, a low continuous baseline, one stepped skyline feature on the far right with the dome and minarets of a historically inspired Persian mosque and one small crescent; keep all details contiguous with and rising only slightly above the strip. Refined graphic relief inspired by dark lapis enamel and fine etched Persian architectural tilework, studio-art-directed modern broadcast graphics. Cyan/turquoise reflections on the dome, warm copper sunset on the far-right horizon, soft antique-brass filigree accents, an almost black petroleum-blue field. Rightmost seventh carries the pictorial detail, drawn as elegant restrained layers. Entire LEFT HALF plus CENTER through the 76% point stays flat dark navy and visually calm for later large text and a countdown. Gold hairline inlay along the bottom, purposeful asymmetry, broad quiet spaces, highly restrained and timeless. The design has real alpha around its silhouette and no shadow outside. Do not render text, numbers, countdown, graphic mockup, separate panels, separate floating objects, checkerboard, branding or watermark.
+
+### Reached artwork prompt
+
+> Use case: precise-object-edit. Make only the on-air reached colorway of the attached exact artwork. Pixels, spacing, gutters, subject position, thin left taper, right architectural silhouette, dome and minarets, horizon and crop must match the supplied background; retain its true alpha cutout and same canvas. Grade the very dark navy painted frieze toward deep jade petroleum teal, the turquoise dome toward richer emerald, the old brass edge toward soft antique gold, and increase the warm glow from existing windows and sunset a little. Keep the dark field rich and readable and preserve all dark/matte regions. Preserve the exact architecture and perspective. No new elements, no repositioning, no text, no numbers, no background, no outside shadow.
+
 ## Iran Premier League
 
 Standings and club crest sources were read on 2026-11-04 from the page requested by the owner:

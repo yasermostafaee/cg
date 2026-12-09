@@ -164,10 +164,39 @@ describe('starter templates', () => {
       .flatMap((layer) => layer.children)
       .find((element) => element.type === 'composition');
     expect(strip?.transform).toMatchObject({
-      position: { x: 104, y: 826 },
-      size: { w: 1712, h: 136 },
+      position: { x: 104, y: 819 },
+      size: { w: 1712, h: 164 },
+    });
+    expect(iranMaghribRamadanScene.editorBackdrop).toBe('transparent');
+    expect(compositions.every((comp) => comp.editorBackdrop === 'transparent')).toBe(true);
+    expect(iranMaghribRamadanScene.fields.find((field) => field.id === 'season')).toMatchObject({
+      default: 'ماه مبارک رمضان',
     });
     const onAir = compositions.find((comp) => comp.id === 'comp-iran-maghrib-onair');
+    expect(onAir?.layers.flatMap((layer) => layer.children)).toContainEqual(
+      expect.objectContaining({
+        id: 'maghrib-title-artwork',
+        type: 'image',
+        assetId: 'iran-maghrib-city-dusk',
+        transform: expect.objectContaining({
+          position: { x: 1372, y: 0 },
+          size: { w: 340, h: 164 },
+        }),
+      }),
+    );
+    expect(onAir?.fields?.find((field) => field.id === 'masthead')).toMatchObject({
+      type: 'image',
+      defaultAssetId: 'iran-maghrib-city-dusk',
+      inputMode: 'choices',
+      assetOptions: [
+        { assetId: 'iran-maghrib-city-dusk', source: 'project' },
+        { assetId: 'iran-maghrib-city-sunset', source: 'project' },
+      ],
+    });
+    expect(onAir?.bindings).toContainEqual({
+      fieldId: 'masthead',
+      target: { kind: 'image', elementId: 'maghrib-title-artwork' },
+    });
     const cities = onAir?.layers
       .flatMap((layer) => layer.children)
       .find((element) => element.type === 'repeater');
@@ -194,6 +223,15 @@ describe('starter templates', () => {
     }
     const card = compositions.find((comp) => comp.id === 'comp-iran-maghrib-city');
     const artwork = card?.layers.flatMap((layer) => layer.children) ?? [];
+    expect(artwork.find((element) => element.id === 'maghrib-city-artwork')).toMatchObject({
+      type: 'image',
+      source: 'project',
+      assetId: 'iran-maghrib-card-base',
+    });
+    expect(artwork.find((element) => element.id === 'maghrib-city-name')).toMatchObject({
+      type: 'text',
+      direction: 'rtl',
+    });
     expect(artwork.find((element) => element.id === 'maghrib-city-time')).toMatchObject({
       type: 'text',
       direction: 'ltr',
@@ -206,8 +244,12 @@ describe('starter templates', () => {
           {
             atMs: 0,
             changes: [
-              { elementId: 'maghrib-city-panel', property: 'fill', value: '#09635E' },
-              { elementId: 'maghrib-city-marker', property: 'visible', value: true },
+              {
+                elementId: 'maghrib-city-artwork',
+                property: 'image',
+                value: { source: 'project', assetId: 'iran-maghrib-card-active' },
+              },
+              { elementId: 'maghrib-city-time', property: 'textColor', value: '#FFF3D1' },
             ],
           },
         ],
@@ -449,6 +491,13 @@ describe('starter templates', () => {
         expect.arrayContaining([
           { elementId: 'countdown-clock', property: 'visible', value: false },
           { elementId: 'countdown-zero', property: 'visible', value: true },
+          { elementId: 'countdown-zero-status', property: 'visible', value: true },
+          { elementId: 'countdown-clock-bg', property: 'fill', value: '#205344' },
+          {
+            elementId: 'countdown-bg',
+            property: 'image',
+            value: { source: 'project', assetId: 'countdown-azan-reached' },
+          },
         ]),
       );
     }
@@ -461,26 +510,36 @@ describe('starter templates', () => {
     expect(countdownStepsScene.templateType).toBe('lower-third');
     expect(entry?.playout?.mode).toBe('manual');
     expect(onair?.playout?.mode).toBe('manual');
-    expect(onair?.resolution).toEqual({ width: 1400, height: 164 });
+    expect(countdownStepsScene.editorBackdrop).toBe('transparent');
+    expect(onair?.editorBackdrop).toBe('transparent');
+    expect(onair?.resolution).toEqual({ width: 1488, height: 248 });
     expect(entry?.layers[0]?.children[0]?.transform).toMatchObject({
-      position: { x: 260, y: 820 },
-      size: { w: 1400, h: 164 },
+      position: { x: 216, y: 730 },
+      size: { w: 1488, h: 248 },
     });
     const elements = onair?.layers.flatMap((layer) => layer.children) ?? [];
-    expect(elements.find((element) => element.id === 'countdown-azan-icon')).toMatchObject({
+    expect(elements.find((element) => element.id === 'countdown-bg')).toMatchObject({
       type: 'image',
-      assetId: 'countdown-azan-icon',
+      assetId: 'countdown-azan-artwork',
       fit: 'contain',
     });
     expect(elements.some((element) => element.type === 'text' && element.text === 'مغرب')).toBe(
       false,
     );
-    expect(getStarter('countdown-steps')?.assets).toContainEqual({
-      key: 'countdown-azan-icon',
-      kind: 'image',
-      filename: 'azan-mosque.svg',
-      url: '/starters/assets/azan-mosque.svg',
+    expect(elements.find((element) => element.id === 'countdown-zero-status')).toMatchObject({
+      type: 'text',
+      text: 'هم‌اکنون',
+      visible: false,
     });
+    const artwork = ['countdown-azan-artwork', 'countdown-azan-reached'];
+    for (const id of artwork) {
+      expect(getStarter('countdown-steps')?.assets).toContainEqual({
+        key: id,
+        kind: 'image',
+        filename: `${id}.png`,
+        url: `/starters/assets/${id}.png`,
+      });
+    }
     expect(countdownStepsScene.fields.find((field) => field.id === 'eventTime')).toMatchObject({
       type: 'text',
       label: 'زمان اذان',
@@ -530,28 +589,16 @@ describe('starter templates', () => {
       return change.value;
     });
     expect(new Set(colors).size).toBe(5);
-    const plate = elements.find((element) => element.id === 'countdown-bg');
+    const plate = elements.find((element) => element.id === 'countdown-clock-bg');
     expect(plate).toMatchObject({
       type: 'shape',
-      fill: {
-        kind: 'linear',
-        stops: [
-          { at: 0, color: '#111326F7' },
-          { at: 1, color: '#2C2C51EC' },
-        ],
-      },
-      stroke: { color: '#C4CBFF40', width: 1 },
-      shadow: { offsetX: 0, offsetY: 10, blur: 24, color: '#07081A7A' },
+      fill: { kind: 'solid', color: '#142C3B' },
+      stroke: { color: '#E8C48680', width: 1 },
     });
-    expect(elements.find((element) => element.id === 'countdown-glass-highlight')).toMatchObject({
+    expect(elements.find((element) => element.id === 'countdown-clock-inlay')).toMatchObject({
       type: 'shape',
-      fill: {
-        kind: 'linear',
-        stops: [
-          { at: 0, color: '#AFB5FF0A' },
-          { at: 1, color: '#A59DFF2B' },
-        ],
-      },
+      fill: { kind: 'solid', color: '#00000000' },
+      stroke: { color: '#FFF5D52E', width: 1 },
     });
   });
 

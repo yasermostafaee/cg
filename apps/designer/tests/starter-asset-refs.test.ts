@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   imageFolderSequenceScene,
+  iranMaghribRamadanScene,
   iranPremierLeagueScene,
   iranWeatherForecastScene,
   iribNewsScene,
@@ -59,6 +60,47 @@ describe('starter asset reference rewrite', () => {
       ]),
     });
   });
+
+  it('resolves both starter tile variants when a new project mints its own asset ids', () => {
+    const scene = structuredClone(iranMaghribRamadanScene);
+    const elements = scene.compositions
+      ?.flatMap((comp) => comp.layers)
+      .flatMap((layer) => layer.children);
+    const artwork = elements?.find((element) => element.id === 'maghrib-city-artwork');
+    const clock = elements?.find((element) => element.id === 'maghrib-trigger');
+    if (artwork?.type !== 'image' || clock?.type !== 'clock' || clock.steps === undefined)
+      throw new Error('Missing Maghrib tile artwork or its countdown');
+    clock.steps.before = {
+      name: 'Before',
+      changes: [
+        {
+          elementId: artwork.id,
+          property: 'image',
+          value: { assetId: artwork.assetId, source: 'project' },
+        },
+      ],
+    };
+    rewriteStarterAssetRefs(
+      scene,
+      new Map([
+        ['iran-maghrib-city-dusk', 'project-dusk'],
+        ['iran-maghrib-city-sunset', 'project-sunset'],
+      ]),
+      new Map(),
+    );
+    expect(artwork.assetId).toBe('project-dusk');
+    expect(clock.steps.before.changes).toContainEqual({
+      elementId: artwork.id,
+      property: 'image',
+      value: { assetId: 'project-dusk', source: 'project' },
+    });
+    expect(clock.steps.steps[0]?.changes).toContainEqual({
+      elementId: artwork.id,
+      property: 'image',
+      value: { assetId: 'project-sunset', source: 'project' },
+    });
+  });
+
   it('ships one compact smooth WebM excerpt for every gallery card', () => {
     for (const starter of STARTER_TEMPLATES) {
       expect(starter.motionPreview, `${starter.id} declares a motion preview`).toMatch(
