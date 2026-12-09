@@ -114,6 +114,24 @@ export const structuredLabel = style({
   lineHeight: 1.25,
 });
 
+export const calculatedCell = style({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  columnGap: '0.5rem',
+  padding: '0.2rem 0.55rem',
+  background: colors.background,
+  border: '1px solid ' + colors.border,
+  borderRadius: '0.2rem',
+});
+
+export const calculatedValue = style({
+  color: colors.text,
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+  fontSize: '0.86rem',
+});
+
 export const itemInput = style({
   width: '100%',
   minWidth: 0,

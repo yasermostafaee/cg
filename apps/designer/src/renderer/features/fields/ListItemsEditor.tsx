@@ -73,6 +73,13 @@ export interface ListItemsEditorProps {
    * item fields are still preserved.
    */
   columns?: readonly ListItemColumn[] | undefined;
+  /** A calculated value shown alongside the editable structured cells. */
+  readOnlyColumn?:
+    | {
+        label: string;
+        value: (item: ListItem) => { text: string; detail: string };
+      }
+    | undefined;
   /**
    * D-083 — when provided (sequence contexts), each item gains a KIND picker
    * (Text / Composition); a Composition item swaps its text input for a
@@ -591,6 +598,7 @@ export function ListItemsEditor({
   multiline = false,
   showDwell = false,
   columns,
+  readOnlyColumn,
   compositions,
   itemDataKey,
   onItemDataKey,
@@ -791,6 +799,7 @@ export function ListItemsEditor({
           );
         }
 
+        const calculated = readOnlyColumn?.value(item);
         const overLimit = maxItems !== undefined && i >= maxItems;
         const pageNumber =
           pageSize !== undefined && pageSize > 0 && i % pageSize === 0
@@ -826,6 +835,21 @@ export function ListItemsEditor({
                       }
                     />
                   ))}
+                  {readOnlyColumn !== undefined && calculated !== undefined && (
+                    <div
+                      className={s.structuredCell}
+                      role="group"
+                      aria-label={label + ' item ' + String(i + 1) + ' ' + readOnlyColumn.label}
+                    >
+                      <span className={s.structuredLabel}>{readOnlyColumn.label}</span>
+                      <div className={s.calculatedCell}>
+                        <span className={s.calculatedValue} dir="ltr">
+                          {calculated.text}
+                        </span>
+                        <span>{calculated.detail}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : kindOf(item) === 'image' ? (
                 <PictureItem item={item} ariaLabel={`${label} item ${String(i + 1)} picture`} />

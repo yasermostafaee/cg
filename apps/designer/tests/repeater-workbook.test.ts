@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ListItem, RepeaterCalendar } from '@cg/shared-schema';
-import { rowsForCalendarWorkbook } from '../src/renderer/features/fields/repeater-workbook.js';
+import {
+  calendarWorkbookDates,
+  calendarWorkbookDefaultDate,
+  calendarWorkbookTime,
+  rowsForCalendarWorkbook,
+} from '../src/renderer/features/fields/repeater-workbook.js';
 
 const calendar: RepeaterCalendar = {
   firstDate: '2027-02-08',
@@ -44,6 +49,80 @@ describe('the dated Repeater workbook sample', () => {
     ];
     expect(snapshot(rows, '2026-12-09T12:00:00Z')).toEqual(expected);
     expect(snapshot(rows, '2027-02-13T12:00:00Z')).toEqual(expected);
+  });
+
+  it('lists every calendar day using local ISO dates and includes separately authored days', () => {
+    const dates = calendarWorkbookDates(
+      [
+        { id: 'outside', target: '2027-03-09T22:45:06.250Z' },
+        { id: 'same-day', target: '2027-03-10T18:35:00' },
+        { id: 'without-date', target: '18:39' },
+      ],
+      'target',
+      { ...calendar, dayCount: 30 },
+    );
+    expect(dates).toHaveLength(31);
+    expect(dates[0]).toBe('2027-02-08');
+    expect(dates[29]).toBe('2027-03-09');
+    expect(dates[30]).toBe('2027-03-10');
+    expect(
+      calendarWorkbookDefaultDate(
+        [{ id: 'known', minutes: [null, 1080] }],
+        calendar,
+        Date.parse('2026-12-09T12:00:00Z'),
+      ),
+    ).toBe('2027-02-09');
+  });
+
+  it('projects the effective time on the selected day from either the table or a dated override', () => {
+    const row = {
+      id: 'tehran',
+      target: '2027-02-08T22:45:06.250Z',
+      minutes: [1078, 1079, 1080],
+    };
+    expect(calendarWorkbookTime(row, 'target', calendar, '2027-02-08')).toEqual({
+      time: '17:58',
+      source: 'timetable',
+    });
+    expect(calendarWorkbookTime(row, 'target', calendar, '2027-02-09')).toEqual({
+      time: '02:15',
+      source: 'deadline',
+    });
+    expect(calendarWorkbookTime(row, 'target', calendar, '2027-02-10')).toEqual({
+      time: '18:00',
+      source: 'timetable',
+    });
+    expect(calendarWorkbookTime(row, 'target', calendar, '2027-02-30')).toBeUndefined();
+    expect(calendarWorkbookTime(row, 'target', calendar, '2027-02-11')).toBeUndefined();
+  });
+
+  it('exports the selected date and replaces old snapshots while preserving another day’s override', () => {
+    const override = {
+      id: 'override',
+      target: '2027-02-08T17:58:01+03:30',
+      minutes: [1078, 1079, 1080],
+    };
+    const oldSnapshot = {
+      id: 'snapshot',
+      target: '2027-02-08T17:30:00+03:30',
+      minutes: [1050, 1051, 1052],
+    };
+    const rows = [override, oldSnapshot, { id: 'missing', minutes: [1059, 1060, null] }];
+    const original = structuredClone(rows);
+    expect(calendarWorkbookTime(override, 'target', calendar, '2027-02-08')).toEqual({
+      time: '17:58',
+      source: 'deadline',
+    });
+    expect(calendarWorkbookTime(oldSnapshot, 'target', calendar, '2027-02-08')).toEqual({
+      time: '17:30',
+      source: 'timetable',
+    });
+    expect(rowsForCalendarWorkbook(rows, 'target', calendar, 0, '2027-02-10')).toEqual([
+      { ...rows[0], target: '2027-02-08T17:58:01' },
+      { ...rows[1], target: '2027-02-10T17:32:00' },
+      { ...rows[2], target: '' },
+    ]);
+    expect(rows).toEqual(original);
   });
 
   it('prefers explicit deadlines, converts offsets to local time and leaves authored rows intact', () => {

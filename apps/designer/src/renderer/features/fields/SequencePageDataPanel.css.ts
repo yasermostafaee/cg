@@ -115,6 +115,33 @@ export const bulkHint = style({
   margin: '0 0 0.75rem',
 });
 
+export const timetable = style({
+  display: 'grid',
+  justifyItems: 'start',
+  gap: '0.45rem',
+  padding: '0.55rem 0.65rem',
+  marginBottom: '0.7rem',
+  border: '1px solid ' + colors.border,
+  borderRadius: '6px',
+  background: colors.panelMuted,
+});
+
+export const timetableHint = style({
+  margin: 0,
+  color: colors.textMuted,
+  fontSize: '0.76rem',
+  lineHeight: 1.45,
+});
+
+export const timetableDate = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: '0.6rem',
+  color: colors.text,
+  fontSize: '0.76rem',
+});
+
 export const error = style({
   color: colors.danger,
   fontSize: '0.7rem',

@@ -27,3 +27,9 @@ season is inactive. Explicit overrides retain their wall time at the configured 
 missing times leave a styled empty cell. Importing the sheet without any changed deadlines keeps
 the bundled timing and sample rehearsal. The local time on air comes from that same deadline. A workbook from before this change may still include the old
 display-time column.
+
+The Repeater inspector names the deadline field, the derived time destination and the clock that
+drives At zero so an author can inspect the starter's binding and rules. The row manager previews
+the resulting time and its source for any timetable date. It uses that date for newly saved
+workbooks and preserves any manually authored deadline. The derived hours are authored read-only
+and do not add a separate Excel column.

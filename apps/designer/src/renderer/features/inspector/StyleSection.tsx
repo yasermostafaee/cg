@@ -54,6 +54,7 @@ import { isoOfInstant, nowPlus } from '@cg/text-shaping';
 import { compositionPackageId } from '@cg/vcg-format';
 import { ClockTargetDataKey } from './ClockTargetDataKey.js';
 import { clockTargetValue, commitClockTarget, exposeClockTarget } from './clock-data-key.js';
+import { clockAnywhere, governedElements } from './countdown-steps.js';
 import { DateTimeInput } from '../../ui/DateTimeInput.js';
 import { CountdownStepsSection } from './CountdownStepsSection.js';
 import { ClockOffsetField } from './ClockOffsetField.js';
@@ -3538,25 +3539,101 @@ function RepeaterSections({
   );
   const child = comps.find((c) => c.id === element.compositionId);
   const schedule = element.schedule;
+  const calendar = schedule?.calendar;
+  const bindings = child?.bindings ?? [];
+  const fields = child?.fields ?? [];
+  const reservedFields = new Set(
+    calendar === undefined ? [] : ['id', calendar.timesFieldId, calendar.rowKeyFieldId],
+  );
   const clockFields =
     scene === null || child === undefined
       ? []
       : countdownTargetFieldsOf(scene, child, {
-          fields: child.fields ?? [],
+          fields,
           groups: [],
         }).fields.filter(
-          (field) => field.type === 'text' && field.countdown?.target === 'datetime',
+          (field) =>
+            field.type === 'text' &&
+            field.countdown?.target === 'datetime' &&
+            field.id !== calendar?.displayFieldId &&
+            !reservedFields.has(field.id),
         );
   const clockOptions = clockFields.map((field) => ({
     id: field.id,
     label: field.label || field.id,
   }));
+  const sourceField = fields.find((field) => field.id === schedule?.targetFieldId);
   if (
     schedule !== undefined &&
     !clockOptions.some((field) => field.id === schedule.targetFieldId)
   ) {
-    clockOptions.push({ id: schedule.targetFieldId, label: 'Missing date and time field' });
+    clockOptions.push({
+      id: schedule.targetFieldId,
+      label: sourceField?.label || sourceField?.id || 'Missing date and time field',
+    });
   }
+  const displayField = fields.find((field) => field.id === calendar?.displayFieldId);
+  const rowTextLayers =
+    scene === null || child === undefined || calendar === undefined
+      ? []
+      : governedElements(scene, child.id).filter(
+          ({ path, element }) =>
+            path.length === 0 && element.type === 'text' && element.rowNumber !== true,
+        );
+  const rowTextNames = new Map(
+    rowTextLayers.map(({ element }) => [element.id, element.name || element.id]),
+  );
+  const displayLayerNames = new Set(
+    bindings.flatMap(({ fieldId, target }) => {
+      if (fieldId !== calendar?.displayFieldId || target.kind !== 'text') return [];
+      const name = rowTextNames.get(target.elementId);
+      return name === undefined ? [] : [name];
+    }),
+  );
+  const displayFields =
+    calendar === undefined
+      ? []
+      : fields.filter((field) => {
+          // The generated workbook omits this field, so it must be optional on import.
+          if (
+            field.type !== 'text' ||
+            field.required ||
+            (field.maxLength !== undefined && field.maxLength < 5) ||
+            field.id === schedule?.targetFieldId ||
+            reservedFields.has(field.id)
+          ) {
+            return false;
+          }
+          const targets = bindings.filter((binding) => binding.fieldId === field.id);
+          return (
+            targets.length > 0 &&
+            targets.every(
+              ({ target }) => target.kind === 'text' && rowTextNames.has(target.elementId),
+            )
+          );
+        });
+  const displayOptions = displayFields.map((field) => ({
+    id: field.id,
+    label: field.label || field.id,
+  }));
+  if (
+    calendar !== undefined &&
+    !displayOptions.some((field) => field.id === calendar.displayFieldId)
+  ) {
+    displayOptions.push({
+      id: calendar.displayFieldId,
+      label: displayField?.label || displayField?.id || 'Missing display text field',
+    });
+  }
+  const clockTargets =
+    scene === null || calendar === undefined
+      ? []
+      : bindings.flatMap(({ fieldId, target }) => {
+          if (fieldId !== schedule?.targetFieldId || target.kind !== 'clock-target') return [];
+          const found = clockAnywhere(scene, target.elementId);
+          return found?.doc === child?.id && found?.clock.mode === 'countdown' ? [found.clock] : [];
+        });
+  const [primaryClock] = clockTargets;
   return (
     <>
       <CollapseSection title="Repeater" pinned>
@@ -3637,6 +3714,89 @@ function RepeaterSections({
         )}
         {schedule !== undefined && (
           <>
+            {calendar !== undefined && (
+              <>
+                <SelectField
+                  label="Display time in"
+                  value={calendar.displayFieldId}
+                  options={displayOptions.map((field) => field.id)}
+                  labels={displayOptions.map((field) => field.label)}
+                  onCommit={(displayFieldId) => {
+                    if (!displayFields.some((field) => field.id === displayFieldId)) return;
+                    designerStore.updateElement(id, {
+                      schedule: { ...schedule, calendar: { ...calendar, displayFieldId } },
+                    } as Partial<Element>);
+                  }}
+                />
+                <StateLine
+                  tip={
+                    <InfoTip title="Calendar Repeater data flow">
+                      <p>
+                        {calendar.rowKeyFieldId !== undefined ? (
+                          <>
+                            The Repeater gets a deadline from{' '}
+                            <bdi>{sourceField?.label || schedule.targetFieldId}</bdi> or uses the
+                            timetable's time for that day.
+                          </>
+                        ) : (
+                          <>
+                            The Repeater gets each row's deadline from the timetable and puts it in{' '}
+                            <bdi>{sourceField?.label || schedule.targetFieldId}</bdi>.
+                          </>
+                        )}{' '}
+                        It orders rows by that deadline.
+                      </p>
+                      <p>
+                        It writes the deadline's local hour and minute into{' '}
+                        <bdi>{displayField?.label || calendar.displayFieldId}</bdi>.
+                        {displayLayerNames.size > 0 && (
+                          <>
+                            {' '}
+                            The time appears in <bdi>{[...displayLayerNames].join(' / ')}</bdi>.
+                          </>
+                        )}
+                      </p>
+                      {clockTargets.map((clock) => {
+                        const zero = clock.steps?.steps.find(
+                          (step) => step.atMs === 0 && step.changes.length > 0,
+                        );
+                        return (
+                          <p key={clock.id}>
+                            <bdi>{clock.name}</bdi> counts down to the same deadline.
+                            {zero !== undefined && (
+                              <>
+                                {' '}
+                                At zero it applies the changes from{' '}
+                                <bdi>{zero.name || 'At zero'}</bdi>.
+                              </>
+                            )}
+                          </p>
+                        );
+                      })}
+                      <p>Keep after zero controls how long the row stays visible.</p>
+                    </InfoTip>
+                  }
+                >
+                  Each row uses one deadline for its countdown and displayed local time.
+                </StateLine>
+                {displayLayerNames.size === 0 && (
+                  <p className={prose.inline}>
+                    Bind the display field to a text layer in the row composition to show the time.
+                  </p>
+                )}
+                {primaryClock !== undefined && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label="Edit scheduled countdown steps"
+                    title={primaryClock.name}
+                    onClick={() => designerStore.openStepsDialog(primaryClock.id)}
+                  >
+                    Edit steps…
+                  </Button>
+                )}
+              </>
+            )}
             <NumberField
               label="visible items"
               value={schedule.visibleCount}
@@ -3688,11 +3848,18 @@ function RepeaterSections({
                 A repeater stamps one instance of “{child?.name ?? element.compositionId}” per item
                 in its list, laid out by the direction and gap above.
               </p>
-              <p>
-                Values inside the rows update live on air. The <em>number</em> of rows is stamped
-                once at each play — adding or removing items takes effect on the next take. A max
-                items of 0 means no limit.
-              </p>
+              {schedule === undefined ? (
+                <p>
+                  Values inside the rows update live on air. The <em>number</em> of rows is stamped
+                  once at each play. Adding or removing items takes effect on the next take. A max
+                  items of 0 means no limit.
+                </p>
+              ) : (
+                <p>
+                  The visible item count limits how many scheduled rows appear at once. When a row
+                  expires, its space becomes available to the next eligible item.
+                </p>
+              )}
             </InfoTip>
           }
         >

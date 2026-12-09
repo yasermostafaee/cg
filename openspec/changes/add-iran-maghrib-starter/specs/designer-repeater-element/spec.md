@@ -52,6 +52,14 @@ while retaining their source items.
 - **AND** reloading unchanged bundled deadlines preserves author rehearsal and still uses the
   actual local date on air
 
+#### Scenario: Inspect how a row's deadline becomes the displayed time
+
+- **WHEN** an author selects the calendar Repeater or opens its row data
+- **THEN** Designer identifies the deadline field and the destination field using the child template's labels
+- **AND** the Repeater inspector identifies the clock that receives that deadline and exposes its At zero steps
+- **AND** the author can inspect the published dates and see the resulting fixed hour and its source beside each row
+- **AND** selecting a date uses its timetable entries for a new Excel file while preserving authored overrides in the same deadline column
+
 #### Scenario: Load an existing Maghrib project
 
 - **WHEN** Designer loads a project based on the original Maghrib starter

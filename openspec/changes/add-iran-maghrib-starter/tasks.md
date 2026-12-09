@@ -23,4 +23,7 @@
 - [x] Verify the saved Excel sheet contains the 31 native date-and-time values and the selected local day.
       Chromium verified the native cell, format code, Tehran’s sample time, and live playback after
       an edited timestamp. The calendar export and Runtime tests cover the off-season sample.
+- [x] Verify the author can trace the deadline through the child countdown, display field and
+      At zero changes in Designer, then inspect and export a second bundled day. The Chromium
+      run used the actual bound text and clock names, opened Steps and checked the native Excel cells.
 - [ ] Record the carrying Linux Playwright job.

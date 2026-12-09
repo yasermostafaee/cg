@@ -1,4 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { formatOffset } from '@cg/text-shaping';
 import {
   CircleCheck,
   FilePlus,
@@ -9,6 +10,7 @@ import {
   Unplug,
 } from 'lucide-react';
 import {
+  fieldDigitsOf,
   fileSourceContentToFieldValue,
   fileSourcePolicyOf,
   preserveRepeaterCalendarTimes,
@@ -30,13 +32,19 @@ import { designerStore } from '../../state/store.js';
 import { Button } from '../../ui/Button.js';
 import { Control } from '../../ui/Control.js';
 import { Icon } from '../../ui/Icon.js';
+import { Select } from '../../ui/Select.js';
 import { Modal, ModalButton } from '../shell/Modal.js';
 import { isVisibleWindowsSourcePath } from '../inspector/bridgeTextFile.js';
 import { useAssets } from '../assets/useAssets.js';
 import { useSharedImages } from '../sharedLibrary/useSharedImages.js';
-import { ListItemsEditor } from './ListItemsEditor.js';
+import { ListItemsEditor, shown } from './ListItemsEditor.js';
 import { columnsForRepeaterComposition, imageChoicesForAssets } from './repeater-columns.js';
-import { rowsForCalendarWorkbook } from './repeater-workbook.js';
+import {
+  calendarWorkbookDates,
+  calendarWorkbookDefaultDate,
+  calendarWorkbookTime,
+  rowsForCalendarWorkbook,
+} from './repeater-workbook.js';
 import {
   getSequencePageDataAttachment,
   sequencePageDataAttachmentNeedsUpdate,
@@ -179,7 +187,8 @@ export function RepeaterDataControl({
   const child = scene.compositions?.find(
     (composition) => composition.id === repeater.compositionId,
   );
-  const calendar = repeater.schedule?.calendar;
+  const { schedule } = repeater;
+  const calendar = schedule?.calendar;
   const derivedFieldId = calendar?.displayFieldId;
   const columns = useMemo(
     () => columnsForRepeaterComposition(scene, child, imageChoices, derivedFieldId),
@@ -213,9 +222,38 @@ export function RepeaterDataControl({
     attachment !== null && sequencePageDataAttachmentNeedsUpdate(attachment, currentSignature);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<ListItem[]>([]);
+  const [timetableDate, setTimetableDate] = useState<string>();
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const rowsChanged = JSON.stringify(draft) !== JSON.stringify(repeater.items);
+  const targetFieldId = schedule?.targetFieldId ?? '';
+  const requestedField = itemFields.find((itemField) => itemField.id === targetFieldId);
+  const shownField = itemFields.find((itemField) => itemField.id === derivedFieldId);
+  const deadlineLabel = requestedField?.label || targetFieldId;
+  const timeLabel = shownField?.label || derivedFieldId || '';
+  const availableDates =
+    open && calendar !== undefined ? calendarWorkbookDates(draft, targetFieldId, calendar) : [];
+  const selectedDate =
+    timetableDate !== undefined && availableDates.includes(timetableDate)
+      ? timetableDate
+      : open && calendar !== undefined
+        ? (calendarWorkbookDefaultDate(draft, calendar, Date.now()) ?? availableDates[0])
+        : undefined;
+  const hourColumn =
+    calendar === undefined
+      ? undefined
+      : {
+          label: timeLabel,
+          value: (item: ListItem) => {
+            const hour = calendarWorkbookTime(item, targetFieldId, calendar, selectedDate);
+            return hour === undefined
+              ? { text: '—', detail: 'No time on this date' }
+              : {
+                  text: shown(hour.time, fieldDigitsOf(shownField)),
+                  detail: hour.source === 'deadline' ? 'From deadline' : 'From timetable',
+                };
+          },
+        };
 
   const ensureField = (): void => {
     const latest = designerStore.get().scene;
@@ -235,6 +273,7 @@ export function RepeaterDataControl({
 
   const openManager = (): void => {
     setDraft(repeater.items.map((item) => ({ ...item })));
+    setTimetableDate(undefined);
     setNotice(null);
     setError(null);
     setOpen(true);
@@ -307,7 +346,6 @@ export function RepeaterDataControl({
       return;
     }
     try {
-      const { schedule } = repeater;
       const workbook =
         schedule?.calendar === undefined
           ? { rows: draft }
@@ -317,6 +355,7 @@ export function RepeaterDataControl({
                 schedule.targetFieldId,
                 schedule.calendar,
                 Date.now(),
+                selectedDate,
               ),
               dateTimeFieldIds: [schedule.targetFieldId],
             };
@@ -602,11 +641,41 @@ export function RepeaterDataControl({
               will replace these edits with the file contents.
             </p>
           )}
-          <p className={s.bulkHint}>
-            {calendar === undefined
-              ? `This workbook is generated from “${child?.name ?? repeater.compositionId}”. One row is one repeated item; Excel choices and number limits follow the template fields.`
-              : 'New Excel files start with the timetable for today or its first available date. Enter the local date and time together to override the timetable for that date. The graphic displays the time from the same cell.'}
-          </p>
+          {calendar === undefined && (
+            <p className={s.bulkHint}>
+              This workbook is generated from “{child?.name ?? repeater.compositionId}”. One row is
+              one repeated item; Excel choices and number limits follow the template fields.
+            </p>
+          )}
+          {calendar !== undefined && (
+            <section className={s.timetable} aria-label="Schedule data flow">
+              <p className={s.timetableHint}>
+                <strong dir="auto">{deadlineLabel}</strong> sets when the countdown reaches zero.
+                Its clock time is shown in <strong dir="auto">{timeLabel}</strong>.
+              </p>
+              {availableDates.length > 0 && (
+                <label className={s.timetableDate}>
+                  Timetable date
+                  <Select
+                    value={selectedDate ?? ''}
+                    onChange={(event) => setTimetableDate(event.target.value)}
+                    aria-label="Timetable date"
+                  >
+                    {availableDates.map((date) => (
+                      <option key={date} value={date}>
+                        {date}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              )}
+              <p className={s.timetableHint}>
+                The timetable supplies times for dates without an entered deadline. Times use{' '}
+                <bdi>UTC{formatOffset(calendar.utcOffsetMinutes)}</bdi>. New Excel files use the
+                selected date for timetable entries and retain entered deadlines.
+              </p>
+            </section>
+          )}
           <OperatorColumnLocks compositionId={repeater.compositionId} fields={worksheetFields} />
           {notice !== null && <p className={s.notice}>{notice}</p>}
           {error !== null && <p className={s.error}>{error}</p>}
@@ -615,6 +684,7 @@ export function RepeaterDataControl({
             onChange={setDraft}
             label={repeater.name || 'Repeater row'}
             columns={columns}
+            readOnlyColumn={hourColumn}
             maxItems={repeaterRowLimit(repeater)}
             maxItemsLabel={repeater.schedule === undefined ? undefined : 'source item limit'}
             comfortable
