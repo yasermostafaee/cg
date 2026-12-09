@@ -364,7 +364,7 @@ const STARTER_TEMPLATE_CATALOG: readonly StarterTemplate[] = [
     label: 'شمارش معکوس اذان',
     description: 'زیرنویس تصویری اذان مغرب با زمان هدف قابل ویرایش و اعلان اذان در پایان شمارش.',
     preview: '/starters/countdown-steps.png',
-    motionPreview: '/starters/motion/countdown-steps-straight.webm',
+    motionPreview: '/starters/motion/countdown-steps-left.webm',
     assets: [
       {
         key: 'countdown-steps-vazir',

@@ -420,3 +420,7 @@ type remain required; compact degree adjacency is now a targeted correction acro
 - [x] 19.7 Use the owner-approved straight rectangular frieze, joined to the mosque illustration.
 - [x] 19.8 Verify both palettes and refresh the Home media for the straight version.
       Chromium rendered both states and the local Home card decoded the recaptured clip.
+
+- [x] 19.9 Move the timer and its label left using the owner’s edited project as the positioning reference.
+- [x] 19.10 Check the new spacing and recapture the Home media.
+      Five Chromium tests passed. The local Home card decoded the new capture.

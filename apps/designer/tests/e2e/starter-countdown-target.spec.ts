@@ -54,7 +54,7 @@ test('Azan aligns its labels and five colored digit states directly on the artwo
     (box) => box.y + box.height / 2,
   );
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-  await expect(timer).toHaveCSS('font-size', '37px');
+  await expect(timer).toHaveCSS('font-size', '34px');
   await expect(title).toHaveCSS('font-size', '30px');
   await expect(timerLabel).toHaveCSS('font-size', '21px');
   await expect(titleLabel).toHaveCSS('font-size', '21px');
@@ -85,6 +85,7 @@ test('Azan aligns its labels and five colored digit states directly on the artwo
     throw new Error('Expected the four rendered text bounds');
   expect(remaining.left).toBeGreaterThan(digits.right);
   expect(headline.left).toBeGreaterThan(remaining.right);
+  expect(headline.left - remaining.right).toBeGreaterThan(remaining.left - digits.right);
   expect(prayer.left).toBeGreaterThan(headline.right);
   await expect(app.previewElement('countdown-copy-panel')).toHaveCount(0);
   await expect(app.previewElement('countdown-clock-bg')).toHaveCount(0);

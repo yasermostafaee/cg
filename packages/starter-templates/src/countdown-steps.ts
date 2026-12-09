@@ -12,7 +12,7 @@ const DEMO_TARGET = new Date(Date.now() + 7 * 60_000).toISOString();
 const BOARD = { width: 1488, height: 248 };
 const LINE_Y = 162;
 const LINE_HEIGHT = 76;
-const TIMER = { x: 213, width: 246, size: 37 };
+const TIMER = { x: 90, width: 246, size: 34 };
 const HEADLINE = { x: 554, width: 349, size: 30 };
 const INK = '#FFF7E9';
 const GOLD = '#EDCF96';
@@ -66,7 +66,7 @@ const children: Element[] = [
     'countdown-normal',
     'برچسب شمارش',
     'زمان باقی‌مانده',
-    line(443, 126),
+    line(310, 126),
     FAM,
     21,
     700,
@@ -160,7 +160,7 @@ const children: Element[] = [
       'هم‌اکنون',
       line(TIMER.x, TIMER.width),
       FAM,
-      TIMER.size,
+      37,
       800,
       '#FFF1CC',
       1,
