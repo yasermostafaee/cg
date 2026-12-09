@@ -8,4 +8,6 @@ Lane **FULL**. The Repeater row editor commits persisted countdown targets.
 - [x] Verify Designer types, scoped lint, and the 13 existing column and date/time tests.
 - [x] Run both browser scenarios against the rebuilt Designer.
       Both passed in Chromium, along with the three existing date/time picker cases.
+- [x] Fit the thumbnail picker and upload icon together in an image cell.
+- [x] Verify image choice, tooltip, native file selection and persistence in the three-column Chromium layout at 1168 × 893.
 - [ ] Record the full gate and Linux E2E results for the carrying commit.

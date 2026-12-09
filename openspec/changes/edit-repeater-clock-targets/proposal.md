@@ -14,6 +14,8 @@ calendar and a clock picker for the same value.
   dialog and for bound Repeater rows in Preview and Page data.
 - Keep absolute targets as offset ISO strings and time-of-day targets as
   canonical time strings in project rows and the Excel workbook.
+- Keep the thumbnail picker and upload icon legible when image fields share
+  a row with a date and time control.
 
 ## Capabilities
 

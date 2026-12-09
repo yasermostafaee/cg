@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Film, Image as ImageIcon } from 'lucide-react';
+import { ChevronDown, Film, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../../ui/Button.js';
 import { Icon } from '../../ui/Icon.js';
 import { Modal, ModalButton } from '../shell/Modal.js';
@@ -26,6 +26,7 @@ interface Props {
   currentThumbnailUrl?: string | undefined;
   allowEmpty?: boolean;
   currentLabel?: string;
+  compact?: boolean;
 }
 
 /** Compact selected-media button backed by a visual grid. */
@@ -42,6 +43,7 @@ export function ImageChoicePicker({
   currentThumbnailUrl,
   allowEmpty = true,
   currentLabel = 'Current uploaded picture',
+  compact = false,
 }: Props): JSX.Element {
   const [open, setOpen] = useState(false);
   const options = useMemo<readonly ImageChoice[]>(() => {
@@ -79,7 +81,9 @@ export function ImageChoicePicker({
           )}
         </span>
         <span className={s.triggerLabel}>{selected?.label ?? emptyLabel}</span>
-        <span className={s.triggerHint}>Choose…</span>
+        <span className={s.triggerHint}>
+          {compact ? <Icon icon={ChevronDown} size={12} /> : 'Choose…'}
+        </span>
       </Button>
       {open && (
         <Modal

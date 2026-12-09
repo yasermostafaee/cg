@@ -140,6 +140,12 @@ export const imageCellControls = style({
   minWidth: 0,
 });
 
+export const imageCellUpload = style({
+  flex: 'none',
+  width: '2.25rem',
+  height: '2.25rem',
+});
+
 export const imageCellThumb = style({
   width: '2rem',
   height: '2rem',

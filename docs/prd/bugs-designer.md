@@ -4998,3 +4998,9 @@ are undone together. Existing destinations and presets retain their authored set
 **Repro / Actual:** Open Rows and data file on a Repeater whose child countdown exposes its target. The target cell is an ordinary text input showing the serialized timestamp.
 
 **Expected / regression:** Use the same calendar and clock controls as Preview for the row target. After Apply rows and reopening, preserve the selected instant and its canonical value for Excel and playout.
+
+## [~] B-474 — Keep image choice and upload legible in structured rows ⟨priority: medium — owner, 2026-12-09⟩ — `openspec/changes/edit-repeater-clock-targets/`
+
+**Repro / Actual:** Open Repeater data with a calendar, a city field and an image field set to choices and upload. The browser's file input crowds and clips the image picker.
+
+**Expected / regression:** Align the image controls with the calendar and city inputs. The cell shows the selected thumbnail, a compact choice picker, and an icon button with an Upload image tooltip. Both actions work and the uploaded image survives applying and reopening the rows.

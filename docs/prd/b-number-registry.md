@@ -4434,3 +4434,7 @@ The next unassigned platform number is `P-080`.
 
 - B-472 — Keep countdown steps in time order after zero, `docs/prd/bugs-designer.md`.
 - B-473 — Use the Preview date and time picker in Repeater rows, `docs/prd/bugs-designer.md`.
+
+### 2026-12-09 — Repeater image controls take B-474
+
+- B-474 — Keep image choice and upload legible in structured rows, `docs/prd/bugs-designer.md`.

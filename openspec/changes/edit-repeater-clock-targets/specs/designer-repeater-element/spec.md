@@ -21,6 +21,11 @@ Excel row data SHALL use the same canonical strings.
 All inputs in a row SHALL align at the top when the date and time control
 has calendar options and supporting text beneath its inputs.
 
+`B-474`: An image field offering choices and uploads SHALL display a compact
+picker with a thumbnail and a separate, keyboard-accessible upload icon with
+a tooltip. Both controls SHALL fit within the image cell and align with the
+other inputs when a date and time control is present.
+
 #### Scenario: A cell edit updates the row
 
 - **WHEN** a row cell is edited in the items editor (inspector or preview
@@ -52,3 +57,12 @@ has calendar options and supporting text beneath its inputs.
 
 - **WHEN** a child composition field is bound to a time-of-day countdown
 - **THEN** the row offers the shared clock control and commits a canonical time
+
+#### Scenario: Choose or upload an image alongside a countdown target
+
+- **WHEN** a row contains an absolute countdown target, a text field and an
+  image field offering choices and uploads
+- **THEN** the image thumbnail picker and upload icon fit in the image cell
+  alongside the first line of the date and time control
+- **AND** choosing a project image or uploading a local image updates the row
+  thumbnail and applying the rows saves the resulting image

@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react';
-import { Link2 } from 'lucide-react';
+import { Fragment, useRef, useState } from 'react';
+import { Link2, Upload } from 'lucide-react';
 import { writeDigitsInto } from '@cg/gesture';
 import {
   FieldDigitsSchema,
@@ -402,6 +402,7 @@ function StructuredCellEditor({
   dir?: 'ltr' | 'rtl' | 'auto' | undefined;
   onChange: (row: ListItem) => void;
 }): JSX.Element {
+  const imageUploadInput = useRef<HTMLInputElement>(null);
   const ariaLabel = `${label} item ${String(rowNumber)} ${column.label}`;
   if (column.dateTimeMode !== undefined) {
     const digits = column.digits ?? 'latin';
@@ -469,7 +470,9 @@ function StructuredCellEditor({
             choices={column.choices}
             label={ariaLabel}
             emptyLabel="No image"
+            currentLabel="Uploaded"
             currentThumbnailUrl={thumbnailUrl}
+            compact
             onChange={(next) => onChange(withImageCell(row, column.key, next))}
           />
         )}
@@ -477,20 +480,32 @@ function StructuredCellEditor({
           <img className={s.imageCellThumb} src={thumbnailUrl} alt="" aria-hidden="true" />
         )}
         {column.allowUpload === true && (
-          <input
-            className={s.itemInput}
-            type="file"
-            accept={column.accept}
-            aria-label={`${ariaLabel} browse image`}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (file === undefined) return;
-              void imageDataUrl(file).then((assetId) =>
-                onChange(withImageCell(row, column.key, assetId)),
-              );
-              event.currentTarget.value = '';
-            }}
-          />
+          <>
+            <Control
+              variant="secondary"
+              size="lg"
+              className={s.imageCellUpload}
+              title="Upload image"
+              aria-label={`Upload image for ${ariaLabel}`}
+              onClick={() => imageUploadInput.current?.click()}
+            >
+              <Icon icon={Upload} size={16} />
+            </Control>
+            <input
+              ref={imageUploadInput}
+              type="file"
+              accept={column.accept}
+              hidden
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file === undefined) return;
+                void imageDataUrl(file).then((assetId) =>
+                  onChange(withImageCell(row, column.key, assetId)),
+                );
+                event.currentTarget.value = '';
+              }}
+            />
+          </>
         )}
       </div>
     );
@@ -550,11 +565,12 @@ function StructuredCellEditor({
     );
   }
 
+  const Cell = column.kind === 'image' ? 'div' : 'label';
   return (
-    <label className={s.structuredCell} title={column.key}>
+    <Cell className={s.structuredCell} title={column.key}>
       <span className={s.structuredLabel}>{column.label}</span>
       {control}
-    </label>
+    </Cell>
   );
 }
 

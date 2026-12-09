@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Scene } from '@cg/shared-schema';
-import { expect, test, type DesignerApp } from './fixtures/designer.js';
+import { DesignerApp, expect, test } from './fixtures/designer.js';
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const latin = (value: string): string =>
@@ -121,4 +121,66 @@ test('B-473 — a time-of-day target offers the clock picker', async ({ app }) =
 
   await openRows.click();
   await expect.poll(async () => latin(await time.inputValue())).toBe('12:34:56');
+});
+
+test('B-474 — image choice and file upload fit beside the city and calendar', async ({ app }) => {
+  test.setTimeout(90_000);
+  await app.page.setViewportSize({ width: 1168, height: 893 });
+  await addCityClock(app, 'datetime');
+  await app.placeProjectImage('background.png', { x: 175, y: 120 });
+  await app.setDataKey('bg');
+  await app.expandDynamicData();
+  await app.inspector
+    .getByRole('combobox', { name: 'Operator control', exact: true })
+    .selectOption('choices-and-upload');
+  await app.openComposition('comp1');
+  await app.addRepeater();
+
+  const openRows = app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true });
+  const rows = app.page.getByRole('dialog', { name: 'Repeater data · Repeater', exact: true });
+  await openRows.click();
+  const date = rows.getByRole('textbox', { name: 'Repeater item 1 Target time date', exact: true });
+  const city = rows.getByRole('textbox', { name: 'Repeater item 1 city-name', exact: true });
+  const pick = rows.getByRole('button', { name: 'Repeater item 1 bg', exact: true });
+  const upload = rows.getByRole('button', {
+    name: 'Upload image for Repeater item 1 bg',
+    exact: true,
+  });
+  await expect(pick).toBeVisible();
+  await expect(upload).toBeVisible();
+  const [dateBox, cityBox, pickBox, uploadBox] = await Promise.all([
+    date.locator('..').boundingBox(),
+    city.boundingBox(),
+    pick.boundingBox(),
+    upload.boundingBox(),
+  ]);
+  if (!dateBox || !cityBox || !pickBox || !uploadBox) {
+    throw new Error('All four controls need layout boxes');
+  }
+  expect(Math.abs(pickBox.y - dateBox.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(pickBox.y - cityBox.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(pickBox.y - uploadBox.y)).toBeLessThanOrEqual(2);
+  expect(pickBox.x + pickBox.width).toBeLessThan(uploadBox.x);
+  await expect(rows.locator('input[type="file"]:visible')).toHaveCount(0);
+
+  await pick.click();
+  const pictures = app.page.getByRole('dialog', { name: 'Choose picture for Repeater item 1 bg' });
+  await pictures.getByRole('button', { name: 'No image', exact: true }).click();
+  await expect(pick.locator('img')).toHaveCount(0);
+  await pick.click();
+  await pictures.getByRole('button', { name: 'Image', exact: true }).click();
+  await expect(pick.locator('img')).toBeVisible();
+
+  await upload.hover();
+  await expect(app.page.getByRole('tooltip')).toHaveText('Upload image');
+  const chooser = app.page.waitForEvent('filechooser');
+  await upload.click();
+  const bytes = Buffer.concat([DesignerApp.PNG_1X1, Buffer.from('new background')]);
+  await (await chooser).setFiles({ name: 'new.png', mimeType: 'image/png', buffer: bytes });
+  const uploaded = `data:image/png;base64,${bytes.toString('base64')}`;
+  await expect(pick.locator('img')).toHaveAttribute('src', uploaded);
+  await rows.getByRole('button', { name: 'Apply rows', exact: true }).click();
+
+  await openRows.click();
+  await expect(pick.locator('img')).toHaveAttribute('src', uploaded);
 });
