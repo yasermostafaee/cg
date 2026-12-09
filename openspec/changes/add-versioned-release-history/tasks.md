@@ -27,6 +27,10 @@
       changes and shows a release date only when one is recorded for the public release.
 - [x] 1.12 Prepare the internal `1.3.0` candidate from the six-plate build. Record its
       numeric installer version on `next` and keep the pending notes there until delivery.
+- [x] 1.13 Record that the owner confirmed delivery of `1.3.0` on 2026-12-09.
+      The handover date and installer build stamp were not supplied.
+- [ ] 1.14 Match the delivered `1.3.0` installers to their build stamp before reconciling its
+      published entry. Several installer sets share that number.
 
 ## 2. Generator and delivery
 

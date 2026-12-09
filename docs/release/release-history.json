@@ -751,6 +751,35 @@
       "fixes": [
         {
           "title": {
+            "fa": "پیش‌نمایش، صدای قاب‌ها و میانبرهای CG Control",
+            "en": "CG Control preview, frame audio, and shortcuts",
+            "ar": "المعاينة وصوت الإطارات والاختصارات في CG Control"
+          },
+          "items": [
+            {
+              "fa": "ردیف لایه با آیکون بلندگو و نام قاب نشان می‌دهد صدای کدام قاب‌ها برای پخش فعال است.",
+              "en": "The layer row shows a speaker icon and the name of each frame whose programme audio is enabled.",
+              "ar": "يعرض صف الطبقة أيقونة مكبّر الصوت واسم كل إطار صوته مفعّل للبث."
+            },
+            {
+              "fa": "دکمه‌های ON و OFF صدای قاب را به‌تدریج وصل و قطع می‌کنند.",
+              "en": "The frame audio ON and OFF buttons fade sound in and out.",
+              "ar": "يرفع زرا ON وOFF صوت الإطار ويخفضانه تدريجيًا."
+            },
+            {
+              "fa": "هنگام بزرگ‌کردن و بازگرداندن پنجرهٔ PVW، شطرنجی و تصویر پیش‌نمایش همان لحظه با اندازهٔ پنجره هماهنگ می‌شوند.",
+              "en": "The preview and checkerboard fit the PVW window as soon as it is maximized or restored.",
+              "ar": "يتلاءم حجم المعاينة وخلفية مربعات الشفافية فور تكبير نافذة PVW أو استعادتها."
+            },
+            {
+              "fa": "می‌توانید ضبط میانبر را لغو کنید یا تغییر اعمال‌نشدهٔ یک خانه را جداگانه برگردانید.",
+              "en": "Cancel shortcut recording or undo an unapplied change in a single cell.",
+              "ar": "يمكن إلغاء تسجيل الاختصار أو التراجع عن تعديل غير مطبّق في خلية واحدة."
+            }
+          ]
+        },
+        {
+          "title": {
             "fa": "ظاهر و چیدمان رابط",
             "en": "Interface layout and styling",
             "ar": "مظهر الواجهة وتخطيطها"
