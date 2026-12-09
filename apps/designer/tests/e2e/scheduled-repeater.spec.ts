@@ -100,6 +100,18 @@ test('D-220 — an Excel schedule shows ten cities and refills when the first ex
   });
   await connect.click();
   await expect(rowsDialog.getByText('File connected: cities.xlsx')).toBeVisible();
+  for (const name of [
+    'Connect existing Excel file…',
+    'Save and connect another Excel file…',
+    'Reload connected file',
+    'Detach file',
+  ]) {
+    const action = rowsDialog.getByRole('button', { name, exact: true });
+    await expect(action).toHaveText('');
+    await expect(action.locator('svg')).toBeVisible();
+    await action.hover();
+    await expect(app.page.getByRole('tooltip')).toHaveText(name);
+  }
   await expect(rowsDialog.getByRole('button', { name: 'Add item', exact: true })).toBeDisabled();
   await expect(rowsDialog.getByTitle(/Raise source item limit to add more/)).toBeVisible();
   await expect(rowsDialog.getByRole('textbox', { name: 'Repeater item 30 city' })).toHaveValue(

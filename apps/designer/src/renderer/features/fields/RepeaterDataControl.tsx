@@ -1,5 +1,13 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { CircleCheck, TriangleAlert, Unplug } from 'lucide-react';
+import {
+  CircleCheck,
+  FilePlus,
+  FolderOpen,
+  RefreshCw,
+  TriangleAlert,
+  Unlink2,
+  Unplug,
+} from 'lucide-react';
 import {
   fileSourceContentToFieldValue,
   fileSourcePolicyOf,
@@ -19,6 +27,7 @@ import {
 } from '@cg/vcg-format';
 import { designerStore } from '../../state/store.js';
 import { Button } from '../../ui/Button.js';
+import { Control } from '../../ui/Control.js';
 import { Icon } from '../../ui/Icon.js';
 import { Modal, ModalButton } from '../shell/Modal.js';
 import { isVisibleWindowsSourcePath } from '../inspector/bridgeTextFile.js';
@@ -186,6 +195,9 @@ export function RepeaterDataControl({
   const storeId = attachmentId(repeater.id);
   const attachment = getSequencePageDataAttachment(scene.id, storeId);
   const connected = attachment !== null || authoredBridgePath !== undefined;
+  const saveLabel = connected
+    ? 'Save and connect another Excel file…'
+    : 'Save and connect Excel file…';
   const connectedName =
     attachment?.name ?? authoredBridgePath?.split(/[\\/]/u).at(-1) ?? authoredBridgePath;
   const operatorEditingAllowed =
@@ -479,24 +491,42 @@ export function RepeaterDataControl({
                 {connectedName === undefined ? '' : ` · ${connectedName}`}
               </span>
               {repeater.schedule !== undefined && (
-                <Button variant="secondary" onClick={() => void connectExisting()}>
-                  Connect existing Excel file…
-                </Button>
+                <Control
+                  variant="secondary"
+                  aria-label="Connect existing Excel file…"
+                  title="Connect existing Excel file…"
+                  onClick={() => void connectExisting()}
+                >
+                  <Icon icon={FolderOpen} size={14} />
+                </Control>
               )}
-              <Button onClick={() => void saveAndConnect()}>
-                Save and connect{' '}
-                {attachment === null && authoredBridgePath === undefined ? '' : 'another '}Excel
-                file…
-              </Button>
+              <Control
+                variant="primary"
+                aria-label={saveLabel}
+                title={saveLabel}
+                onClick={() => void saveAndConnect()}
+              >
+                <Icon icon={FilePlus} size={14} />
+              </Control>
               {attachment !== null && (
-                <Button variant="secondary" onClick={() => void reload()}>
-                  Reload connected file
-                </Button>
+                <Control
+                  variant="secondary"
+                  aria-label="Reload connected file"
+                  title="Reload connected file"
+                  onClick={() => void reload()}
+                >
+                  <Icon icon={RefreshCw} size={14} />
+                </Control>
               )}
               {(attachment !== null || authoredBridgePath !== undefined) && (
-                <Button variant="secondary" onClick={detach}>
-                  Detach file
-                </Button>
+                <Control
+                  variant="secondary"
+                  aria-label="Detach file"
+                  title="Detach file"
+                  onClick={detach}
+                >
+                  <Icon icon={Unlink2} size={14} />
+                </Control>
               )}
             </div>
           )}

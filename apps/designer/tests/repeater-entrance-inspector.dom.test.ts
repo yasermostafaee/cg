@@ -251,7 +251,8 @@ describe('D-180 — direct Repeater data file', () => {
     const dialog = document.body.querySelector<HTMLElement>(
       '[role="dialog"][aria-label="Repeater data · Repeater"]',
     );
-    expect(dialog?.textContent).toContain('Save and connect Excel file');
+    const saveWorkbook = dialog?.querySelector('button[aria-label="Save and connect Excel file…"]');
+    expect(saveWorkbook?.getAttribute('title')).toBe('Save and connect Excel file…');
     expect(dialog?.textContent).not.toContain('File only in CG Control');
     expect(dialog?.textContent).toContain('City');
     expect(dialog?.textContent).toContain('Temperature');
@@ -296,7 +297,7 @@ describe('D-180 — direct Repeater data file', () => {
       '[role="dialog"][aria-label="Repeater data · Repeater"]',
     );
     expect(dialog?.textContent).toContain('File source · Weather pages');
-    expect(dialog?.textContent).not.toContain('Save and connect');
+    expect(dialog?.querySelector('button[aria-label^="Save and connect"]')).toBeNull();
     expect(dialog?.textContent).not.toContain('File only in CG Control');
     expect(dialog?.textContent).toContain('City');
   });

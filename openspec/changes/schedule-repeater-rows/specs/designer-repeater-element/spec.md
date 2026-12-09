@@ -33,3 +33,14 @@ row limit before replacing the existing attachment and rows.
 - **WHEN** the authored schedule is saved and exported
 - **THEN** the template retains the target, visible count, retention and existing Repeater data flow
 - **AND** a runtime without schedule support refuses the package through the runtime version check
+
+### Requirement: Repeater workbook actions use labelled icons
+
+The standalone Repeater data dialog SHALL show each available workbook action as an icon button.
+Each button SHALL retain its accessible action name and show the same wording in a tooltip on hover.
+
+#### Scenario: Inspect actions for a connected workbook
+
+- **WHEN** an author opens the data dialog of a standalone scheduled Repeater with a connected workbook
+- **THEN** the toolbar shows icons for connecting, creating, reloading and detaching a workbook
+- **AND** hovering each icon shows its action name without adding visible button text
