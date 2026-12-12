@@ -133,11 +133,12 @@ closing the launched processes and WebView2 rejected a scripted fullscreen reque
       it directly. Elevated or unknown setup retains the desktop-shell route and fallback.
 - [x] The [Windows installer smoke test](https://github.com/yasermostafaee/cg/actions/runs/46464263395/job/142018632763) on `59926b92` passed the nested-preview fullscreen check. All 89 setup unit tests passed on i686 Windows.
 - [x] Fresh offline installation, the eight upgrade paths, the CG Bridge service and the setup windows on Server 2022 and 2025 passed on the [Windows run](https://github.com/yasermostafaee/cg/actions/runs/46464263395).
-- [ ] Verify the language of the first CG Control window opened by Finish. The runner verified the saved Persian and Arabic language requests. It could not read the expected window text or close the process. The same process remained through both checks. Capture the first window and its process identity in each case.
+- [x] Verified the first CG Control windows and their distinct process identities on [`dfaa1933`](https://github.com/yasermostafaee/cg/actions/runs/49030040900/job/150813751822). The earlier failure and the fix are recorded below.
 
 ## 7. Per-user Finish launch (P-063 and P-079)
 
 - [x] Reproduced on [clean Windows](https://github.com/yasermostafaee/cg/actions/runs/49022514677/job/150797502736). Both launched apps denied the smoke access. Control process 6196 stayed open through the update and prevented the profile check.
 - [x] Launch the installed binary at the wizard’s integrity level, preserving shortcut identity. Keep desktop delegation for elevated or unknown contexts. Record fresh process identity and the Control window before closing each launch.
 - [x] All 90 native setup tests passed on Windows x64. Built the 32-bit wizard separately. The local 32-bit test executable required elevation and did not run.
-- [ ] Verify both application launches, first-window languages and the second-launch profile on clean Windows.
+- [x] [Windows smoke](https://github.com/yasermostafaee/cg/actions/runs/49030040900/job/150813751822) confirmed launch and close for Designer and Control. The captured Control windows showed Persian on fresh install (PID 3724) and Arabic after upgrade (PID 4732). The second launches confirmed the saved languages. All [Windows acceptance jobs](https://github.com/yasermostafaee/cg/actions/runs/49030040900) passed.
+- [x] Linux Playwright `E2E` passed on [`dfaa1933`](https://github.com/yasermostafaee/cg/actions/runs/49030040899/job/150819961970).
