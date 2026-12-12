@@ -31,6 +31,8 @@
       The handover date and installer build stamp were not supplied.
 - [ ] 1.14 Match the delivered `1.3.0` installers to their build stamp before reconciling its
       published entry. Several installer sets share that number.
+- [x] 1.15 Reserve `1.3.1` for the requested internal Windows installer build on 2026-12-12.
+      Keep its changes in `next` and use the exact passing product tree from `fcf186f9` as its base.
 
 ## 2. Generator and delivery
 

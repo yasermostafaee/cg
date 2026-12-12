@@ -32,4 +32,4 @@
 - [x] Verify the entered deadline and derived hour agree on a different date from the selected timetable date.
       Chromium in UTC showed a December deadline entered as 17:58 while switching between two
       Ramadan defaults. The default-date selector contained only the 30 published timetable dates.
-- [ ] Record the carrying Linux Playwright job.
+- [x] [Linux Playwright](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080) passed on `fcf186f9`.

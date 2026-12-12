@@ -618,7 +618,7 @@
     },
     {
       "version": "next",
-      "candidateVersion": "1.3.0",
+      "candidateVersion": "1.3.1",
       "title": {
         "fa": "نسخهٔ بعدی",
         "en": "Next release",
@@ -653,6 +653,30 @@
               "fa": "قالب «اذان مغرب مراکز استان‌ها» در صفحهٔ اول Designer جدول ۳۰ روز رمضان ۱۴۴۸ را برای هر ۳۱ مرکز استان دارد. نوار ساعت ثابت شش موعد نزدیک‌تر را نشان می‌دهد و هر شهر ۳۰ ثانیه بعد از اذان جایش را به شهر بعدی می‌دهد.",
               "en": "The Designer Home Maghrib starter bundles all 30 days of Ramadan 1448 for Iran’s 31 provincial capitals. The lower third displays the six nearest fixed prayer times and removes each city 30 seconds after its time.",
               "ar": "يتضمن قالب أذان المغرب في واجهة Designer الرئيسية جدول رمضان ١٤٤٨ كاملاً لعواصم محافظات إيران الـ٣١. يعرض الشريط أقرب ستة مواقيت ثابتة ويستبدل كل مدينة بعد ٣٠ ثانية من موعدها."
+            },
+            {
+              "fa": "در جدول اذان، موعد واردشده هم زمان رسیدن و هم ساعت روی کارت را تعیین می‌کند. در فایل اکسل جدید، ساعت شهرهایی که موعدشان خالی است از روز انتخاب‌شدهٔ جدول تکمیل می‌شود.",
+              "en": "An entered Maghrib deadline supplies both the trigger and the displayed hour. When saving a new Excel workbook, blank deadlines are filled from the selected timetable date.",
+              "ar": "يحدد موعد أذان المغرب المدخل وقت التفعيل والساعة المعروضة معًا. وعند حفظ مصنف Excel جديد، تُملأ المواعيد الفارغة من يوم الجدول المحدد."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "مرحله‌ها و پخش در Designer",
+            "en": "Steps and playback in Designer",
+            "ar": "المراحل والتشغيل في Designer"
+          },
+          "items": [
+            {
+              "fa": "پنجرهٔ Steps تغییرهای هر المنت را در یک ردیف نشان می‌دهد. متن و شکل می‌توانند با نمایش و پنهان‌شدن یا تغییر رنگ چشمک بزنند و سرعت و مدت آن جداگانه تنظیم می‌شود.",
+              "en": "Steps show each element’s changes in one row. Text and shapes can blink by alternating visibility or color, with independent period and duration settings.",
+              "ar": "تعرض نافذة المراحل تغييرات كل عنصر في صف واحد. ويمكن وميض النص والأشكال بتبديل الظهور أو اللون، مع ضبط دورة الوميض ومدته كلٍّ على حدة."
+            },
+            {
+              "fa": "جهت Ping-pong در Loop cycle فریم‌های کامپوزیشن را بین دو دور برمی‌گرداند. این جهت در Preview و خروجی‌های VCG و HTML اجرا می‌شود.",
+              "en": "Ping-pong direction replays composition frames backwards between Loop Cycle passes in Preview and in both VCG and HTML exports.",
+              "ar": "يعيد اتجاه Ping-pong تشغيل إطارات التكوين عكسيًا بين دورات التشغيل في المعاينة وفي ملفات VCG وHTML المصدّرة."
             }
           ]
         },

@@ -12,4 +12,4 @@
 - [x] 2.2 Verify Designer direction authoring and actual reverse motion in the packaged VCG and
       single-file HTML pipelines.
       Chromium loaded both exports and measured forward, return, second forward, and final exit.
-- [ ] 2.3 Verify the carrying Linux gate.
+- [x] 2.3 [Linux Playwright](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080) passed on `fcf186f9`.

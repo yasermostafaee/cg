@@ -28,4 +28,4 @@
       The Maghrib step grouped four changes into three rows. Chromium verified the controls
       and Preview paint, and the focused Designer tests covered adding, moving and filtering
       individual properties.
-- [ ] Record the carrying Linux Playwright run.
+- [x] [Linux Playwright](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080) passed on `fcf186f9`.
