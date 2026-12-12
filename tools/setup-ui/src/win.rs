@@ -425,37 +425,119 @@ pub fn shell_open(target: &str) -> bool {
     r.0 as isize > 32
 }
 
+// A filtered process can still belong to an administrator. The integrity
+// label is what governs access to the child window from the current desktop.
 fn process_elevated() -> Option<bool> {
     use windows::Win32::Security::{
-        GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+        GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
+        SECURITY_MAX_SID_SIZE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
     };
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    // GetTokenInformation puts both the aligned label and its SID in this buffer.
+    #[repr(C)]
+    struct Integrity {
+        label: TOKEN_MANDATORY_LABEL,
+        sid: [u8; SECURITY_MAX_SID_SIZE as usize],
+    }
 
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
-        let mut elevation = TOKEN_ELEVATION::default();
+        let mut integrity = Integrity {
+            label: TOKEN_MANDATORY_LABEL::default(),
+            sid: [0; SECURITY_MAX_SID_SIZE as usize],
+        };
         let mut returned = 0;
         let result = GetTokenInformation(
             token,
-            TokenElevation,
-            Some(std::ptr::from_mut(&mut elevation).cast()),
-            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            TokenIntegrityLevel,
+            Some(std::ptr::from_mut(&mut integrity).cast()),
+            std::mem::size_of::<Integrity>() as u32,
             &mut returned,
         );
         let _ = CloseHandle(token);
-        result.ok().map(|_| elevation.TokenIsElevated != 0)
+        result.ok()?;
+        let sid = integrity.label.Label.Sid;
+        let last = (*GetSidSubAuthorityCount(sid)).checked_sub(1)?;
+        Some(*GetSidSubAuthority(sid, u32::from(last)) >= 0x3000) // SECURITY_MANDATORY_HIGH_RID
     }
 }
 
-/// A per-user wizard can launch the shortcut itself. Its Explorer may run at a different
-/// integrity level. Elevated setup delegates to the desktop as before.
+/// Files and URLs still use their shell associations.
 pub fn shell_open_as_user(target: &str) -> bool {
     open_in_user_context(
         process_elevated(),
         || shell_open(target),
         || desktop_shell_execute(target).unwrap_or(false),
     )
+}
+
+/// Launch the installed binary in the wizard's own context. Asking the shell
+/// to open a .lnk can hand it to a higher-integrity Explorer even from a
+/// medium-integrity wizard. Supply the shortcut identity to the child instead.
+pub fn launch_installed_app(exe: &Path, shortcut: Option<&Path>) -> bool {
+    let target = shortcut.unwrap_or(exe).to_string_lossy();
+    let elevated = process_elevated();
+    open_in_user_context(
+        elevated,
+        || {
+            if elevated == Some(false) {
+                start_installed_child(exe, shortcut)
+            } else {
+                shell_open(&target)
+            }
+        },
+        || desktop_shell_execute(&target).unwrap_or(false),
+    )
+}
+
+fn start_installed_child(exe: &Path, shortcut: Option<&Path>) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::Win32::System::Threading::{
+        CreateProcessW, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, STARTF_TITLEISLINKNAME,
+        STARTUPINFOW,
+    };
+
+    let Some(dir) = exe.parent().filter(|p| p.is_absolute()) else {
+        return false;
+    };
+    let mut startup = STARTUPINFOW {
+        cb: std::mem::size_of::<STARTUPINFOW>() as u32,
+        ..Default::default()
+    };
+    let mut link: Vec<u16>;
+    if let Some(path) = shortcut {
+        link = path.as_os_str().encode_wide().chain([0]).collect();
+        startup.dwFlags = STARTF_TITLEISLINKNAME;
+        startup.lpTitle = PWSTR(link.as_mut_ptr());
+    }
+    let mut info = PROCESS_INFORMATION::default();
+    let mut line: Vec<u16> = format!("\"{}\"", exe.display())
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    unsafe {
+        if CreateProcessW(
+            &HSTRING::from(exe.as_os_str()),
+            Some(PWSTR(line.as_mut_ptr())),
+            None,
+            None,
+            false,
+            PROCESS_CREATION_FLAGS(0),
+            None,
+            &HSTRING::from(dir.as_os_str()),
+            &startup,
+            &mut info,
+        )
+        .is_err()
+        {
+            return false;
+        }
+        let _ = CloseHandle(info.hThread);
+        let _ = CloseHandle(info.hProcess);
+    }
+    true
 }
 
 fn open_in_user_context(
@@ -572,6 +654,18 @@ mod tests {
             ));
             assert!(open_in_user_context(elevation, || true, || false));
         }
+    }
+
+    #[test]
+    fn finish_only_starts_an_absolute_installed_executable() {
+        assert!(!super::start_installed_child(
+            std::path::Path::new("cg-control.exe"),
+            None
+        ));
+        let dir = TempDir(crate::engine::temp_dir().unwrap());
+        let missing = dir.0.join("not installed.exe");
+        let shortcut = dir.0.join("CG Control.lnk");
+        assert!(!super::start_installed_child(&missing, Some(&shortcut)));
     }
 
     #[test]

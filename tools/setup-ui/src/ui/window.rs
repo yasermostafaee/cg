@@ -147,7 +147,14 @@ enum Effect {
     Destroy,
     PickFolder,
     PickTextSourceFolder,
-    Open { target: String, as_user: bool },
+    Open {
+        target: String,
+        as_user: bool,
+    },
+    LaunchApp {
+        exe: PathBuf,
+        shortcut: Option<PathBuf>,
+    },
     Move(RECT),
 }
 
@@ -596,6 +603,11 @@ fn run_effect(hwnd: HWND, e: Effect) {
                     win::shell_open_as_user(&target);
                 } else {
                     win::shell_open(&target);
+                }
+            }
+            Effect::LaunchApp { exe, shortcut } => {
+                if !win::launch_installed_app(&exe, shortcut.as_deref()) {
+                    with_app(|app| log_line(&app.log, "could not launch installed app"));
                 }
             }
             Effect::PickFolder => {
@@ -1467,11 +1479,17 @@ impl App {
             }
             WidgetId::Finish => {
                 if self.model.launch {
-                    if let Some(target) = self.launch_target() {
-                        log_line(&self.log, &format!("launching {target}"));
+                    if self.model.product.id == ProductId::Bridge {
                         fx.push(Effect::Open {
-                            target,
+                            target: self.status_url(),
                             as_user: true,
+                        });
+                    } else {
+                        let exe = Path::new(&self.model.dir).join(self.model.product.main_exe);
+                        log_line(&self.log, &format!("launching {}", exe.display()));
+                        fx.push(Effect::LaunchApp {
+                            exe,
+                            shortcut: self.start_menu_shortcut(),
                         });
                     }
                 }
@@ -1525,19 +1543,12 @@ impl App {
         format!("http://127.0.0.1:{port}/health")
     }
 
-    fn launch_target(&self) -> Option<String> {
-        if self.model.product.id == ProductId::Bridge {
-            return Some(self.status_url());
-        }
-        // The Start-menu shortcut first: it carries the app's AppUserModelID (B-290).
+    fn start_menu_shortcut(&self) -> Option<PathBuf> {
+        // The shortcut carries the app's AppUserModelID (B-290).
         let lnk = Path::new(&win::roaming_app_data())
             .join(r"Microsoft\Windows\Start Menu\Programs")
             .join(format!("{}.lnk", self.model.product.name));
-        if lnk.exists() {
-            return Some(lnk.to_string_lossy().to_string());
-        }
-        let exe = Path::new(&self.model.dir).join(self.model.product.main_exe);
-        exe.exists().then(|| exe.to_string_lossy().to_string())
+        lnk.is_file().then_some(lnk)
     }
 
     fn log_target(&self) -> String {

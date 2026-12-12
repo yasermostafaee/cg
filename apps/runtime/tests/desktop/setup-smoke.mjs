@@ -194,10 +194,27 @@ async function closeApp(a) {
 async function verifyFinishLaunch(a, words, step) {
   const started = await waitFor(a.exe + ' running', () => running(a.exe), 45_000);
   check(a.name + ' (' + step + '): Finish launches the app when selected', started);
+  if (started) {
+    // Keep the process identity in the evidence even when UI Automation cannot read the window.
+    const identity = run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      `Get-Process -Name '${path.basename(a.exe, '.exe')}' | ` +
+        'Select-Object Id,SessionId,Path | ConvertTo-Json -Compress',
+    ]);
+    const child = identity && JSON.parse(identity);
+    check(
+      a.name + ' (' + step + '): Finish starts one installed executable',
+      child?.Path?.toLowerCase() === installedExe(a).toLowerCase(),
+      identity?.trim() ?? 'No process details',
+    );
+  }
   if (a.key === 'control' && started) {
-    // Finish opens the installed shortcut through Explorer. UI Automation observes that very
-    // window without needing to set WebView2 flags on Explorer or the user's machine.
+    // Observe the actual first window before launching another copy to inspect the saved profile.
     const rendered = uia(CONTROL_TITLE, 'until-any', words.appNames.join('|'), 45);
+    const capture = shot(CONTROL_TITLE, path.join(OUT, 'control-' + step + '-finish.png'));
+    check(a.name + ' (' + step + '): first window captured', capture.ok, capture.error);
     check(
       a.name + ' (' + step + '): its first window renders in ' + words.language,
       rendered.ok,
@@ -436,6 +453,7 @@ async function fresh(a) {
     installedExe(a),
   );
 
+  check(a.name + ' (fresh): no previous copy before Finish', !running(a.exe));
   uia(title(a), 'invoke', 'finish');
   const code = await exitCode(r, 30_000);
   check(a.name + ': Finish exits 0', code === 0, String(code));
@@ -534,6 +552,7 @@ async function update(a) {
       toggle.error ?? toggle.state,
     );
   }
+  check(a.name + ' (update): no previous copy before Finish', !running(a.exe));
   uia(title(a), 'invoke', 'finish');
   check(a.name + ' (update): Finish exits 0', (await exitCode(r, 30_000)) === 0);
   check(
