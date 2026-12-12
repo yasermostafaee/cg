@@ -499,9 +499,16 @@ export function CanvasOverlay({
   }, [defaultMaskPlateId, tool, maskEditAvailable, maskDrawAvailable, bindModeFieldId]);
   // D-041 — the selected elements for the multi-selection gizmo (size > 1).
   const selectedEls = selection.size > 1 ? allElements.filter((e) => selection.has(e.id)) : [];
-  // Inline editing follows the same painted pose as the double-click target.
+  // B-419 / B-488 — use the painted pose, but retain the authored X pin. The editor
+  // sizes to its own draft, so a left edge measured from the old text would drift.
   const editingSource = editingTextId ? allElements.find((e) => e.id === editingTextId) : undefined;
-  const editingEl = editingSource === undefined ? null : elementAtFrame(editingSource);
+  const editingEl =
+    editingSource === undefined
+      ? null
+      : {
+          ...editingSource,
+          transform: renderedTransformAt(editingSource, frameForElement(editingSource.id)),
+        };
 
   useEffect(() => {
     if (bindModeFieldId === null) return;

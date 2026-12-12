@@ -135,6 +135,10 @@ the chosen fraction (0, 0.5 or 1). Existing RTL boxes default to 1 (D-227).
 The `Scale·Rotate`-about-anchor projection (B-022) is
 otherwise unchanged. Selection, inline editing and binding use the same local box
 at pointer time so they follow an edit even after deselection (B-485).
+For inline editing the double-click target supplies the evaluated pose and X pin.
+`TextEditor` lays out the draft at scene scale with intrinsic width and height,
+then zooms the box. Its percentage offset follows the selected Auto pin as text
+changes, including before commit. No keystroke writes a size to the scene (B-488).
 Its **resize handles are inert** (the box is content-driven —
 move + rotate still work). `CanvasArea` registers the preview document and bumps a
 measure version after each scene stream + on `document.fonts.ready` so the gizmo

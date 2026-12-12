@@ -5069,6 +5069,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Disable automatic wrapping and manual dimensions in Auto. Keep explicit newlines and horizontal alignment usable. Preserve the Fixed wrapping preference and existing sizing safeguards.
 
+## [~] B-488 — Size the Auto editing box while typing ⟨priority: medium⟩ — `openspec/changes/resize-auto-text-while-typing/`
+
+**Repro / Actual:** Double-click a short Auto title on the canvas and type a longer Persian line. The inline editor keeps its fixed width and height until commit.
+
+**Expected / regression:** Grow and shrink the box during input. Keep the Auto anchor still, respect explicit line breaks and preserve Fixed editing.
+
 ## [~] B-490 — Keep still artwork visible throughout marked Freeze playback ⟨priority: high⟩ — `openspec/changes/play-marked-native-freeze-to-end/`
 
 **Repro / Actual:** Rehearse a 25 fps title with Hold start 19, Outro start 41 and end 50. The author sees a jump to 41 and removing the nested title makes the remaining static bar disappear at the start of the exit.

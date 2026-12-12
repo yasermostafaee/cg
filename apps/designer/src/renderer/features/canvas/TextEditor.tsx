@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { writeDigitsIntoEditable } from '@cg/gesture';
-import type { TextElement } from '@cg/shared-schema';
+import { autoTextAnchorFraction, type TextElement } from '@cg/shared-schema';
 import { detectDirection, writeFieldDigits, ZWNJ } from '@cg/text-shaping';
 import { keyboardLanguage } from '../../keyboardLanguage.js';
 import { typedTextDigits } from '../../state/slices/fields.js';
@@ -110,14 +110,18 @@ export function TextEditor({ element, scale, onCommit }: Props): JSX.Element {
 
   const scaleX = transform.scale.x * scale;
   const scaleY = transform.scale.y * scale;
-  const offset = element.fitMode === 'autosize' ? 0 : (element.textOffsetY ?? 0);
-  const boxStyle: CSSProperties = {
-    left: transform.position.x * scale,
-    top: transform.position.y * scale,
-    width: transform.size.w * scaleX,
-    height: transform.size.h * scaleY,
-    transform: transform.rotation === 0 ? undefined : `rotate(${String(transform.rotation)}deg)`,
-  };
+  const auto = element.fitMode === 'autosize';
+  const offset = auto ? 0 : (element.textOffsetY ?? 0);
+  const boxStyle: CSSProperties = auto
+    ? autoEditorBox(element, scale)
+    : {
+        left: transform.position.x * scale,
+        top: transform.position.y * scale,
+        width: transform.size.w * scaleX,
+        height: transform.size.h * scaleY,
+        transform:
+          transform.rotation === 0 ? undefined : `rotate(${String(transform.rotation)}deg)`,
+      };
   const textStyle: CSSProperties = {
     color,
     // Mirror @cg/template-runtime's fallback stack so Persian glyphs use the same face.
@@ -157,6 +161,23 @@ export function TextEditor({ element, scale, onCommit }: Props): JSX.Element {
       {shownText}
     </div>
   );
+  if (auto) {
+    // Keep shaping in scene pixels, then zoom the result like the preview iframe.
+    // Scaling the font first introduces cumulative width errors on long lines.
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: transform.position.x * scale,
+          top: transform.position.y * scale,
+          transform: `scale(${String(scale)})`,
+          transformOrigin: '0 0',
+        }}
+      >
+        {editable}
+      </div>
+    );
+  }
   if (offset === 0) return editable;
 
   const padding = element.padding;
@@ -182,6 +203,43 @@ export function TextEditor({ element, scale, onCommit }: Props): JSX.Element {
       {editable}
     </div>
   );
+}
+
+// B-488 — mirror the runtime's intrinsic sizing on the editable node itself.
+// Percent translations follow every browser edit without replacing the caret,
+// measuring the previous text or writing a new scene on each keystroke.
+function autoEditorBox(element: TextElement, zoom: number): CSSProperties {
+  const { font, transform, padding, stroke } = element;
+  const { anchor, rotation, scale, skew } = transform;
+  const pin = autoTextAnchorFraction(element);
+  const parts = [
+    `translateX(${String(-100 * pin)}%)`,
+    `scale(${String(scale.x)}, ${String(scale.y)})`,
+    `rotate(${String(rotation)}deg)`,
+  ];
+  if (skew) parts.push(`skew(${String(skew.x)}deg, ${String(skew.y)}deg)`);
+  return {
+    left: 0,
+    top: 0,
+    width: 'max-content',
+    height: 'max-content',
+    minWidth: font.size * 0.5,
+    minHeight: font.size * font.lineHeight,
+    whiteSpace: 'pre',
+    wordWrap: 'normal',
+    fontSize: font.size,
+    letterSpacing: `${String(font.letterSpacing)}em`,
+    padding:
+      typeof padding === 'object'
+        ? [padding.top, padding.right, padding.bottom, padding.left]
+            .map((n) => `${String(n)}px`)
+            .join(' ')
+        : padding,
+    border: stroke ? `${String(stroke.width)}px solid transparent` : undefined,
+    transform: parts.join(' '),
+    transformOrigin: `${String(anchor.x * 100)}% ${String(anchor.y * 100)}%`,
+    outlineWidth: 2 / zoom,
+  };
 }
 
 function insertZwnjAtCaret(): void {
