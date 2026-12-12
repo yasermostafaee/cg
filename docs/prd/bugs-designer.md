@@ -5051,6 +5051,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Each existing mode has its own short line in selector order. Check actual layout at the reported window width.
 
+## [~] B-484 — Keep the canvas frame count together at narrow widths ⟨priority: medium⟩ — `openspec/changes/keep-canvas-frame-count-together/`
+
+**Repro / Actual:** Rehearse a 271-frame project in an 1116 px wide Designer window. The count beneath the canvas breaks before the total.
+
+**Expected / regression:** The current frame and total remain together and readable alongside the elapsed time and playback controls at narrow widths.
+
 ## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
 
 **Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.

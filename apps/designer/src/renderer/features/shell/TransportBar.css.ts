@@ -2,6 +2,7 @@ import { style } from '@vanilla-extract/css';
 import { colors } from '../../theme.js';
 
 export const bar = style({
+  containerType: 'inline-size',
   display: 'grid',
   gridTemplateColumns: '1fr auto 1fr',
   alignItems: 'center',
@@ -20,6 +21,13 @@ export const group = style({
   justifyContent: 'center',
   gap: '0.3rem',
   gridColumn: 2,
+  '@container': {
+    '(max-width: 450px)': {
+      gridRow: 2,
+      gridColumn: '1 / -1',
+      flexWrap: 'wrap',
+    },
+  },
 });
 
 export const groupDivider = style({
@@ -55,13 +63,19 @@ export const buttonActive = style({
 });
 
 export const frameReadout = style({
+  display: 'inline-flex',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  alignItems: 'baseline',
+  columnGap: '0.35rem',
   color: colors.textMuted,
   fontSize: '0.72rem',
   fontVariantNumeric: 'tabular-nums',
-  paddingLeft: '0.5rem',
   justifySelf: 'end',
   gridColumn: 3,
 });
+
+export const frameValue = style({ whiteSpace: 'nowrap' });
 
 export const elapsedReadout = style({
   display: 'inline-flex',

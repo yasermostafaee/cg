@@ -566,7 +566,10 @@ export function TransportBar({ scene }: Props): JSX.Element {
         )}
       </div>
       <span className={s.frameReadout} aria-label="Current frame">
-        frame {currentFrame} / {totalOut}
+        frame{' '}
+        <strong className={s.frameValue}>
+          {currentFrame} / {totalOut}
+        </strong>
       </span>
     </div>
   );
