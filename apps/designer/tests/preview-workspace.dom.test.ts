@@ -21,6 +21,7 @@ import {
   shouldDeferPreviewNaturalStop,
 } from '../src/renderer/features/fields/preview-elapsed.js';
 import type { AggregatedFields, Element, Scene } from '@cg/shared-schema';
+import { RehearseRuler } from '../src/renderer/features/canvas/rehearse-ruler.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -76,6 +77,105 @@ function timingScene(patch: Partial<Scene> = {}): Scene {
     ...patch,
   } as Scene;
 }
+
+describe('B-492 — Rehearse frame continuity', () => {
+  for (const frameRate of [25, 29.97, 30, 50, 59.94, 60] as const) {
+    it(`walks every frame of a collapsed interval at ${frameRate} fps including a pause and a second exit report`, () => {
+      const scene = timingScene({
+        frameRate,
+        lifecycle: { outPoint: 40 },
+        playout: { mode: 'auto-out', holdSource: 'content-driven' },
+      });
+      const cursor = new RehearseRuler(scene, 10, 0);
+      cursor.report(40);
+      const at = (i: number) => (i * 1000) / frameRate;
+      for (let i = 0; i <= 30; i++) expect(cursor.sample(at(i), true)).toBe(10 + i);
+      cursor.report(60);
+      expect(cursor.sample(at(70), false)).toBe(40);
+      for (let i = 1; i <= 20; i++) expect(cursor.sample(at(70 + i), true)).toBe(40 + i);
+      cursor.report(40);
+      expect(cursor.sample(at(100), true)).toBe(60);
+      cursor.stop(21, at(110));
+      cursor.report(60);
+      expect(cursor.sample(at(115), true)).toBe(45);
+    });
+
+    it(`preserves exact frame boundaries across modes and two timer origins at ${frameRate} fps`, () => {
+      for (const mode of ['static', 'manual', 'auto-out', 'loop-cycle'] as const) {
+        for (const holdBehavior of ['freeze', 'loop'] as const) {
+          for (const holdTimerStart of ['hold-start', 'outro-start'] as const) {
+            const scene = timingScene({
+              frameRate,
+              ...(mode === 'static' ? {} : { lifecycle: { contentStart: 20, outPoint: 40 } }),
+              playout: { mode, holdBehavior, holdTimerStart, holdMs: 900, repeat: 2 },
+            });
+            const frame = (i: number) => canvasDisplayFrame(scene, 60, (i * 1000) / frameRate);
+            const expected = mode === 'static' ? 50 : 30;
+            const entrance = Array.from({ length: expected }, (_, i) => frame(i));
+            expect(entrance).toEqual(Array.from({ length: expected }, (_, i) => 10 + i));
+            if (mode === 'static') expect(frame(50)).toBe(60);
+            if (mode === 'manual') expect(frame(30)).toBe(holdBehavior === 'loop' ? 20 : 40);
+            if (mode === 'auto-out' || mode === 'loop-cycle') {
+              const endMs = canvasDisplayLimitMs(scene)!;
+              expect(canvasDisplayFrame(scene, 10, endMs)).toBe(60);
+              let previous = frame(0);
+              for (let i = 1; i <= Math.ceil((endMs * frameRate) / 1000); i++) {
+                const next = frame(i);
+                const seam =
+                  (mode === 'loop-cycle' && next === 10 && previous >= 59) ||
+                  (holdBehavior === 'loop' && next === 20 && previous === 39);
+                if (!seam && (next < previous || next > previous + 1)) {
+                  throw new Error(
+                    JSON.stringify({ mode, holdBehavior, holdTimerStart, i, previous, next }),
+                  );
+                }
+                previous = next;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  it('allows only deliberate wraps and ping-pong returns, including an empty Outro', () => {
+    const scene = timingScene({
+      playout: { mode: 'loop-cycle', holdBehavior: 'loop' },
+      lifecycle: { contentStart: 20, outPoint: 40 },
+    });
+    const cursor = new RehearseRuler(scene, 39, 0);
+    cursor.report(40);
+    cursor.report(20);
+    expect(cursor.sample(20, true)).toBe(20);
+    cursor.report(60);
+    expect(cursor.sample(820, true)).toBe(60);
+    cursor.report(10);
+    expect(cursor.sample(840, true)).toBe(10);
+    const derived = new RehearseRuler(
+      timingScene({
+        playout: { mode: 'auto-out', holdSource: 'content-driven', holdBehavior: 'loop' },
+        lifecycle: { outPoint: 38 },
+      }),
+      37,
+      0,
+    );
+    derived.report(21);
+    expect(derived.sample(40, true)).toBe(21);
+    derived.report(22);
+    expect(derived.sample(60, true)).toBe(22);
+    for (const lifecycle of [scene.lifecycle, undefined]) {
+      const bounce = new RehearseRuler(
+        timingScene({ playout: { mode: 'loop-cycle', loopDirection: 'ping-pong' }, lifecycle }),
+        60,
+        0,
+      );
+      for (let i = 1; i <= 50; i++) {
+        bounce.report(60 - i);
+        expect(bounce.sample(i * 20, true)).toBe(60 - i);
+      }
+    }
+  });
+});
 
 describe('D-173 — Preview command workspace', () => {
   it('shows the composition name above the Preview picture', () => {
@@ -292,6 +392,28 @@ describe('D-173 — Preview command workspace', () => {
     });
     expect(previewDisplayFrame(scene, 37, 1500)).toBe(37);
     expect(canvasDisplayFrame(scene, 37, 1500)).toBe(37);
+  });
+
+  it('B-492 tracks a Manual Follow entrance without changing the Preview or marked clocks', () => {
+    const scene = timingScene({
+      frameRate: 25,
+      frameRange: { in: 0, out: 271 },
+      activeRange: { in: 0, out: 271 },
+      lifecycle: { outPoint: 218 },
+      playout: { mode: 'manual', holdBehavior: 'freeze' },
+      layers: [
+        { children: [{ type: 'video', phases: { source: 'composition' } }] },
+      ] as unknown as Scene['layers'],
+    });
+    expect(canvasDisplayFrame(scene, 218, 0)).toBe(0);
+    expect(canvasDisplayFrame(scene, 218, 4000)).toBe(100);
+    expect(canvasDisplayFrame(scene, 218, 8719)).toBe(217);
+    expect(canvasDisplayFrame(scene, 218, 8720)).toBe(218);
+    expect(canvasDisplayFrame(scene, 218, 20_000)).toBe(218);
+    expect(canvasDisplayLimitMs(scene)).toBeNull();
+    expect(previewDisplayFrame(scene, 218, 4000)).toBe(218);
+    const marked = { ...scene, lifecycle: { contentStart: 80, outPoint: 218 } };
+    expect(canvasDisplayFrame(marked, 95, 4000)).toBe(95);
   });
 
   it('B-380 projects an empty Canvas lifecycle through Intro, Hold and Outro', () => {

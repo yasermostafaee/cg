@@ -76,7 +76,12 @@ export function previewDisplayFrame(
   elapsedMs: number,
   rootOverride?: PreviewRootTimingOverride,
 ): number {
-  return canvasDisplayFrame(withRootTimingOverride(scene, rootOverride), runtimeFrame, elapsedMs);
+  return canvasDisplayFrame(
+    withRootTimingOverride(scene, rootOverride),
+    runtimeFrame,
+    elapsedMs,
+    'preview',
+  );
 }
 
 /**
@@ -86,18 +91,25 @@ export function previewDisplayFrame(
  * It is used only when {@link rootUsesAuthoredFrameClock} is true, so no real animated/media frame
  * is ever replaced by this wall-clock projection.
  */
-export function canvasDisplayFrame(scene: Scene, runtimeFrame: number, elapsedMs: number): number {
-  if (!rootUsesAuthoredFrameClock(scene)) return runtimeFrame;
+export function canvasDisplayFrame(
+  scene: Scene,
+  runtimeFrame: number,
+  elapsedMs: number,
+  surface: 'canvas' | 'preview' = 'canvas',
+): number {
+  if (!rootUsesAuthoredFrameClock(scene, surface)) return runtimeFrame;
 
   const range = activeRangeOf(scene);
   const playout = playoutOf(scene);
-  const outPoint = scene.lifecycle?.outPoint ?? range.out;
+  const outPoint = playout.mode === 'static' ? range.out : (scene.lifecycle?.outPoint ?? range.out);
   const frameMs = 1000 / scene.frameRate;
   const introMs = Math.max(0, outPoint - range.in) * frameMs;
   const outroMs = Math.max(0, range.out - outPoint) * frameMs;
   const holdMs = afterFirstPassMs(scene, playout);
   const passMs = introMs + holdMs + outroMs;
-  const elapsed = Math.max(0, elapsedMs);
+  // The same instant can be represented as i * (1000 / fps) or i * 1000 / fps.
+  // Keep the boundary on its frame after division, subtraction and modulo.
+  const elapsed = Math.max(0, elapsedMs) + 8 * Number.EPSILON * Math.max(elapsedMs, passMs);
 
   const frameInPass = (passElapsedMs: number): number => {
     if (passElapsedMs < introMs) {
@@ -121,7 +133,7 @@ export function canvasDisplayFrame(scene: Scene, runtimeFrame: number, elapsedMs
   };
 
   if (playout.mode === 'static' || playout.mode === 'manual') return frameInPass(elapsed);
-  if (playout.mode === 'auto-out') return frameInPass(Math.min(passMs, elapsed));
+  if (playout.mode === 'auto-out') return elapsed >= passMs ? range.out : frameInPass(elapsed);
 
   const repeats = repeatOf(playout);
   const delayMs = delayMsOf(playout);
@@ -141,7 +153,7 @@ export function canvasDisplayFrame(scene: Scene, runtimeFrame: number, elapsedMs
 
 /** Milliseconds until a synthetic Canvas lifecycle settles, or `null` while it holds/repeats. */
 export function canvasDisplayLimitMs(scene: Scene): number | null {
-  if (!rootUsesAuthoredFrameClock(scene)) return null;
+  if (!rootUsesAuthoredFrameClock(scene, 'canvas')) return null;
   const playout = playoutOf(scene);
   if (playout.mode === 'static' || playout.mode === 'manual') return null;
 
@@ -231,8 +243,20 @@ export function needsStopDisplayClock(scene: Scene): boolean {
  * B-371/B-380 — both Preview and the main Canvas may hide Runtime's intentional collapsed-paint
  * boundary behind an authored display clock, but only when no root behaviour owns a real frame.
  */
-export function rootUsesAuthoredFrameClock(scene: Scene): boolean {
-  if (playoutOf(scene).holdSource === 'content-driven') return false;
+export function rootUsesAuthoredFrameClock(
+  scene: Scene,
+  surface: 'canvas' | 'preview' = 'preview',
+): boolean {
+  const playout = playoutOf(scene);
+  // Manual and Static have no timed/content end, even if an old holdSource
+  // remains saved. Their independent video can be moving under a static root.
+  const openRun = surface === 'canvas' && (playout.mode === 'manual' || playout.mode === 'static');
+  if (playout.holdSource === 'content-driven' && !openRun) return false;
+  const projectVideo =
+    openRun &&
+    (playout.mode === 'static' ||
+      playout.holdBehavior === 'loop' ||
+      scene.lifecycle?.contentStart === undefined);
   const active = activeRangeOf(scene);
   const walk = (elements: readonly Element[]): boolean =>
     elements.some((element) => {
@@ -248,9 +272,11 @@ export function rootUsesAuthoredFrameClock(scene: Scene): boolean {
       // Lottie settle points participate in the root controller's real frame sweep even though
       // their own media driver is not represented as a keyframe track.
       if (element.type === 'lottie') return true;
-      // Follow Video owns Freeze/Loop/Outro cursor telemetry (B-377); a display clock must not
-      // cover that element-owned root frame with wall time.
-      if (element.type === 'video' && followsComposition(element.phases)) return true;
+      // Other Follow modes and marked intervals own real cursor telemetry (B-377).
+      if (surface === 'canvas' && element.type === 'composition' && element.keyframesFromLayerStart)
+        return true;
+      if (element.type === 'video' && followsComposition(element.phases) && !projectVideo)
+        return true;
       return element.type === 'container' && walk(element.children);
     });
   return !scene.layers.some((layer) => walk(layer.children));

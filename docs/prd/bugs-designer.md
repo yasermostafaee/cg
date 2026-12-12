@@ -5075,6 +5075,14 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Grow and shrink the box during input. Keep the Auto anchor still, respect explicit line breaks and preserve Fixed editing.
 
+## [~] B-492 — Rehearse jumps to Outro start during a Manual Follow entrance ⟨priority: high⟩ — `openspec/changes/advance-manual-follow-ruler/`
+
+**Repro / Actual:** Place a 271-frame Follow clip at 25 fps with Manual Freeze and automatic Hold start. The picture plays properly but the ruler jumps to frame 218 on Play.
+
+**Expected / regression:** Show the entrance at project rate for 8.72 s, park the cursor at 218 and follow the real exit on Stop. Preserve the actual video and marked playback.
+
+**Owner extension:** Check the same continuity through static artwork, animated text, groups, nested scenes, crawls, sequences, Lottie and mixed media across playback modes. Honour the authored range, frame rate, Hold timer and direction. Preserve deliberate loop seams, manual exits, seeks and immediate cuts. Rehearsal observation must leave actual content timing unchanged.
+
 ## [~] B-490 — Keep still artwork visible throughout marked Freeze playback ⟨priority: high⟩ — `openspec/changes/play-marked-native-freeze-to-end/`
 
 **Repro / Actual:** Rehearse a 25 fps title with Hold start 19, Outro start 41 and end 50. The author sees a jump to 41 and removing the nested title makes the remaining static bar disappear at the start of the exit.

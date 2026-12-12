@@ -11,6 +11,7 @@ import {
   resolveProjectOutputRaster,
 } from '@cg/shared-schema';
 import { needsStopDisplayClock, rootUsesAuthoredFrameClock } from '../fields/preview-elapsed.js';
+import { RehearseRuler } from './rehearse-ruler.js';
 import { colors } from '../../theme.js';
 import { cx } from '../../cx.js';
 import {
@@ -258,6 +259,7 @@ export function CanvasArea({
   // Stop begins an asynchronous coordinated Outro. Keep the lifecycle alive until its stop.end
   // echo arrives; otherwise the transport snaps to frameIn before the exit can be seen.
   const rehearseStopRequestedRef = useRef(false);
+  const rulerRef = useRef<RehearseRuler | null>(null);
   const acceptLifecycleElementFramesRef = useRef(false);
   const outerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -322,6 +324,36 @@ export function CanvasArea({
   // zooms / scrolls / resizes.
   const [rulerOrigin, setRulerOrigin] = useState<{ x: number; y: number } | null>(null);
   const guideProfile = useDesignerBroadcastGuides();
+  // B-492 — fill gaps between runtime reports on display ticks. Static
+  // projections stay with TransportBar until the operator cues a real exit.
+  useEffect(() => {
+    if (timelinePlaybackMode !== 'lifecycle' || scene === null) return;
+    const projected = rootUsesAuthoredFrameClock(scene, 'canvas');
+    const projectedStop = needsStopDisplayClock(scene);
+    const ruler = new RehearseRuler(scene, designerStore.get().currentFrame, performance.now());
+    rulerRef.current = ruler;
+    let raf = 0;
+    const tick = (now: number): void => {
+      const state = designerStore.get();
+      if (state.timelinePlaybackMode !== 'lifecycle') return;
+      const stopping = rehearseStopRequestedRef.current;
+      if (stopping ? !projectedStop : !projected) {
+        const frame = ruler.sample(now, state.timelinePlaying || stopping);
+        if (frame !== state.currentFrame) designerStore.setCurrentFrame(frame);
+        if (rehearseClearedRef.current && frame >= activeRangeOf(scene).out) {
+          rehearseStopRequestedRef.current = false;
+          designerStore.setTimelinePlayback(null, false);
+          return;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      rulerRef.current = null;
+    };
+  }, [scene, timelinePlaybackMode]);
   const outputRaster = useDesignerSelector((state) =>
     resolveProjectOutputRaster(state.scene ?? {}),
   );
@@ -782,8 +814,17 @@ export function CanvasArea({
             (rehearseStopRequestedRef.current
               ? !needsStopDisplayClock(scene) &&
                 msg.frame >= (scene.lifecycle?.outPoint ?? activeRangeOf(scene).out)
-              : !rootUsesAuthoredFrameClock(scene));
-          if (follow) designerStore.setCurrentFrame(msg.frame);
+              : !rootUsesAuthoredFrameClock(scene, 'canvas'));
+          if (
+            follow &&
+            rulerRef.current &&
+            (playback.timelinePlaying || rehearseStopRequestedRef.current)
+          ) {
+            const ruler = rulerRef.current;
+            ruler.report(msg.frame);
+            const frame = ruler.sample(performance.now(), true);
+            if (frame !== playback.currentFrame) designerStore.setCurrentFrame(frame);
+          }
         }
       }
       if (msg?.kind === 'cg-preview-element-frames') {
@@ -824,11 +865,22 @@ export function CanvasArea({
         setLifecycleElementFrames(new Map());
         const playback = designerStore.get();
         const explicitlyStopped = rehearseStopRequestedRef.current;
-        rehearseStopRequestedRef.current = false;
         if (playback.timelinePlaybackMode === 'lifecycle') {
           rehearseClearedRef.current = true;
           // A static root may still have its display clock running after the picture clears.
-          if (!explicitlyStopped && scene !== null && rootUsesAuthoredFrameClock(scene)) return;
+          if (!explicitlyStopped && scene !== null && rootUsesAuthoredFrameClock(scene, 'canvas'))
+            return;
+          if (
+            scene !== null &&
+            rulerRef.current !== null &&
+            (!explicitlyStopped ||
+              (!needsStopDisplayClock(scene) &&
+                (scene.lifecycle?.outPoint ?? activeRangeOf(scene).out) < activeRangeOf(scene).out))
+          ) {
+            rulerRef.current.report(activeRangeOf(scene).out);
+            return;
+          }
+          rehearseStopRequestedRef.current = false;
           if (explicitlyStopped && scene !== null) {
             designerStore.setCurrentFrame(activeRangeOf(scene).out);
           }
@@ -908,6 +960,7 @@ export function CanvasArea({
         if (contentWindow === undefined || contentWindow === null) return false;
         if (command === 'stop') {
           rehearseStopRequestedRef.current = true;
+          rulerRef.current?.stop(designerStore.get().currentFrame, performance.now());
           contentWindow.postMessage({ kind: 'cg-preview', action: 'stop', rehearse: true }, '*');
           return true;
         }

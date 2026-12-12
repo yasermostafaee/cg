@@ -176,7 +176,10 @@ export function TransportBar({ scene }: Props): JSX.Element {
     };
   }, [playing, playbackMode, scene.frameRate, frameIn, frameOut]);
 
-  const authoredLifecycleClock = useMemo(() => rootUsesAuthoredFrameClock(scene), [scene]);
+  const authoredLifecycleClock = useMemo(
+    () => rootUsesAuthoredFrameClock(scene, 'canvas'),
+    [scene],
+  );
   const authoredLifecycleLimitMs = useMemo(() => canvasDisplayLimitMs(scene), [scene]);
   const stopDisplayClock = useMemo(() => needsStopDisplayClock(scene), [scene]);
 

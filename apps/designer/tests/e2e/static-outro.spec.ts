@@ -157,7 +157,23 @@ for (const [nested, manual] of [
       await expect(bar).toBeVisible();
       await press('Rehearse preview');
       await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+      // Play and Stop cross the iframe via postMessage. Wait for the runtime
+      // before advancing its virtual time, including the async font load on Play.
+      const events = await body.evaluateHandle(() => {
+        const { cg } = window as unknown as {
+          cg: { on(event: string, handler: () => void): void };
+        };
+        const flags = { playing: false, stopping: false };
+        cg.on('play.start', () => {
+          flags.playing = true;
+        });
+        cg.on('stop.start', () => {
+          flags.stopping = true;
+        });
+        return flags;
+      });
       await press('Play');
+      await expect.poll(() => events.evaluate((flags) => flags.playing)).toBe(true);
       await expect(transport.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 
       // At 25 fps, frame 19 is at 760 ms. The next 22 frames take 880 ms.
@@ -186,7 +202,11 @@ for (const [nested, manual] of [
       // The three-second Freeze counts from 1640 ms, not the first marker.
       await page.clock.runFor(2880);
       await visibleAt('41');
-      if (manual) await press('Stop');
+      if (manual) {
+        await press('Stop');
+        await expect.poll(() => events.evaluate((flags) => flags.stopping)).toBe(true);
+      }
+      await events.dispose();
 
       // 41→50 takes another 360 ms. The trimmed instance ends after 47,
       // but even the last two frames must still show the static rectangle.
