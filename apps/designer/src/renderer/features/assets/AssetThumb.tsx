@@ -86,7 +86,8 @@ export function AssetThumb({
           // source). No `atMs` → the component uses the clip midpoint.
           <VideoPoster
             url={url}
-            className={s.thumbImg}
+            className={s.thumbVideo}
+            preferVisibleFrame
             ariaLabel={asset.filename}
             draggable={false}
           />

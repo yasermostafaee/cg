@@ -698,6 +698,11 @@
               "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
             },
             {
+              "fa": "در هر دو نمای فایل‌های پروژه، بندانگشتی ویدئو کل کادر را نشان می‌دهد و اگر فریم میانی شفاف باشد، فریم‌های دیگر را بررسی می‌کند.",
+              "en": "Video thumbnails in both Project Assets views show the whole frame and check other frames when the middle is transparent.",
+              "ar": "تعرض الصور المصغرة للفيديو الإطار كاملًا في كلا عرضي أصول المشروع، وتبحث عن إطار آخر إذا كان الإطار الأوسط شفافًا."
+            },
+            {
               "fa": "کلیک روی فضای تیرهٔ بیرون پنجره‌های Designer دیگر پنجره را نمی‌بندد و تغییرات شما حفظ می‌شود.",
               "en": "Clicking the dimmed area outside a Designer dialog keeps the dialog open and preserves your edits.",
               "ar": "تبقى نوافذ Designer مفتوحة وتحتفظ بتعديلاتك عند النقر على المساحة الداكنة خارجها."

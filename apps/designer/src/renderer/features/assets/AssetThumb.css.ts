@@ -70,6 +70,16 @@ export const thumbImg = style({
   display: 'block',
 });
 
+// A transparent broadcast graphic may occupy only an edge of a wide or tall clip.
+// Keep the full poster in both tile sizes and show alpha as in the Video Inspector.
+export const thumbVideo = style([
+  thumbImg,
+  {
+    objectFit: 'contain',
+    background: 'repeating-conic-gradient(#3a3e55 0% 25%, #2a2d42 0% 50%) 0 0 / 8px 8px',
+  },
+]);
+
 export const caption = style({
   width: '64px',
   overflow: 'hidden',

@@ -5039,6 +5039,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Keep all Designer modals open on backdrop presses. Retain the prepared PNGs, crop and parent file selection. Keep the existing close, Cancel and Escape behaviours.
 
+## [~] B-481 — Keep wide video graphics visible in Project Assets ⟨priority: medium⟩ — `openspec/changes/show-complete-video-thumbnails/`
+
+**Repro / Actual:** A wide lower third appears in the Inspector, but its square asset tile clips the artwork. A transparent centre or a blank midpoint can leave the tile empty.
+
+**Expected / regression:** Fit the frame over a transparency grid in both grid and list. If the midpoint is transparent, try visible alternatives without changing the Inspector or playback. Check actual poster pixels at both edges.
+
 ## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
 
 **Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.
