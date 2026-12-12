@@ -958,15 +958,13 @@ plugging into that same dispatch — including defining its precedence vs.
 in-scope sequences. No longer blocks D-029. Capture behaviour as an OpenSpec
 change.
 
-## [ ] D-032 — Temporal start-offset for nested instances ⟨priority: medium⟩
+## [~] D-032 — Start nested keyframes with a placement ⟨priority: medium — owner, 2026-12-12⟩ — `openspec/changes/start-instance-keyframes-at-layer-in/`
 
-**What:** Let each nested composition instance start its lifecycle at a per-instance
-time offset (staggered entrances), instead of all starting at the cascade `play()`.
-**Why:** D-026 explicitly ships child offset 0 for v1; staggering is the natural next
-step for choreographed multi-instance graphics.
-**Acceptance to be detailed when scheduled.**
-**Notes:** extends the D-026 cascade (per-scope delay before `startIntro`); depends on
-D-026.
+**What:** Offer a per-instance option to start the internal keyframe animation at the left edge of its layer. Preserve D-026 behaviour by default.
+
+**Acceptance:** Moving the bar or trimming its left edge to frame 19 plays the original 0 and 10 keys at 19 and 29. Trimming its right edge only changes the visibility limit. When both compositions mark Outro start, play the authored child exit from the parent Outro start. Siblings remain independent. Use the same time when scrubbing, playing, selecting and exporting.
+
+**Scope:** This delivers the owner's requested keyframe offset. Delaying the entire child lifecycle, including media, timers or data cues, remains a separate unscheduled extension.
 
 ## [ ] D-033 — Reverse-on-stop option ⟨priority: low⟩
 

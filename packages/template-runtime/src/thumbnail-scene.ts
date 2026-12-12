@@ -1,5 +1,6 @@
 import {
   activeRangeOf,
+  compositionKeyframeFrame,
   flattenElements,
   lookContaining,
   lookGroupOf,
@@ -51,8 +52,9 @@ function sampleScope(
   scope: FieldScope,
   source: Scene | Composition,
   compositions: ReadonlyMap<string, Composition>,
+  linkedFrame?: number,
 ): void {
-  const frame = vcgThumbnailFrame(source);
+  const frame = linkedFrame ?? vcgThumbnailFrame(source);
   for (const entry of scope.animated) applyAnimationAtFrame(entry, frame);
   for (const { node, lifespan } of scope.lifespanGates) {
     if (frame < lifespan.in || frame > lifespan.out) node.style.display = 'none';
@@ -73,7 +75,17 @@ function sampleScope(
   }
   for (const child of scope.children) {
     const composition = compositions.get(child.compositionId);
-    if (composition !== undefined) sampleScope(child.scope, composition, compositions);
+    if (composition === undefined) continue;
+    const childFrame =
+      child.keyframeLayer === undefined
+        ? linkedFrame
+        : compositionKeyframeFrame(
+            child.keyframeLayer,
+            frame,
+            composition,
+            source.lifecycle?.outPoint,
+          );
+    sampleScope(child.scope, composition, compositions, childFrame);
   }
 }
 

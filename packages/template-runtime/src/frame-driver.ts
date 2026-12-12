@@ -110,7 +110,7 @@ export class FrameDriver {
     // could make two independent exit paths race at the seam.
     if (this.finishLoopAtElapsedFrame !== null) return true;
     const elapsedMs = this.running ? this.opts.now() - this.startedAt : this.elapsedAtPause;
-    const elapsedFrames = Math.max(0, Math.floor((elapsedMs / 1000) * this.opts.frameRate));
+    const elapsedFrames = Math.max(0, Math.floor((elapsedMs * this.opts.frameRate) / 1000));
     this.finishLoopAtElapsedFrame = (Math.floor(elapsedFrames / span) + 1) * span;
     this.finishLoopCb = onEnd;
     return true;
@@ -147,7 +147,8 @@ export class FrameDriver {
     // Derive the frame from ELAPSED WALL-TIME, not a tick count: a dropped/long
     // rAF frame still lands on the right frame index, so playback can't desync.
     const elapsedMs = this.opts.now() - this.startedAt;
-    const totalFrames = Math.floor((elapsedMs / 1000) * this.opts.frameRate);
+    // Multiply first so exact boundaries such as 1160 ms at 25 fps land on frame 29.
+    const totalFrames = Math.floor((elapsedMs * this.opts.frameRate) / 1000);
     const { in: rin, out: rout } = this.opts.range;
     if (this.opts.mode === 'once') {
       const frame = rin + totalFrames;

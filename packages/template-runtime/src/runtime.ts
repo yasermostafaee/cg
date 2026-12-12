@@ -2,6 +2,7 @@ import {
   activeRangeOf,
   collectOperatorFrameTargets,
   collectPresetFrameTargets,
+  compositionKeyframeFrame,
   countdownTargetForField,
   elementLoopsOnHold,
   flattenElements,
@@ -178,9 +179,9 @@ import { TickerDriver, registerTickerDriver, type TickerSeparatorImage } from '.
 import type {
   ElementTimingOverrides,
   FieldScope,
+  FieldScopeChild,
   LifespanGateEntry,
   LifecycleSource,
-  NestedAnimatedEntry,
   PlayOptions,
   PlayoutOverride,
   RuntimeBootOptions,
@@ -236,6 +237,8 @@ interface FollowVideoOutro {
 }
 
 interface ScopeNode {
+  /** D-032 — only linked artwork is painted by the enclosing layer's frame driver. */
+  paintFromParent: ((frame: number) => void) | null;
   controller: PlayoutController;
   /** Wiring-tree children: nested composition instances AND stamped repeater rows (the cascade walks these). */
   children: ScopeNode[];
@@ -513,10 +516,49 @@ interface WiredSubtree {
   destroy(): void;
 }
 
-/** Flatten every scope's animated elements (parent first) into one list. */
-function collectScopeAnimated(scope: FieldScope, out: AnimatedElement[]): void {
+/** A linked instance participates in its parent's hold checklist under its layer id. */
+type FrameEntry = AnimatedElement | { id: string; paint: (frame: number) => void };
+
+function childKeyframeFrame(parent: FieldScope, child: FieldScopeChild, frame: number): number {
+  return child.keyframeLayer === undefined
+    ? frame
+    : compositionKeyframeFrame(
+        child.keyframeLayer,
+        frame,
+        child.scope.source,
+        parent.source.lifecycle?.outPoint,
+      );
+}
+
+function linkedEntry(
+  scope: FieldScope,
+  child: FieldScopeChild,
+  paint: (frame: number) => void,
+): FrameEntry {
+  return {
+    id: child.elementId ?? child.compositionId,
+    paint: (frame) => paint(childKeyframeFrame(scope, child, frame)),
+  };
+}
+
+function paintEntries(entries: readonly FrameEntry[], frame: number): void {
+  for (const entry of entries) {
+    if ('paint' in entry) entry.paint(frame);
+    else applyAnimationAtFrame(entry, frame);
+  }
+}
+
+/** Scrub: flatten ordinary children, retaining the clock boundary at each opt-in instance. */
+function collectScopeAnimated(scope: FieldScope, out: FrameEntry[]): void {
   for (const entry of scope.animated) out.push(entry);
-  for (const child of scope.children) collectScopeAnimated(child.scope, out);
+  for (const child of scope.children) {
+    if (child.keyframeLayer === undefined) collectScopeAnimated(child.scope, out);
+    else {
+      const entries: FrameEntry[] = [];
+      collectScopeAnimated(child.scope, entries);
+      out.push(linkedEntry(scope, child, (frame) => paintEntries(entries, frame)));
+    }
+  }
 }
 
 /**
@@ -1032,7 +1074,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
   }
 
   // B-029 — per-element lifespan visibility, evaluated at a given frame, for EVERY scope
-  // at once. Used by the designer scrubber's `tick`, which paints one shared frame across
+  // at once. Used by the designer scrubber's `tick`, which paints one parent frame across
   // the whole tree (like `allAnimated`). Playback does NOT go through this: each scope's
   // controller applies its OWN gates along its own timeline (B-089) — see
   // `applyScopeLifespanGatesAtFrame`. Late-bound because the gates' natural display is
@@ -1288,6 +1330,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       path: string,
       isSubtreeRoot: boolean,
       hasContentDrivingAncestor: boolean,
+      parentPaints = false,
     ): ScopeNode => {
       const scopeOverride = overrides[path];
       const hasHoldDrivers = (): boolean =>
@@ -2466,6 +2509,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           path === '' ? c.name : `${path}.${c.name}`,
           false,
           drivesContent || hasContentDrivingAncestor,
+          parentPaints || c.keyframeLayer !== undefined,
         );
         // D-112 — attach this instance's per-instance overrides so the PARENT's aggregation
         // (`nestedContentWait`) re-filters THIS child's content without touching the shared child.
@@ -2515,11 +2559,15 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       for (const { element } of scope.upcomingPrograms) {
         if (upcomingProgramsUsesContentVisibility(element)) collectContentHost(element);
       }
+      // Content starts on its existing lifecycle. Its trim follows the painted frame.
+      let visualFrame = activeRange.in;
+      let lifecycleFrame = activeRange.in;
       const applyContentGateAtFrame = (frame: number): void => {
         const started = frame >= holdEntry;
+        const trimFrame = parentPaints ? visualFrame : frame;
         for (const g of contentGates) {
           const inLifespan =
-            g.lifespan === undefined || (frame >= g.lifespan.in && frame <= g.lifespan.out);
+            g.lifespan === undefined || (trimFrame >= g.lifespan.in && trimFrame <= g.lifespan.out);
           g.node.style.display = started && inLifespan ? g.natural : 'none';
         }
       };
@@ -2554,22 +2602,39 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           a.start();
         }
       };
-      const holdLoopAnimated = scope.animated.filter((entry) =>
-        elementLoopsOnHold(effPlayout, entry.id),
-      );
+      // D-032 — compile one visual sampler for each linked subtree. No keyframe data is
+      // rewritten. Child controllers still schedule their own cues, media and content, but
+      // only the parent writes the linked keyframes and trims, including during Hold/Outro.
+      const visualEntries: FrameEntry[] = [...scope.animated];
+      scope.children.forEach((child, i) => {
+        const paint = instanceChildren[i]?.paintFromParent;
+        if (paint) visualEntries.push(linkedEntry(scope, child, paint));
+      });
+      const paintFromParent =
+        parentPaints && (visualEntries.length > 0 || scope.lifespanGates.length > 0)
+          ? (frame: number): void => {
+              visualFrame = frame;
+              paintEntries(visualEntries, frame);
+              applyScopeLifespanGatesAtFrame(frame);
+              applyContentGateAtFrame(lifecycleFrame);
+            }
+          : null;
+      // Preserve the child's existing lifecycle timing, including its static leg collapse.
+      const animated = parentPaints ? scope.animated : visualEntries;
+      const holdLoopAnimated = animated.filter((entry) => elementLoopsOnHold(effPlayout, entry.id));
       const holdLoopGates = scope.lifespanGates.filter((gate) =>
         elementLoopsOnHold(effPlayout, gate.elementId),
       );
       const holdTailAnimated =
         (effPlayout.holdBehavior ?? 'freeze') === 'loop'
-          ? scope.animated.filter((entry) => !elementLoopsOnHold(effPlayout, entry.id))
+          ? animated.filter((entry) => !elementLoopsOnHold(effPlayout, entry.id))
           : [];
       const holdTailGates =
         (effPlayout.holdBehavior ?? 'freeze') === 'loop'
           ? scope.lifespanGates.filter((gate) => !elementLoopsOnHold(effPlayout, gate.elementId))
           : [];
       const outroAnimated =
-        (effPlayout.holdBehavior ?? 'freeze') === 'loop' ? holdLoopAnimated : scope.animated;
+        (effPlayout.holdBehavior ?? 'freeze') === 'loop' ? holdLoopAnimated : animated;
       const outroGates =
         (effPlayout.holdBehavior ?? 'freeze') === 'loop' ? holdLoopGates : scope.lifespanGates;
       const holdLoopHasMedia =
@@ -2586,11 +2651,8 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       const holdLoopEnabled =
         effPlayout.holdBehavior === 'loop' &&
         (holdLoopAnimated.length > 0 || holdLoopGates.length > 0 || holdLoopHasMedia);
-      const applyAnimatedAtFrame = (
-        entries: readonly NestedAnimatedEntry[],
-        frame: number,
-      ): void => {
-        for (const entry of entries) applyAnimationAtFrame(entry, frame);
+      const applyAnimatedAtFrame = (entries: readonly FrameEntry[], frame: number): void => {
+        paintEntries(entries, frame);
         if (!isGlobalRoot || entries.length === 0 || options.onRootElementFrames === undefined) {
           return;
         }
@@ -2606,7 +2668,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         lifecycle: scope.source.lifecycle,
         holdEntryFrame: holdEntry,
         playout: effPlayout,
-        hasAnimation: scope.animated.length > 0,
+        hasAnimation: animated.length > 0,
         // B-088 + B-089 — a `lifespan` gate boundary crossing this leg means the leg cannot
         // collapse to a single end-frame paint. B-088 wired this for the ROOT scope only,
         // because gates were collected against the root `elementMap` and a nested scope had
@@ -2636,7 +2698,12 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           mediaSettle,
         ),
         applyFrame: (frame: number): void => {
-          applyAnimatedAtFrame(scope.animated, frame);
+          if (parentPaints) {
+            lifecycleFrame = frame;
+            applyContentGateAtFrame(frame);
+            return;
+          }
+          applyAnimatedAtFrame(animated, frame);
           // B-029 + B-089 — honor per-element lifespan during PLAYBACK, not only the
           // scrubber, so a start-trimmed (lifespan.in > 0) element appears at its in-point +
           // plays instead of staying hidden / being dropped. Each scope gates its OWN
@@ -2656,6 +2723,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         },
         holdFrameDependent: holdLoopAnimated.length > 0 || holdLoopGates.length > 0,
         applyHoldFrame: (frame: number): void => {
+          if (parentPaints) return;
           applyAnimatedAtFrame(holdLoopAnimated, frame);
           for (const gate of holdLoopGates) {
             const inside = frame >= gate.lifespan.in && frame <= gate.lifespan.out;
@@ -2666,6 +2734,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // painted by the wrapping Middle cursor and therefore cannot jump backwards at a seam.
         holdTailEnabled: holdTailAnimated.length > 0 || holdTailGates.length > 0,
         applyHoldTailFrame: (frame: number): void => {
+          if (parentPaints) return;
           applyAnimatedAtFrame(holdTailAnimated, frame);
           for (const gate of holdTailGates) {
             const inside = frame >= gate.lifespan.in && frame <= gate.lifespan.out;
@@ -2676,6 +2745,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // elements have already entered their independent tail and must not replay it.
         outroFrameDependent: outroAnimated.length > 0 || outroGates.length > 0,
         applyOutroFrame: (frame: number): void => {
+          if (parentPaints) return;
           applyAnimatedAtFrame(outroAnimated, frame);
           for (const gate of outroGates) {
             const inside = frame >= gate.lifespan.in && frame <= gate.lifespan.out;
@@ -2794,6 +2864,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       // receives stamped repeater rows below; `instanceChildren` stays rows-free
       // for D-104 content aggregation.
       const node: ScopeNode = {
+        paintFromParent,
         controller,
         children: [...instanceChildren],
         isCoordinator,
@@ -2874,7 +2945,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
               elementTiming,
             );
             node.children.push(rowSub.node);
-            const rowAnimated: AnimatedElement[] = [];
+            const rowAnimated: FrameEntry[] = [];
             collectScopeAnimated(row.scope, rowAnimated);
             const apply = (values: Record<string, unknown>): void => {
               if (comp !== undefined) {
@@ -2909,7 +2980,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
                 }
               },
               applyFrame: (frame: number): void => {
-                for (const e of rowAnimated) applyAnimationAtFrame(e, frame);
+                paintEntries(rowAnimated, frame);
               },
               destroy: (): void => {
                 rowSub.destroy();
@@ -3025,11 +3096,8 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
 
   applyScopedFieldValues(scene, scene, {}, built.scopeTree, options.assetUrls);
 
-  // D-026 — every scope (the root scene + each nested instance) owns its animated
-  // elements on `scope.animated`. `allAnimated` is the flat union across the whole
-  // tree, used by tick() (the designer scrubber) to paint one shared frame; each
-  // scope's own controller animates only its own list along its own timeline.
-  const allAnimated: AnimatedElement[] = [];
+  // D-026 / D-032 — one scrub list, with local keyframe samplers at linked instances.
+  const allAnimated: FrameEntry[] = [];
   collectScopeAnimated(built.scopeTree, allAnimated);
 
   // D-135 — the COMPOSITION→CLIP anchor the scrubber positions frame-mapped media by.
@@ -3042,7 +3110,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
   // markers (§D1.1) — the driver owns the frame mapping, this owns only the anchor.
   //
   // The ROOT scene's range and lifecycle anchor EVERY scope, including nested instances:
-  // `tick()` paints ONE shared frame across the whole tree (see `allAnimated` above and
+  // Media keeps ONE shared clock across the tree (independent of D-032 keyframe links and
   // the lifespan-gate note below), and a Lottie inside a nested instance is started by
   // the same `play()` as the root's own. Anchoring it anywhere else would make the
   // canvas disagree with what goes on air.
@@ -3059,9 +3127,8 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
   // build time; now that `applyScopedFieldValues` above has run, re-read the display for the
   // scopes the namespace tree reaches, so a boot-time visibility binding still wins.
   refreshLifespanGateDisplays(built.scopeTree);
-  // B-029 — the designer scrubber paints ONE shared frame across the whole tree, so its
-  // evaluator spans every scope's gates. Playback does not use this: each scope's controller
-  // applies its own gates at its own frame (see `applyScopeLifespanGatesAtFrame`).
+  // B-029 / D-032 — the scrubber carries the local frame across each linked boundary.
+  // Playback applies those same trims through the per-scope visual sampler.
   //
   // It iterates the LIVE wiring tree (`subtrees`) rather than a union captured at boot,
   // because that is the only membership stamped scopes join — a repeater re-stamps fresh row
@@ -3078,7 +3145,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       const inside = frame >= gate.lifespan.in && frame <= gate.lifespan.out;
       gate.node.style.display = inside ? gate.naturalDisplay : 'none';
     }
-    for (const child of scope.children) applyGatesInScopeTree(child.scope, frame);
+    for (const child of scope.children) {
+      applyGatesInScopeTree(child.scope, childKeyframeFrame(scope, child, frame));
+    }
   };
   applyLifespanGatesAtFrame = (frame: number): void => {
     for (const sub of subtrees) applyGatesInScopeTree(sub.scope, frame);
@@ -4377,7 +4446,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
     },
 
     tick(frame: number): void {
-      for (const entry of allAnimated) applyAnimationAtFrame(entry, frame);
+      paintEntries(allAnimated, frame);
       // D-030 — scrub parity: stamped repeater rows paint the same frame as
       // authored nested instances (their scopes aren't in the static
       // allAnimated list, so walk the live rows).

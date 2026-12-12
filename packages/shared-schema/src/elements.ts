@@ -2100,6 +2100,8 @@ export type AudioElement = z.infer<typeof AudioElementSchema>;
 export const CompositionElementSchema = ElementBaseSchema.extend({
   type: z.literal('composition'),
   compositionId: IdSchema,
+  /** D-032 — play internal keyframes from this instance's left edge and align authored Outros. */
+  keyframesFromLayerStart: z.boolean().optional(),
   /** Direct text layers hidden on this instance of the otherwise shared composition. */
   hiddenTextIds: z.array(IdSchema).optional(),
   /** Direct children omitted by this instance of a shared composition. */

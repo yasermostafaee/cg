@@ -569,8 +569,14 @@ override) on its **own** timeline.
 - **Per-scope overrides** are keyed by the instance-name **path** (`''` = root,
   `'home'` a child, `'home.inner'` a grandchild) so a preview/rundown can time each
   instance independently without touching the stored template.
-- `tick(frame)` paints one shared frame across the **flattened** animated list — for
-  the Designer scrubber, separate from the on-air per-scope drivers. The **ticker
+- **D-032 — Keyframes from layer start** lets the parent sample a nested instance's
+  native keyframes and trims from its current layer start. The child active IN maps to
+  the layer's first frame. If both Outro starts exist, the child stops at
+  its own Outro until the parent reaches its Outro, then advances from there.
+  Deeper linked layers compose their offsets. Each controller
+  retains its own lifecycle, media and content clocks. No shared source tracks change.
+- `tick(frame)` uses the same mapping at linked instances and the shared scrub
+  frame everywhere else. The **ticker
   crawl, the clock, and the sequence are wall-clock-driven and have no
   representation in `tick()`** — scrubbing moves none of them (by design;
   D-028/D-027/D-029).

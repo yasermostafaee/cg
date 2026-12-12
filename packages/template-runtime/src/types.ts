@@ -1,6 +1,7 @@
 import type { ArrangementView } from '@cg/shared-schema';
 import type {
   ClockElement,
+  CompositionElement,
   LottieElement,
   RepeaterElement,
   SequenceElement,
@@ -718,6 +719,8 @@ export interface FieldScopeChild {
   /** The referenced child composition id (resolved against `scene.compositions`). */
   compositionId: string;
   scope: FieldScope;
+  /** D-032 — retained only for an explicitly linked composition instance. */
+  keyframeLayer?: Pick<CompositionElement, 'keyframesFromLayerStart' | 'lifespan'>;
   /**
    * B-034 — the instance element's own `visible`. A HIDDEN instance (`false`) makes its WHOLE subtree
    * inert: the parent's hold aggregation skips it entirely (no descendant — visible or not — drives the

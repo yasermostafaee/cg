@@ -528,6 +528,7 @@ function buildComposition(element: CompositionElement, ctx: BuildCtx): HTMLEleme
     name: element.name,
     compositionId: element.compositionId,
     scope: childScope,
+    ...(element.keyframesFromLayerStart === true ? { keyframeLayer: element } : {}),
     // B-034 — a HIDDEN composition instance (`visible: false`) makes its ENTIRE subtree inert: render
     // already hides it (display:none above), and the parent's hold aggregation must skip it too, so a
     // visible content driver INSIDE a hidden instance can't keep the parent open.

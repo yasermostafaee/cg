@@ -963,7 +963,13 @@ export function CanvasOverlay({
     if (hit.type === 'composition') {
       const child = scene.compositions?.find((c) => c.id === hit.compositionId);
       if (child === undefined) return;
-      const target = drillTarget(hit, child, scenePoint, frameForElement(hit.id));
+      const target = drillTarget(
+        hit,
+        child,
+        scenePoint,
+        frameForElement(hit.id),
+        scene.lifecycle?.outPoint,
+      );
       if (target === null) return;
       designerStore.openCompositionAndSelect(target.compositionId, target.shapeId);
     }

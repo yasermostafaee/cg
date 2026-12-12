@@ -1,4 +1,4 @@
-import type { Composition, Element } from '@cg/shared-schema';
+import { compositionKeyframeFrame, type Composition, type Element } from '@cg/shared-schema';
 import { effectiveTransformAt } from '../timeline/keyframe-helpers.js';
 import { inverseToLocal, topmostHit } from './hit-test.js';
 
@@ -31,6 +31,7 @@ export function drillTarget(
   child: Composition,
   scenePoint: { x: number; y: number },
   currentFrame: number,
+  parentOutro?: number,
 ): DrillTarget | null {
   if (instance.type !== 'composition') return null;
   const local = inverseToLocal(instance, scenePoint);
@@ -44,12 +45,12 @@ export function drillTarget(
     y: (local.y * child.resolution.height) / size.h,
   };
 
-  // Hit-test the child's top-level elements at their visually-effective transform
-  // (nested animation plays along the parent timeline, so the same frame applies).
+  // D-032 — the instance uses the parent frame, but its internal keys may start at its bar.
+  const childFrame = compositionKeyframeFrame(instance, currentFrame, child, parentOutro);
   const childElements: Element[] = [];
   for (const layer of child.layers) {
     for (const el of layer.children) {
-      childElements.push({ ...el, transform: effectiveTransformAt(el, currentFrame) });
+      childElements.push({ ...el, transform: effectiveTransformAt(el, childFrame) });
     }
   }
   const childHit = topmostHit(childElements, childPoint);

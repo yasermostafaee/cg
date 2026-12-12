@@ -68,8 +68,10 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.7 schedules explicit calendar Repeater deadlines without a timetable fallback.
  * 1.3.8 applies authored hour and minute precision to absolute countdown targets.
  * 1.3.9 honours the timed Hold origin and completes the last Middle pass.
+ * 1.3.10 starts internal keyframes at the instance layer's left edge when enabled.
  */
-export const CG_RUNTIME_VERSION = '1.3.9';
+export const CG_RUNTIME_VERSION = '1.3.10';
+const LAYER_START_KEYFRAMES_RUNTIME_VERSION = '1.3.10';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -107,6 +109,13 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) => element.type === 'composition' && element.keyframesFromLayerStart === true,
+    )
+  ) {
+    return LAYER_START_KEYFRAMES_RUNTIME_VERSION;
+  }
   if (
     compositions.some((composition) => {
       const playout = playoutOf(composition);

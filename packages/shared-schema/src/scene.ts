@@ -17,6 +17,7 @@ import {
   upcomingProgramsDrivesHold,
   upcomingProgramsPreparedItems,
   upcomingProgramsPreviewCanStep,
+  type CompositionElement,
   type Element,
 } from './elements.js';
 import { DynamicFieldSchema } from './fields.js';
@@ -741,6 +742,27 @@ export function activeRangeOf(scene: Pick<Scene, 'frameRange' | 'activeRange'>):
   out: number;
 } {
   return scene.activeRange ?? scene.frameRange;
+}
+
+/** D-032 — map only the child's internal keyframes. Its instance stays on the parent timeline. */
+export function compositionKeyframeFrame(
+  instance: Pick<CompositionElement, 'keyframesFromLayerStart' | 'lifespan'>,
+  parentFrame: number,
+  child: Pick<Composition, 'activeRange' | 'frameRange' | 'lifecycle'>,
+  parentOutro?: number,
+): number {
+  if (instance.keyframesFromLayerStart !== true) return parentFrame;
+  const range = activeRangeOf(child);
+  const start = instance.lifespan?.in ?? 0;
+  const local = range.in + Math.max(0, parentFrame - start);
+  const childOutro = child.lifecycle?.outPoint;
+  if (parentOutro === undefined || childOutro === undefined) return Math.min(range.out, local);
+
+  // Finish the entrance once, then hold at the child's exit pose until the
+  // parent reaches its own Outro. Neither leg is stretched by a bar edit.
+  return parentFrame < parentOutro
+    ? Math.min(childOutro, local)
+    : Math.min(range.out, childOutro + parentFrame - parentOutro);
 }
 
 /**

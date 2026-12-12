@@ -303,6 +303,16 @@ export function StyleSection({ element, selectedKeyframe }: Props): JSX.Element 
               }
             />
           </div>
+          <CheckRow
+            label="Keyframes from layer start"
+            title="Move or trim this bar to start its internal keyframes. Set Outro start in both compositions to sync their exits."
+            checked={element.keyframesFromLayerStart === true}
+            onChange={(checked) =>
+              designerStore.updateElement(element.id, {
+                keyframesFromLayerStart: checked ? true : undefined,
+              } as Partial<Element>)
+            }
+          />
           <CompositionProportions element={element} />
           <CompositionTextVisibility element={element} />
         </CollapseSection>
