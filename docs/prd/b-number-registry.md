@@ -4450,3 +4450,7 @@ The next unassigned platform number is `P-080`.
 ### 2026-12-09 — Browser workbook saving takes B-477
 
 - B-477 — Recover from browser write restrictions when saving a data sample, `docs/prd/bugs-designer.md`.
+
+### 2026-12-12 — Batch image background removal takes D-224
+
+- D-224 — Remove a shared background from an image sequence, `docs/prd/designer.md`.

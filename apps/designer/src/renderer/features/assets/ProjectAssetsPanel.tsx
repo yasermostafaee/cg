@@ -17,7 +17,8 @@ import { VideoImportModal, loadConverter } from './VideoImportModal.js';
 import { wavStats } from './wav-stats.js';
 import { loudnessInfo, measureLoudness } from './loudness.js';
 import { ImageSequenceImportModal } from './ImageSequenceImportModal.js';
-import { findImageSequences, noSequenceSentence, SEQUENCE_ACCEPT } from './image-sequence.js';
+import { RemoveBackgroundsModal } from './RemoveBackgroundsModal.js';
+import { SEQUENCE_ACCEPT } from './image-sequence.js';
 import type { VideoSource } from './video-convert-args.js';
 import {
   unsupportedVideoSelectionMessage,
@@ -73,8 +74,9 @@ export function ProjectAssetsPanel(): JSX.Element {
   } | null>(null);
   // D-128 — a picked video file (or, D-164, a chosen image sequence) awaiting the crop/convert modal.
   const [videoImport, setVideoImport] = useState<VideoSource | null>(null);
-  // D-164 — picked files or a folder awaiting the image-sequence step.
+  // An empty selection opens the shared image-sequence step before either picker runs.
   const [sequenceFiles, setSequenceFiles] = useState<File[] | null>(null);
+  const [showBackgroundRemoval, setShowBackgroundRemoval] = useState(false);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const [assetView, setAssetView] = useState<'grid' | 'list'>(() =>
     typeof localStorage !== 'undefined' && localStorage.getItem(ASSET_VIEW_KEY) === 'list'
@@ -292,33 +294,14 @@ export function ProjectAssetsPanel(): JSX.Element {
     }
   }
 
-  /**
-   * 🔴 D-164 — a numbered IMAGE SEQUENCE becomes ONE video asset and ONE video element: pick many
-   * frames or a folder → the sequence step (`ImageSequenceImportModal`: which sequence, every gap
-   * and odd frame named, the rate) → the SAME crop/convert modal a clip uses. A pick holding no
-   * numbered PNG / TGA frame says so and opens nothing.
-   */
-  async function importSequence(folder: boolean): Promise<void> {
-    setAddMenu(null);
+  async function pickSequenceFiles(folder: boolean): Promise<boolean> {
     const files = await window.cg.assets.pick(
       undefined,
       folder ? { folder: true } : { accept: SEQUENCE_ACCEPT },
     );
-    if (files.length === 0) return; // cancelled
-    const { sequences, refused } = findImageSequences(files);
-    if (sequences.length === 0) {
-      // DELTA-RUN-NEXT-VERSION-01-I — far-apart pictures, or a run too long: one sentence, never a crash.
-      designerStore.showNotice(noSequenceSentence(refused, scene?.frameRate ?? 50));
-      return;
-    }
-    // DELTA-RUN-NEXT-VERSION-01-G — one frame is a picture, never a one-frame video made silently.
-    if (sequences.every((q) => q.frames.length < 2)) {
-      designerStore.showNotice(
-        'One picture is not a sequence. Pick two or more numbered frames, or their folder; for one picture use Image….',
-      );
-      return;
-    }
+    if (files.length === 0) return false;
     setSequenceFiles(files);
+    return true;
   }
 
   /**
@@ -512,17 +495,12 @@ export function ProjectAssetsPanel(): JSX.Element {
             variant="bare"
             role="menuitem"
             className={s.menuItem}
-            onClick={() => void importSequence(false)}
+            onClick={() => {
+              setAddMenu(null);
+              setSequenceFiles([]);
+            }}
           >
             Image sequence…
-          </Button>
-          <Button
-            variant="bare"
-            role="menuitem"
-            className={s.menuItem}
-            onClick={() => void importSequence(true)}
-          >
-            Image sequence folder…
           </Button>
           <Button
             variant="bare"
@@ -537,6 +515,8 @@ export function ProjectAssetsPanel(): JSX.Element {
       {sequenceFiles !== null && (
         <ImageSequenceImportModal
           files={sequenceFiles}
+          onPick={pickSequenceFiles}
+          onRemoveBackgrounds={() => setShowBackgroundRemoval(true)}
           onClose={() => setSequenceFiles(null)}
           onContinue={(source) => {
             setSequenceFiles(null);
@@ -552,6 +532,12 @@ export function ProjectAssetsPanel(): JSX.Element {
             setVideoImport(null);
             placeVideoElement(result, scene);
           }}
+        />
+      )}
+      {showBackgroundRemoval && sequenceFiles !== null && (
+        <RemoveBackgroundsModal
+          initialFiles={sequenceFiles}
+          onClose={() => setShowBackgroundRemoval(false)}
         />
       )}
       {ctxMenu !== null && (

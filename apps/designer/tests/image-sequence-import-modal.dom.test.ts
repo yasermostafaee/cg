@@ -69,6 +69,8 @@ function png(name: string, w = 64, h = 64, relative = ''): File {
 let host: HTMLDivElement;
 let root: Root;
 const onClose = vi.fn();
+const onPick = vi.fn(async (_folder: boolean) => false);
+const onRemoveBackgrounds = vi.fn();
 const onContinue = vi.fn<(source: ImageSequenceSource) => void>();
 
 beforeEach(() => {
@@ -86,7 +88,15 @@ afterEach(() => {
 
 async function open(files: File[]): Promise<void> {
   await act(async () => {
-    root.render(createElement(ImageSequenceImportModal, { files, onClose, onContinue }));
+    root.render(
+      createElement(ImageSequenceImportModal, {
+        files,
+        onClose,
+        onPick,
+        onRemoveBackgrounds,
+        onContinue,
+      }),
+    );
   });
   // The header reads settle.
   for (let i = 0; i < 3; i++) {
@@ -144,7 +154,7 @@ describe('D-164 — the image-sequence step', () => {
     expect(text('sequence-summary')).toContain('64×64');
 
     await act(async () => {
-      button('Continue').click();
+      button('Import as video…').click();
     });
     const source = handedOn();
     expect(source.normalization).toBeUndefined();
@@ -181,7 +191,7 @@ describe('D-164 — the image-sequence step', () => {
     typeDimension('Output width', '80');
     typeDimension('Output height', '96');
     expect(text('sequence-summary')).toContain('80×96');
-    act(() => button('Continue').click());
+    act(() => button('Import as video…').click());
     const source = handedOn();
     expect(source.normalization).toEqual({ width: 80, height: 96, fit: 'contain' });
     expect(source.frames.map((file) => file.name)).toEqual([
@@ -202,17 +212,17 @@ describe('D-164 — the image-sequence step', () => {
     typeDimension('Output width', '7680');
     typeDimension('Output height', '4320');
     expect(text('sequence-too-large')).toContain('200 frames of 7680×4320');
-    expect(button('Continue').disabled).toBe(true);
-    act(() => button('Continue').click());
+    expect(button('Import as video…').disabled).toBe(true);
+    act(() => button('Import as video…').click());
     expect(onContinue).not.toHaveBeenCalled();
   });
 
   it('refuses an oversized source before opening the converter in Resize mode', async () => {
     await open([png('f1.png'), png('f2.png', 7000, 5000), png('f3.png')]);
-    expect(button('Continue').disabled).toBe(false);
+    expect(button('Import as video…').disabled).toBe(false);
     selectResize();
     expect(text('sequence-too-large')).toContain('f2.png exceeds the 8K UHD frame pixel limit');
-    expect(button('Continue').disabled).toBe(true);
+    expect(button('Import as video…').disabled).toBe(true);
   });
 
   it('rejects a target dimension beyond the VP8 limit even for a narrow output', async () => {
@@ -220,7 +230,7 @@ describe('D-164 — the image-sequence step', () => {
     selectResize();
     typeDimension('Output width', '20000');
     expect(text('sequence-too-large')).toContain('16383 px per side');
-    expect(button('Continue').disabled).toBe(true);
+    expect(button('Import as video…').disabled).toBe(true);
   });
 
   it('a whole sequence reports no problem at all (the control)', async () => {
@@ -254,7 +264,7 @@ describe('D-164 — the image-sequence step', () => {
     }
     expect(text('sequence-summary')).toContain('b_1.png … b_2.png');
     await act(async () => {
-      button('Continue').click();
+      button('Import as video…').click();
     });
     expect(handedOn().frames.map((f) => f.name)).toEqual(['b_1.png', 'b_2.png']);
   });
@@ -271,7 +281,7 @@ describe('D-164 — the image-sequence step', () => {
       rate!.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      button('Continue').click();
+      button('Import as video…').click();
     });
     expect(handedOn().fps).toBe(30);
   });
@@ -299,7 +309,7 @@ describe('D-164 — the image-sequence step', () => {
     ]);
     // The two-frame sequence first: no fact, Continue open (the control).
     expect(document.querySelector('[data-testid="sequence-single"]')).toBeNull();
-    expect(button('Continue').disabled).toBe(false);
+    expect(button('Import as video…').disabled).toBe(false);
     const select = document.querySelector<HTMLSelectElement>('[data-testid="sequence-choice"]');
     await act(async () => {
       select!.value = '1';
@@ -311,9 +321,9 @@ describe('D-164 — the image-sequence step', () => {
       });
     }
     expect(text('sequence-single')).not.toBe('');
-    expect(button('Continue').disabled).toBe(true);
+    expect(button('Import as video…').disabled).toBe(true);
     await act(async () => {
-      button('Continue').click();
+      button('Import as video…').click();
     });
     expect(onContinue).not.toHaveBeenCalled();
   });
@@ -328,9 +338,9 @@ describe('D-164 — the image-sequence step', () => {
     expect(text('sequence-too-large')).toMatch(
       /^3 frames of 50000×50000 are more than one import can convert in this browser: at most 2 at this size/,
     );
-    expect(button('Continue').disabled).toBe(true);
+    expect(button('Import as video…').disabled).toBe(true);
     await act(async () => {
-      button('Continue').click();
+      button('Import as video…').click();
     });
     expect(onContinue).not.toHaveBeenCalled();
   });
@@ -342,13 +352,13 @@ describe('D-164 — the image-sequence step', () => {
       png('ok_3.png', 1920, 1080),
     ]);
     expect(document.querySelector('[data-testid="sequence-too-large"]')).toBeNull();
-    expect(button('Continue').disabled).toBe(false);
+    expect(button('Import as video…').disabled).toBe(false);
   });
 
   it('a sequence none of whose headers can be read cannot continue', async () => {
     const junk = (name: string): File => new File([new Uint8Array(40)], name);
     await open([junk('f1.png'), junk('f2.png')]);
     expect(text('sequence-unreadable')).toContain('f1.png');
-    expect(button('Continue').disabled).toBe(true);
+    expect(button('Import as video…').disabled).toBe(true);
   });
 });

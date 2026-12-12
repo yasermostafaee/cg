@@ -47,13 +47,21 @@ describe('D-164 — the image2 input', () => {
       '000002.png',
       '000010.png',
     ]);
-    expect(sequenceFrameName(0, 'tga')).toBe('000001.tga');
+    expect(sequenceFrameName(0, 'jpg')).toBe('000001.jpg');
+    expect(sequenceFrameName(0, 'webp')).toBe('000001.webp');
   });
 
   it('🔴 the rate is -framerate BEFORE -i (not -r, which would re-time the input)', () => {
     expect(sequenceInput(seq(25), '/mnt')).toEqual({
       inputPath: '/mnt/%06d.png',
       inputOptions: ['-framerate', '25', '-start_number', '1'],
+    });
+  });
+
+  it.each(['jpg', 'webp'] as const)('uses the coded raster for %s image2 input', (ext) => {
+    expect(sequenceInput({ ...seq(), ext }, '/mnt')).toEqual({
+      inputPath: `/mnt/%06d.${ext}`,
+      inputOptions: ['-framerate', '25', '-start_number', '1', '-noautorotate'],
     });
   });
 

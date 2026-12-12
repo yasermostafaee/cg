@@ -207,7 +207,8 @@ async function withLogCapture<T>(ff: FFmpeg, lines: string[], fn: () => Promise<
  * any options that must come BEFORE `-i`.
  *
  * 🔴 `D-164` — an IMAGE SEQUENCE is mounted the same zero-copy way: WORKERFS `blobs`, each frame
- * renamed `000001.png …` in the order it arrives, read lazily by the worker. MEASURED
+ * renamed `000001.png …` (or its sequence's canonical extension) in the order it arrives, read
+ * lazily by the worker. MEASURED
  * (`tools/spikes/png-sequence/README.md`): 300 × 1080p frames weighing 1.3 GB cost the browser
  * +460 MB at its peak, against +1.68 GB when every frame is copied into MEMFS.
  */

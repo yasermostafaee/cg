@@ -49,7 +49,7 @@ export function pickFiles(
     // `accept` is only a hint — bypassable via "All files". The selection is enforced
     // after the fact against the SAME source of truth (see partitionSupported, B-021).
     if (kind !== undefined) input.accept = acceptAttr(kind);
-    // D-164 — an image sequence's PNG / TGA frames: a hint no kind gives.
+    // D-164 — the image sequence formats are supplied by the caller.
     else if (opts.accept !== undefined) input.accept = opts.accept;
 
     let settled = false;

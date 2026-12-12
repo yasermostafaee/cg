@@ -9,6 +9,7 @@ import {
   frameSizeFromHeader,
   framesToConvert,
   missingFrameName,
+  readFrameSize,
   sequenceAssetName,
   sequenceLabel,
   sizeMismatches,
@@ -86,16 +87,39 @@ describe('D-164 — findImageSequences', () => {
     expect(sequences.map((s) => s.folder)).toEqual(['take/two', 'take/one']);
   });
 
-  it('a TGA sequence is found; another extension, or a name with no number, is ignored', () => {
+  it('ignores TGA and other unsupported formats along with still names with no number', () => {
     const { sequences, ignored } = findImageSequences([
+      f('p_1.png'),
+      f('p_2.png'),
       f('t_1.tga'),
       f('t_2.TGA'),
       f('notes.txt'),
       f('cover.png'),
-      f('clip_1.jpg'),
+      f('clip_1.gif'),
     ]);
-    expect(sequences.map((s) => [s.ext, s.frames.length])).toEqual([['tga', 2]]);
-    expect(ignored.map((x) => x.name)).toEqual(['notes.txt', 'cover.png', 'clip_1.jpg']);
+    expect(sequences.map((s) => [s.ext, s.frames.length])).toEqual([['png', 2]]);
+    expect(ignored.map((x) => x.name)).toEqual([
+      't_1.tga',
+      't_2.TGA',
+      'notes.txt',
+      'cover.png',
+      'clip_1.gif',
+    ]);
+  });
+
+  it('groups JPG and JPEG together in number order and preserves their original names', () => {
+    const { sequences } = findImageSequences([
+      f('shot_004.JPG'),
+      f('shot_002.JPEG'),
+      f('shot_003.webp'),
+      f('shot_002.WebP'),
+    ]);
+    const jpeg = sequences.find((sequence) => sequence.ext === 'jpg');
+    const webp = sequences.find((sequence) => sequence.ext === 'webp');
+    if (jpeg === undefined || webp === undefined) throw new Error('Both formats must be grouped');
+    expect(jpeg.frames.map(({ file }) => file.name)).toEqual(['shot_002.JPEG', 'shot_004.JPG']);
+    expect(webp.frames.map(({ file }) => file.name)).toEqual(['shot_002.WebP', 'shot_003.webp']);
+    expect(missingFrameName(jpeg, 3)).toBe('shot_003.JPEG');
   });
 
   it('a second file with a number already taken is a DUPLICATE, not a second frame', () => {
@@ -123,18 +147,49 @@ describe('D-164 — the frame size, from the header', () => {
     expect(frameSizeFromHeader(png, 'png')).toEqual({ width: 1920, height: 1080 });
   });
 
-  it('reads a TGA header', () => {
-    const tga = new Uint8Array(18);
-    tga[2] = 2; // uncompressed true-colour
-    const view = new DataView(tga.buffer);
-    view.setUint16(12, 1280, true);
-    view.setUint16(14, 720, true);
-    expect(frameSizeFromHeader(tga, 'tga')).toEqual({ width: 1280, height: 720 });
+  it('reads a progressive JPEG after jumping over a large metadata segment', async () => {
+    const metadataLength = 0xfffe;
+    const frameStart = 4 + metadataLength;
+    const jpeg = new Uint8Array(frameStart + 13);
+    jpeg.set([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xfe]);
+    jpeg.set([0xff, 0xc2, 0, 11, 8, 0x04, 0x38, 0x07, 0x80, 1, 1, 0x11, 0], frameStart);
+    expect(frameSizeFromHeader(jpeg.subarray(0, 1024), 'jpg')).toBeNull();
+    expect(frameSizeFromHeader(jpeg, 'jpg')).toEqual({ width: 1920, height: 1080 });
+    expect(await readFrameSize(new Blob([jpeg]), 'jpg')).toEqual({ width: 1920, height: 1080 });
+    expect(await readFrameSize(new Blob([jpeg.subarray(0, frameStart + 5)]), 'jpg')).toBeNull();
+  });
+
+  it('reads lossy VP8, lossless VP8L and extended VP8X canvases and refuses animation', () => {
+    const header = (chunk: string): Uint8Array => {
+      const bytes = new Uint8Array(30);
+      const encoder = new TextEncoder();
+      bytes.set(encoder.encode('RIFF'));
+      bytes.set(encoder.encode(`WEBP${chunk}`), 8);
+      new DataView(bytes.buffer).setUint32(16, 10, true);
+      return bytes;
+    };
+
+    const vp8 = header('VP8 ');
+    vp8.set([0x9d, 0x01, 0x2a, 0x80, 0x07, 0x38, 0x04], 23);
+    expect(frameSizeFromHeader(vp8, 'webp')).toEqual({ width: 1920, height: 1080 });
+
+    const lossless = header('VP8L');
+    lossless[20] = 0x2f;
+    new DataView(lossless.buffer).setUint32(21, 1919 + (1079 << 14) + (1 << 28), true);
+    expect(frameSizeFromHeader(lossless, 'webp')).toEqual({ width: 1920, height: 1080 });
+
+    const extended = header('VP8X');
+    extended[20] = 0x10; // Alpha
+    extended.set([0x7f, 0x07, 0x00, 0x37, 0x04, 0x00], 24);
+    expect(frameSizeFromHeader(extended, 'webp')).toEqual({ width: 1920, height: 1080 });
+    extended[20] = 0x12; // Alpha + animation
+    expect(frameSizeFromHeader(extended, 'webp')).toBeNull();
   });
 
   it('bytes that are not the format read null', () => {
     expect(frameSizeFromHeader(new Uint8Array(24), 'png')).toBeNull();
-    expect(frameSizeFromHeader(new Uint8Array(18), 'tga')).toBeNull();
+    expect(frameSizeFromHeader(new Uint8Array(30), 'jpg')).toBeNull();
+    expect(frameSizeFromHeader(new Uint8Array(30), 'webp')).toBeNull();
   });
 });
 

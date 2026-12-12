@@ -16,12 +16,12 @@ import { latinDigits } from '@cg/text-shaping';
  * by name, and never by ffmpeg's file-pattern matching.
  */
 
-/** The formats a sequence may be in — both decode WITH alpha in the shipped core (measured, §0). */
-export const SEQUENCE_EXTENSIONS = ['png', 'tga'] as const;
+/** Still image formats decoded by the shipped FFmpeg core. JPEG uses one canonical extension. */
+export const SEQUENCE_EXTENSIONS = ['png', 'jpg', 'webp'] as const;
 export type SequenceExt = (typeof SEQUENCE_EXTENSIONS)[number];
 
 /** The picker hint for a sequence pick. */
-export const SEQUENCE_ACCEPT = '.png,.tga,image/png';
+export const SEQUENCE_ACCEPT = '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp';
 
 /** A picked file as this module needs it: its name, and the folder path a folder pick gives. */
 export interface PickedFile {
@@ -54,7 +54,8 @@ export function missingFrameName<F extends PickedFile>(seq: FoundSequence<F>, n:
   const sample = seq.frames[0];
   const width = sample === undefined ? 0 : (digitRun(stem(sample.file.name))?.digits.length ?? 0);
   const digits = String(n).padStart(width, '0');
-  return `${seq.prefix}${digits}${seq.suffix}.${seq.ext}`;
+  const ext = sample?.file.name.split('.').at(-1) ?? seq.ext;
+  return `${seq.prefix}${digits}${seq.suffix}.${ext}`;
 }
 
 /** The sequence's short label: `frame_1 … frame_300.png (300 frames)`. */
@@ -154,7 +155,7 @@ export interface RefusedRun<F extends PickedFile> {
 
 /**
  * Every sequence in `files`, largest first; the runs that are not imported (`refused`, with why);
- * and the files that are not a frame of one (no number in the name, or not a PNG / TGA).
+ * and the files that are not a frame of one (no number in the name, or an unsupported format).
  *
  * 🔴 `DELTA-RUN-NEXT-VERSION-01-I` — the span is judged by ARITHMETIC before anything is listed: the
  * hole list used to be built by counting from the first number to the last, and 38 pictures named
@@ -178,8 +179,8 @@ export function findImageSequences<F extends PickedFile>(
   >();
   const ignored: F[] = [];
   for (const file of files) {
-    const ext = extensionOf(file.name);
-    if (!(SEQUENCE_EXTENSIONS as readonly string[]).includes(ext)) {
+    const ext = sequenceExtension(file.name);
+    if (ext === undefined) {
       ignored.push(file);
       continue;
     }
@@ -198,7 +199,7 @@ export function findImageSequences<F extends PickedFile>(
         prefix: run.prefix,
         suffix: run.suffix,
         folder,
-        ext: ext as SequenceExt,
+        ext,
         byNumber: new Map(),
         dup: [],
       };
@@ -261,7 +262,7 @@ export function noSequenceSentence<F extends PickedFile>(
   fps: number,
 ): string {
   const top = refused[0];
-  if (top === undefined) return 'No numbered PNG or TGA frames in the selection.';
+  if (top === undefined) return 'No numbered PNG, JPEG or WebP frames in the selection.';
   const n = top.files.length;
   if (top.reason === 'apart') {
     return `These ${String(n)} pictures are numbered far apart (${String(top.first)} … ${String(top.last)}), so they are not an image sequence. To use them as pictures, import them with Image….`;
@@ -345,44 +346,125 @@ export function sizeMismatches<F extends PickedFile>(
   return { size: { width: bw, height: bh }, mismatches };
 }
 
+interface FrameSize {
+  width: number;
+  height: number;
+}
+
 /**
- * The pixel size from a frame's HEADER — the first bytes only, so 300 frames cost 300 tiny reads.
- * PNG: the `IHDR` (big-endian width and height at 16 and 20). TGA: the 18-byte header
- * (little-endian width and height at 12 and 14). `null` when the bytes are not that format.
+ * Read the coded raster without decoding image pixels. PNG and WebP need at most 30 bytes.
+ * JPEG scans small ranges and skips any large metadata segment using its length.
  */
-export async function readFrameSize(
-  file: Blob,
-  ext: SequenceExt,
-): Promise<{ width: number; height: number } | null> {
-  const bytes = new Uint8Array(await file.slice(0, 24).arrayBuffer());
+export async function readFrameSize(file: Blob, ext: SequenceExt): Promise<FrameSize | null> {
+  if (ext === 'jpg') return readJpegFrameSize(file);
+  const bytes = new Uint8Array(await file.slice(0, ext === 'webp' ? 30 : 24).arrayBuffer());
   return frameSizeFromHeader(bytes, ext);
 }
 
 /** The header half of {@link readFrameSize}, on bytes already in hand. */
-export function frameSizeFromHeader(
-  bytes: Uint8Array,
-  ext: SequenceExt,
-): { width: number; height: number } | null {
-  if (ext === 'png') {
-    const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-    if (bytes.length < 24 || !sig.every((b, i) => bytes[i] === b)) return null;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const width = view.getUint32(16);
-    const height = view.getUint32(20);
-    return width > 0 && height > 0 ? { width, height } : null;
+export function frameSizeFromHeader(bytes: Uint8Array, ext: SequenceExt): FrameSize | null {
+  if (ext === 'jpg') {
+    if (!hasJpegStart(bytes)) return null;
+    const size = scanJpegHeader(bytes, 2);
+    return typeof size === 'number' ? null : size;
   }
-  if (bytes.length < 18) return null;
-  const imageType = bytes[2] ?? 0;
-  if (![1, 2, 3, 9, 10, 11].includes(imageType)) return null;
+  if (ext === 'webp') return webpFrameSize(bytes);
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 24 || !sig.every((b, i) => bytes[i] === b)) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const width = view.getUint16(12, true);
-  const height = view.getUint16(14, true);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-function extensionOf(name: string): string {
+function sequenceExtension(name: string): SequenceExt | undefined {
   const dot = name.lastIndexOf('.');
-  return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+  const ext = dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+  return ext === 'jpeg' ? 'jpg' : SEQUENCE_EXTENSIONS.find((supported) => supported === ext);
+}
+
+function hasJpegStart(bytes: Uint8Array): boolean {
+  return bytes[0] === 0xff && bytes[1] === 0xd8;
+}
+
+/**
+ * Scan complete segments up to the JPEG Start Of Frame marker. A number is the offset to resume
+ * at when the next marker is outside this chunk. Metadata bodies are never read in full.
+ */
+function scanJpegHeader(bytes: Uint8Array, start: number): FrameSize | number | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = start;
+  while (offset + 1 < bytes.length) {
+    if (bytes[offset] !== 0xff) return null;
+    let code = offset + 1;
+    while (bytes[code] === 0xff) code++;
+    const marker = bytes[code];
+    if (marker === undefined) return code - 1;
+    // A JPEG ended or started encoding scan data without declaring dimensions.
+    if (marker === 0 || marker === 0xd8 || marker === 0xd9 || marker === 0xda) return null;
+    if (marker === 1 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset = code + 1;
+      continue;
+    }
+
+    const segment = code + 1;
+    if (segment + 2 > bytes.length) return code - 1;
+    const length = view.getUint16(segment);
+    if (length < 2) return null;
+
+    // SOF markers carry the precision and raster size. Skip DHT, JPG and DAC in that range.
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (length < 8) return null;
+      if (segment + 8 > bytes.length) return code - 1;
+      const height = view.getUint16(segment + 3);
+      const width = view.getUint16(segment + 5);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    offset = segment + length;
+  }
+  return offset;
+}
+
+async function readJpegFrameSize(file: Blob): Promise<FrameSize | null> {
+  const read = async (offset: number): Promise<Uint8Array> =>
+    new Uint8Array(await file.slice(offset, offset + 1024).arrayBuffer());
+
+  const first = await read(0);
+  if (!hasJpegStart(first)) return null;
+  let result = scanJpegHeader(first, 2);
+  let start = 0;
+  while (typeof result === 'number') {
+    if (result === 0 || start + result >= file.size) return null;
+    start += result;
+    result = scanJpegHeader(await read(start), 0);
+  }
+  return result;
+}
+
+function webpFrameSize(bytes: Uint8Array): FrameSize | null {
+  if (bytes.length < 25) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint32(0) !== 0x52494646 || view.getUint32(8) !== 0x57454250) return null; // RIFF WEBP
+  const chunk = view.getUint32(12);
+  const chunkSize = view.getUint32(16, true);
+  if (chunk === 0x5650384c && chunkSize >= 5 && bytes[20] === 0x2f) {
+    // Lossless VP8L uses two packed 14-bit dimensions minus one.
+    const packed = view.getUint32(21, true);
+    return { width: (packed & 0x3fff) + 1, height: ((packed >>> 14) & 0x3fff) + 1 };
+  }
+  if (bytes.length < 30 || chunkSize < 10) return null;
+  if (chunk === 0x56503858) {
+    // VP8X starts with feature flags and two 24-bit canvas dimensions minus one. The animation
+    // flag is excluded because every numbered file must be a single decoded picture.
+    if (((bytes[20] ?? 0) & 0x02) !== 0) return null;
+    const width = view.getUint16(24, true) + (view.getUint8(26) << 16);
+    const height = view.getUint16(27, true) + (view.getUint8(29) << 16);
+    return { width: width + 1, height: height + 1 };
+  }
+  if (chunk !== 0x56503820 || (view.getUint32(22) & 0xffffff) !== 0x9d012a) return null;
+  const width = view.getUint16(26, true) & 0x3fff;
+  const height = view.getUint16(28, true) & 0x3fff;
+  return width > 0 && height > 0 ? { width, height } : null;
 }
 
 function stem(name: string): string {

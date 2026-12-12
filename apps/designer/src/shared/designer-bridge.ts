@@ -296,13 +296,17 @@ export interface DesignerBridge {
      * returns `[]`), then `store()`s each file independently.
      *
      * `accept` (`D-164`) is the picker's hint when no `kind` gives one — an image
-     * sequence's frames are PNG or TGA, which no asset kind names. A hint only: the
+     * sequence's frame formats use a dedicated filter. A hint only: the
      * caller still validates what comes back.
      */
     pick(
       kind?: AssetMeta['kind'],
       opts?: { folder?: boolean; accept?: string; multiple?: boolean },
     ): Promise<File[]>;
+    saveArchive(
+      archive: Blob,
+      filename: string,
+    ): Promise<{ kind: 'saved'; filename: string } | { kind: 'downloaded' } | null>;
     /** D-067 — import one already-picked file (decode / store / dedupe by sha256). */
     store(
       file: File,

@@ -3,17 +3,16 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { expect, test } from './fixtures/designer.js';
-import type { Page } from '@playwright/test';
 
 /**
  * 🔴 `DELTA-RUN-NEXT-VERSION-01-I` — **PICTURES NAMED BY FAR-APART NUMBERS ARE NOT A SEQUENCE, AND
  * THEY NEVER TAKE THE TAB DOWN.** The owner's folder: about 38 separate pictures named by large,
- * unrelated numbers. Through `Image sequence…` the tab died ("Aw, Snap! Out of Memory"); through
- * `Image sequence folder…` nothing happened. His folder of consecutive frames imported fine — the
- * specs had only ever fed this path consecutive frames.
+ * unrelated numbers. Picking files made the tab die ("Aw, Snap! Out of Memory"); picking a folder
+ * did nothing. His folder of consecutive frames imported fine — the specs had only ever fed this
+ * path consecutive frames.
  *
  * Here: 38 small PNGs named by 13-digit numbers far apart (the shape of a camera's or a phone's
- * time-stamped names), picked through BOTH real menu items. The page must stay alive and answer
+ * time-stamped names), picked through both real picker controls. The page must stay alive and answer
  * with one sentence naming what it found; nothing is imported.
  */
 
@@ -72,13 +71,8 @@ function writeScatteredFolder(): { dir: string; files: string[] } {
   return { dir, files };
 }
 
-async function openAddMenu(page: Page, item: string): Promise<void> {
-  await page.getByRole('button', { name: 'Add asset' }).dispatchEvent('pointerdown');
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
-}
-
 test.describe('-I — pictures named by far-apart numbers are not a sequence', () => {
-  for (const door of ['Image sequence…', 'Image sequence folder…'] as const) {
+  for (const door of ['Choose images…', 'Choose folder…'] as const) {
     test(`🔴 ${door}: the tab stays alive and says these 38 pictures are not a sequence`, async ({
       app,
       page,
@@ -92,16 +86,21 @@ test.describe('-I — pictures named by far-apart numbers are not a sequence', (
       try {
         await app.newProject('Scattered');
         await page.getByRole('button', { name: 'Project assets' }).click();
+        await page.getByRole('button', { name: 'Add asset' }).dispatchEvent('pointerdown');
+        await page.getByRole('menuitem', { name: 'Image sequence…', exact: true }).click();
+        const step = page.getByRole('dialog', { name: 'Image sequence' });
         const chooser = page.waitForEvent('filechooser');
-        await openAddMenu(page, door);
-        await (await chooser).setFiles(door === 'Image sequence…' ? files : dir);
+        await step.getByRole('button', { name: door }).click();
+        await (await chooser).setFiles(door === 'Choose images…' ? files : dir);
 
         // One sentence, in the author's words — never a crash, never silence.
-        await expect(page.getByRole('status')).toContainText('not an image sequence', {
+        await expect(step.getByRole('status')).toContainText('not an image sequence', {
           timeout: 15_000,
         });
-        await expect(page.getByRole('status')).toContainText('38 pictures');
-        await expect(page.getByRole('dialog', { name: 'Image sequence' })).toHaveCount(0);
+        await expect(step.getByRole('status')).toContainText('38 pictures');
+        await expect(
+          step.getByRole('button', { name: 'Import as video…', exact: true }),
+        ).toBeDisabled();
         expect(crashed, 'the tab crashed').toBe(false);
         // The page still answers.
         expect(await page.evaluate(() => 1 + 1)).toBe(2);

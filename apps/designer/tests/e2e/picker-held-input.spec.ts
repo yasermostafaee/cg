@@ -7,7 +7,7 @@ import { expect, test } from './fixtures/designer.js';
 
 /**
  * 🔴 `DELTA-RUN-NEXT-VERSION-01-G` — **A REAL CHOOSER, WITH TIME TO THINK.** The owner, in a normal
- * Chrome: `Image sequence…` with ten frames, and `Image sequence folder…` — NOTHING happened, no
+ * Chrome: picking ten frames or their folder — NOTHING happened, no
  * import and no message.
  *
  * Measured cause: the picker's `<input type=file>` was created DETACHED and nothing held it, so
@@ -75,10 +75,14 @@ function tenFrames(): { dir: string; paths: string[] } {
 }
 
 /**
- * Open the Add menu's `item`, let Chrome's chooser open, COLLECT GARBAGE while it is open, then
+ * Open the sequence step's picker, COLLECT GARBAGE while it is open, then
  * deliver `files` to the node the chooser was opened for — Chrome's own dialog path.
  */
-async function pickThroughRealChooser(page: Page, item: string, files: string[]): Promise<void> {
+async function pickThroughRealChooser(
+  page: Page,
+  source: 'Choose images…' | 'Choose folder…',
+  files: string[],
+): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Page.enable');
   await cdp.send('DOM.enable');
@@ -87,7 +91,11 @@ async function pickThroughRealChooser(page: Page, item: string, files: string[])
     cdp.on('Page.fileChooserOpened', (e) => resolve(e as { backendNodeId: number }));
   });
   await page.getByRole('button', { name: 'Add asset' }).dispatchEvent('pointerdown');
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Image sequence…', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Image sequence' })
+    .getByRole('button', { name: source })
+    .click();
   const { backendNodeId } = await opened;
   // The owner's pick took seconds; Chrome is free to collect in that time.
   for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage');
@@ -106,7 +114,7 @@ test.describe('🔴 DELTA-G — a picker that survives the time a real pick take
     try {
       await app.newProject('SeqTen');
       await page.getByRole('button', { name: 'Project assets' }).click();
-      await pickThroughRealChooser(page, 'Image sequence…', paths);
+      await pickThroughRealChooser(page, 'Choose images…', paths);
       const step = page.getByRole('dialog', { name: 'Image sequence' });
       await expect(step.getByTestId('sequence-summary')).toContainText(
         'frame_0001.png … frame_0010.png (10 frames)',
@@ -117,7 +125,7 @@ test.describe('🔴 DELTA-G — a picker that survives the time a real pick take
     }
   });
 
-  test('Image sequence folder… opens the sequence step for the folder — never silence', async ({
+  test('Choose folder… loads the sequence step for the folder — never silence', async ({
     app,
     page,
   }) => {
@@ -125,7 +133,7 @@ test.describe('🔴 DELTA-G — a picker that survives the time a real pick take
     try {
       await app.newProject('SeqFolder');
       await page.getByRole('button', { name: 'Project assets' }).click();
-      await pickThroughRealChooser(page, 'Image sequence folder…', [dir]);
+      await pickThroughRealChooser(page, 'Choose folder…', [dir]);
       const step = page.getByRole('dialog', { name: 'Image sequence' });
       await expect(step.getByTestId('sequence-summary')).toContainText('(10 frames)');
     } finally {
@@ -141,9 +149,17 @@ test.describe('🔴 DELTA-G — a picker that survives the time a real pick take
     try {
       await app.newProject('SeqOne');
       await page.getByRole('button', { name: 'Project assets' }).click();
-      await pickThroughRealChooser(page, 'Image sequence…', [paths[0] as string]);
-      await expect(page.getByText('One picture is not a sequence', { exact: false })).toBeVisible();
-      await expect(page.getByRole('dialog', { name: 'Image sequence' })).not.toBeAttached();
+      await pickThroughRealChooser(page, 'Choose images…', [paths[0] as string]);
+      const step = page.getByRole('dialog', { name: 'Image sequence' });
+      await expect(step.getByText('One picture is not a sequence', { exact: false })).toBeVisible();
+      await expect(step.getByRole('img', { name: 'Frame', exact: true })).toHaveJSProperty(
+        'naturalWidth',
+        16,
+      );
+      await expect(step.locator('figure')).toHaveCount(1);
+      await expect(
+        step.getByRole('button', { name: 'Import as video…', exact: true }),
+      ).toBeDisabled();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

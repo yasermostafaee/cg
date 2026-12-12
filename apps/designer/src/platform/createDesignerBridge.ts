@@ -596,6 +596,32 @@ export async function initDesignerPlatform(): Promise<DesignerBridge> {
       // D-067 — split pick + store so the caller drives multi-file imports: pick
       // returns the chosen files (one tile each), store imports one independently.
       pick: (kind, opts) => pickFiles(kind, opts),
+      saveArchive: async (archive, filename) => {
+        const picker = window.showSaveFilePicker;
+        if (picker !== undefined) {
+          let chosen: FileSystemFileHandle | undefined;
+          try {
+            chosen = await picker({
+              suggestedName: filename,
+              types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }],
+            });
+          } catch (error) {
+            if (error instanceof DOMException && error.name === 'AbortError') return null;
+            if (!isBrowserFileAccessBlocked(error)) throw error;
+          }
+          if (chosen !== undefined) {
+            try {
+              const output = await chosen.createWritable();
+              await archive.stream().pipeTo(output);
+              return { kind: 'saved', filename: chosen.name };
+            } catch (error) {
+              if (!isBrowserFileAccessBlocked(error)) throw error;
+            }
+          }
+        }
+        triggerBlobDownload(archive, filename);
+        return { kind: 'downloaded' };
+      },
       store: async (file, kind) => ({ asset: await assets.importFile(file, kind) }),
       // D-128 — raw-bytes ingest for the in-app video converter's canonical WebM
       // (+ optional source provenance). Same dedupe/index path as store().
@@ -853,21 +879,15 @@ async function readBytesFromHandle(handle: FileSystemFileHandle): Promise<Uint8A
  * mechanism must never degrade the document.
  */
 function triggerPackageDownload(bytes: Uint8Array, filename: string): void {
-  const blob = new Blob([bytes as BlobPart], { type: 'application/zip' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 10_000);
+  triggerBlobDownload(new Blob([bytes as BlobPart], { type: 'application/zip' }), filename);
 }
 
 function triggerSampleDownload(content: Uint8Array, filename: string, mimeType: string): void {
-  const url = URL.createObjectURL(new Blob([Uint8Array.from(content).buffer], { type: mimeType }));
+  triggerBlobDownload(new Blob([Uint8Array.from(content).buffer], { type: mimeType }), filename);
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;

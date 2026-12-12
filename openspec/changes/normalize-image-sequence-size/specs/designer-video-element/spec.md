@@ -6,7 +6,7 @@ Before conversion, the sequence step SHALL identify missing numbers, different-s
 
 When readable frames differ in size, the step SHALL offer **Keep matching frames** and **Resize all readable frames**. The default SHALL keep the most common size. Resize SHALL retain all readable pictures, preserve aspect ratio and center each picture on a transparent frame of the chosen output size. The initial width and height SHALL come from the first readable frame in sequence order. Both dimensions SHALL be editable. The step SHALL reject a resize plan that exceeds the browser's conversion budget before the converter starts.
 
-Continue SHALL keep one frame per number from the first to the last. A missing or excluded frame SHALL repeat the preceding usable frame. Slots before the first usable frame SHALL repeat that first frame. A sequence with no readable frames SHALL be refused.
+**Import as video…** SHALL keep one frame per number from the first to the last. A missing or excluded frame SHALL repeat the preceding usable frame. Slots before the first usable frame SHALL repeat that first frame. A sequence with no readable frames SHALL be refused.
 
 #### Scenario: A gap and an odd-size frame are named and held
 
@@ -26,7 +26,7 @@ Continue SHALL keep one frame per number from the first to the last. A missing o
 #### Scenario: The chosen output size exceeds the conversion budget
 
 - **WHEN** the selected output dimensions and number of frame slots exceed the conversion budget
-- **THEN** the sequence step states the limit and disables Continue
+- **THEN** the sequence step states the limit and disables **Import as video…**
 
 #### Scenario: Cancel at the sequence step imports nothing
 

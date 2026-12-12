@@ -70,9 +70,15 @@ function rampPng(mark?: number): Buffer {
   });
 }
 
-async function openAddMenu(page: Page, item: string): Promise<void> {
+async function openSequencePicker(page: Page, source: 'Choose images…' | 'Choose folder…') {
   await page.getByRole('button', { name: 'Add asset' }).dispatchEvent('pointerdown');
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Image sequence…', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page
+    .getByRole('dialog', { name: 'Image sequence' })
+    .getByRole('button', { name: source })
+    .click();
+  return chooser;
 }
 
 /** Decode the stored WebM and read one row of the ramp composited over black and over white. */
@@ -144,17 +150,25 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
       await app.setSceneDuration(250);
       await page.getByRole('button', { name: 'Project assets' }).click();
 
-      const chooser = page.waitForEvent('filechooser');
-      await openAddMenu(page, 'Image sequence folder…');
-      await (await chooser).setFiles(dir);
+      await (await openSequencePicker(page, 'Choose folder…')).setFiles(dir);
 
       // ---- the sequence step: the gap NAMED before anything converts ----
       const step = page.getByRole('dialog', { name: 'Image sequence' });
       await expect(step.getByTestId('sequence-summary')).toContainText('64×64');
+      const firstThumbnail = step.getByRole('img', { name: 'First frame', exact: true });
+      const lastThumbnail = step.getByRole('img', { name: 'Last frame', exact: true });
+      await expect(firstThumbnail).toHaveJSProperty('naturalWidth', SIZE);
+      await expect(lastThumbnail).toHaveJSProperty('naturalWidth', SIZE);
+      await expect(step.locator('figure').filter({ hasText: 'First frame' })).toContainText(
+        'f_01.png',
+      );
+      await expect(step.locator('figure').filter({ hasText: 'Last frame' })).toContainText(
+        'f_10.png',
+      );
       await expect(step.getByTestId('sequence-missing')).toContainText('f_05.png');
       await expect(step.getByTestId('sequence-ignored')).toContainText('Left out: 1 file');
       await expect(step.getByRole('spinbutton', { name: 'Frame rate' })).toHaveValue('50');
-      await step.getByRole('button', { name: 'Continue', exact: true }).click();
+      await step.getByRole('button', { name: 'Import as video…', exact: true }).click();
 
       // ---- the SAME modal a clip uses ----
       const convert = page.getByRole('dialog', { name: 'Import image sequence' });
@@ -237,14 +251,12 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
         await width.fill(String(outputWidth));
         await height.fill('80');
         await step.getByRole('spinbutton', { name: 'Frame rate' }).fill('2');
-        await step.getByRole('button', { name: 'Continue', exact: true }).click();
+        await step.getByRole('button', { name: 'Import as video…', exact: true }).click();
         await expect(convert.getByTestId('video-probe-meta')).toContainText(`${outputWidth}×80`);
         await convert.getByRole('button', { name: 'Convert & import' }).click();
       }
 
-      let chooser = page.waitForEvent('filechooser');
-      await openAddMenu(page, 'Image sequence folder…');
-      await (await chooser).setFiles(dir);
+      await (await openSequencePicker(page, 'Choose folder…')).setFiles(dir);
       await chooseOutput(80);
       await convert.getByRole('button', { name: 'Place element' }).click({ timeout: 30_000 });
       await expect(convert).not.toBeAttached();
@@ -284,17 +296,13 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
       }
 
       // Selecting the files directly uses the same size settings in the duplicate key.
-      chooser = page.waitForEvent('filechooser');
-      await openAddMenu(page, 'Image sequence…');
-      await (await chooser).setFiles(files);
+      await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
       await chooseOutput(80);
       await expect(convert.getByRole('button', { name: 'Use existing' })).toBeVisible();
       await convert.getByRole('button', { name: 'Use existing' }).click();
       await expect(convert).not.toBeAttached();
 
-      chooser = page.waitForEvent('filechooser');
-      await openAddMenu(page, 'Image sequence…');
-      await (await chooser).setFiles(files);
+      await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
       await chooseOutput(96);
       await convert.getByRole('button', { name: 'Place element' }).click({ timeout: 30_000 });
       await expect(convert).not.toBeAttached();
@@ -326,9 +334,7 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
     await page.getByRole('button', { name: 'Project assets' }).click();
 
     for (const attempt of [1, 2]) {
-      const chooser = page.waitForEvent('filechooser');
-      await openAddMenu(page, 'Image sequence…');
-      await (await chooser).setFiles(files);
+      await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
       const step = page.getByRole('dialog', { name: 'Image sequence' });
       const choice = step.getByRole('combobox', { name: 'Sequence' });
       await expect(choice.locator('option')).toHaveText([
@@ -337,7 +343,17 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
       ]);
       await choice.selectOption({ label: 'b_1.png … b_3.png (3 frames)' });
       await expect(step.getByTestId('sequence-summary')).toContainText('b_1.png … b_3.png');
-      await step.getByRole('button', { name: 'Continue', exact: true }).click();
+      const firstFrame = step.getByRole('img', { name: 'First frame', exact: true });
+      const lastFrame = step.getByRole('img', { name: 'Last frame', exact: true });
+      await expect(firstFrame).toHaveJSProperty('naturalWidth', SIZE);
+      await expect(lastFrame).toHaveJSProperty('naturalWidth', SIZE);
+      await expect(step.locator('figure').filter({ hasText: 'First frame' })).toContainText(
+        'b_1.png',
+      );
+      await expect(step.locator('figure').filter({ hasText: 'Last frame' })).toContainText(
+        'b_3.png',
+      );
+      await step.getByRole('button', { name: 'Import as video…', exact: true }).click();
 
       const convert = page.getByRole('dialog', { name: 'Import image sequence' });
       await expect(convert.getByTestId('video-probe-meta')).toContainText('64×64');
@@ -370,18 +386,14 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
     await page.getByRole('button', { name: 'Project assets' }).click();
 
     // At the sequence step.
-    let chooser = page.waitForEvent('filechooser');
-    await openAddMenu(page, 'Image sequence…');
-    await (await chooser).setFiles(files);
+    await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
     const step = page.getByRole('dialog', { name: 'Image sequence' });
     await step.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(step).not.toBeAttached();
 
     // At the convert step, after the probe.
-    chooser = page.waitForEvent('filechooser');
-    await openAddMenu(page, 'Image sequence…');
-    await (await chooser).setFiles(files);
-    await step.getByRole('button', { name: 'Continue', exact: true }).click();
+    await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
+    await step.getByRole('button', { name: 'Import as video…', exact: true }).click();
     const convert = page.getByRole('dialog', { name: 'Import image sequence' });
     await expect(convert.getByTestId('video-probe-meta')).toContainText('64×64');
     await convert.getByRole('button', { name: 'Cancel', exact: true }).click();

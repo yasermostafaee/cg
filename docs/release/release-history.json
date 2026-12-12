@@ -682,6 +682,20 @@
         },
         {
           "title": {
+            "fa": "آماده‌سازی تصاویر در Designer",
+            "en": "Image preparation in Designer",
+            "ar": "إعداد الصور في Designer"
+          },
+          "items": [
+            {
+              "fa": "در Project Assets، پس‌زمینهٔ تک‌رنگ مجموعه‌ای از تصاویر را با یک تنظیم مشترک حذف کنید. رنگ و نرمی لبه در پیش‌نمایش قابل تنظیم است و فریم‌ها با شماره و اندازهٔ اصلی به‌صورت PNG شفاف در یک فایل ZIP ذخیره می‌شوند.",
+              "en": "In Project Assets, remove a shared solid background from a batch of images. Adjust the color and edge softness in the preview, then download transparent PNGs in one ZIP with their original frame numbering and dimensions.",
+              "ar": "في Project Assets، أزل خلفية موحّدة اللون من مجموعة صور دفعة واحدة. اضبط اللون ونعومة الحواف في المعاينة، ثم نزّل صور PNG شفافة في ملف ZIP واحد مع ترقيم الإطارات وأبعادها الأصلية."
+            }
+          ]
+        },
+        {
+          "title": {
             "fa": "راهنمای استفاده",
             "en": "User guides",
             "ar": "أدلة الاستخدام"

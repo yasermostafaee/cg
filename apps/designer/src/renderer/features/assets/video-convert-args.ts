@@ -10,6 +10,7 @@ import {
   MAX_NORMALIZATION_FRAME_PIXELS,
   overConvertBudget,
   validNormalizationSize,
+  type SequenceExt,
 } from './image-sequence.js';
 
 /** A crop rect in SOURCE pixels (the modal's opt-in crop). */
@@ -337,7 +338,7 @@ export interface ImageSequenceSource {
    * (`framesToConvert`), so the same File may appear more than once.
    */
   readonly frames: readonly File[];
-  readonly ext: 'png' | 'tga';
+  readonly ext: SequenceExt;
   /** The rate the author gave the frames — a sequence has none of its own. */
   readonly fps: number;
   /** What the author reads: `frame_001.png … frame_300.png (300 frames)`. */
@@ -389,6 +390,9 @@ export function sequenceInput(
   dir: string,
 ): { inputPath: string; inputOptions: string[] } {
   const inputOptions = ['-framerate', String(seq.fps), '-start_number', '1'];
+  // The sequence uses its coded raster for frame-size checks and cropping. EXIF orientation
+  // must not rotate the encoded output after those dimensions have already been established.
+  if (seq.ext === 'jpg' || seq.ext === 'webp') inputOptions.push('-noautorotate');
   if (seq.normalization !== undefined) {
     const { width, height } = seq.normalization;
     if (

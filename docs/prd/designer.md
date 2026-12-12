@@ -5774,16 +5774,19 @@ WHEN `goTo` arrives mid-transition THEN it is applied
 when the transition ends; WHEN a page turn's picture is missing or undecodable THEN the previous page stays; WHEN an
 old sequence is parsed THEN it is unchanged; WHEN a picture sequence is exported and unpacked THEN it round-trips.
 
-## [x] D-164 — import a numbered image sequence (PNG, TGA) as ONE video layer ⟨priority: high — the owner, 2026-10-14⟩ — FILED 2026-10-14 by `PNG-SEQUENCE-IMPORT-01` · `openspec/changes/archive/2026-10-21-add-image-sequence-import/`
+## [x] D-164 — import a numbered image sequence as ONE video layer ⟨priority: high — the owner, 2026-10-14⟩ — FILED 2026-10-14 by `PNG-SEQUENCE-IMPORT-01` · `openspec/changes/archive/2026-10-21-add-image-sequence-import/`
 
-**What:** in the place a video is imported (the Assets panel's `+`), the author picks a FOLDER or MANY FILES of a
-numbered image sequence, and it comes in as one `video` asset and one `video` element — the same as any imported clip
+**What:** from **Project Assets → + → Image sequence…**, the author chooses a folder or multiple
+numbered PNG, JPEG or WebP files in the sequence dialog. **Import as video…** takes the frames into the clip converter
+to create one `video` asset and one `video` element
 ([[D-128]]): the same in-app ffmpeg.wasm converter, VP8+alpha WebM conformed to the project's rate, crop, verify before
 store, dedupe. **No new element type.** Frames are ordered by the number in the file name (natural order, any digit
 set, Persian and Arabic-Indic included); a GAP in the numbering or a frame of DIFFERENT DIMENSIONS is reported in the
 import modal BY NAME before converting (the author continues or cancels); a folder holding several sequences lists
 them and the author picks one. A sequence has no rate of its own: the modal asks for it, defaulting to the project's
 rate, then conforms as a clip does. Alpha is kept exactly (straight alpha, no pixel math on the default path).
+The dialog previews the first and last images of the active sequence and shows the filename if preview is unavailable.
+Videos made from TGA sequences in earlier versions use the previously stored WebM.
 Provenance records that the asset was a sequence (first and last file, frame count, the chosen rate — additive,
 optional). The pre-convert dedupe key is a hash over the ordered frames' bytes plus the rate and crop. Progress is in
 frames, Cancel is honoured, and nothing half-imported is left on cancel or failure. **Why (the owner, 2026-10-14):**
@@ -7250,3 +7253,18 @@ the same element.
 - WHEN playback pauses during the delay or return THEN Resume continues from the paused position. Stop ends the pending repetition through the normal exit.
 - WHEN the timeline returns THEN independent media and content follow their own lifecycle and re-arm only at the next forward pass.
 - WHEN an active Ping-pong graphic is exported THEN its runtime requirement is 1.3.6. Existing Forward scenes retain their current runtime requirements.
+
+## [~] D-224 — Remove a shared background from an image sequence ⟨priority: high — owner, 2026-12-12⟩ — `openspec/changes/remove-image-sequence-background/`
+
+**What:** Prepare transparent PNG sequences locally from PNG, JPEG or WebP images through **Project Assets → + → Image sequence… → Remove backgrounds…**.
+
+**Why:** Several frames often share one solid background, and authors need to key them with a single consistent set of settings.
+
+**Acceptance:**
+
+- WHEN the author uses **Choose images…** or **Choose folder…** in **Image sequence**, then selects **Remove backgrounds…**, THEN the picked frames are ready in natural filename order without selecting them again. The active frame shows an original and processed preview that responds to color, tolerance and edge softness. Closing the background editor returns to the selected sequence.
+- WHEN the selection contains images for background removal without a numbered video sequence THEN the sequence dialog shows a thumbnail of the first and last supported inputs in natural filename order. A single input shows one thumbnail.
+- WHEN the author selects numbered JPEG or WebP frames THEN **Import as video…** uses the same video conversion flow as PNG.
+- WHEN matching colors occur inside an area isolated from the boundary THEN the default edge-connected setting retains that area. The author can switch to removal anywhere in the frame.
+- WHEN conversion succeeds THEN **Download PNG ZIP** saves a transparent PNG for each frame at the original dimensions, retaining the filename stem and numbering in one ZIP archive.
+- WHEN conversion is cancelled, a source cannot be processed or output names collide THEN Designer produces no partial ZIP and identifies any file error.

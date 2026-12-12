@@ -3,9 +3,9 @@
  * folder becomes ONE numbered sequence the author has seen: the sequences found (one is chosen when
  * there are several), every problem NAMED by file — a missing number, a frame of another size, an
  * unreadable header, a second file carrying a number — plus frame size and rate choices.
- * Continue hands the frame plan to `VideoImportModal`.
+ * Import as video hands the frame plan to `VideoImportModal`.
  *
- * Nothing is converted, hashed or stored here — the only reads are each frame's first 24 bytes.
+ * The first and last preview images decode in the browser. The video plan uses frame headers.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, ModalActions, ModalButton } from '../shell/Modal.js';
@@ -13,12 +13,14 @@ import { Callout } from '../../ui/Callout.js';
 import { Select } from '../../ui/Select.js';
 import { RealtimeNumberInput } from '../inspector/controls.js';
 import { useDesignerSelector } from '../../state/store.js';
+import { backgroundFrames } from './background-frames.js';
 import {
   findImageSequences,
   framesToConvert,
   MAX_NORMALIZATION_DIMENSION,
   MAX_NORMALIZATION_FRAME_PIXELS,
   missingFrameName,
+  noSequenceSentence,
   overBudgetSentence,
   overConvertBudget,
   readFrameSize,
@@ -26,8 +28,10 @@ import {
   sequenceLabel,
   sizeMismatches,
   validNormalizationSize,
+  type FoundSequence,
 } from './image-sequence.js';
 import type { ImageSequenceSource } from './video-convert-args.js';
+import * as previews from './ImageSequenceImportModal.css.js';
 import * as s from './VideoImportModal.css.js';
 
 /** How many names a problem line lists before it counts the rest. */
@@ -40,18 +44,39 @@ interface FrameSize {
 
 export function ImageSequenceImportModal(props: {
   files: readonly File[];
+  onPick: (folder: boolean) => Promise<boolean>;
+  onRemoveBackgrounds: () => void;
   onClose: () => void;
   onContinue: (source: ImageSequenceSource) => void;
 }): JSX.Element {
   const projectFps = useDesignerSelector((st) => st.scene?.frameRate) ?? 50;
   const found = useMemo(() => findImageSequences(props.files), [props.files]);
+  const backgroundInputs = useMemo(() => backgroundFrames(props.files), [props.files]);
   const [chosen, setChosen] = useState(0);
   // Any positive rate the author types — not only the channel rates a project may have.
   const [fps, setFps] = useState<number>(projectFps);
-  const [read, setRead] = useState<{ index: number; sizes: (FrameSize | null)[] } | null>(null);
+  const [read, setRead] = useState<{
+    sequence: FoundSequence<File>;
+    sizes: (FrameSize | null)[];
+  } | null>(null);
   const [resize, setResize] = useState(false);
   const [outputSize, setOutputSize] = useState<FrameSize | null>(null);
   const seq = found.sequences[chosen];
+  const firstPreview = seq === undefined ? backgroundInputs[0] : seq.frames[0]?.file;
+  const lastPreview = seq === undefined ? backgroundInputs.at(-1) : seq.frames.at(-1)?.file;
+  const thumbnails =
+    firstPreview === undefined ? null : (
+      <div className={previews.thumbnails}>
+        <FrameThumbnail
+          file={firstPreview}
+          label={firstPreview === lastPreview ? 'Frame' : 'First frame'}
+          videoFrame={seq !== undefined}
+        />
+        {lastPreview !== undefined && lastPreview !== firstPreview && (
+          <FrameThumbnail file={lastPreview} label="Last frame" videoFrame={seq !== undefined} />
+        )}
+      </div>
+    );
 
   // Every frame's header, read once per chosen sequence (24 bytes each).
   useEffect(() => {
@@ -59,15 +84,15 @@ export function ImageSequenceImportModal(props: {
     let alive = true;
     void Promise.all(seq.frames.map((f) => readFrameSize(f.file, seq.ext).catch(() => null))).then(
       (sizes) => {
-        if (alive) setRead({ index: chosen, sizes });
+        if (alive) setRead({ sequence: seq, sizes });
       },
     );
     return () => {
       alive = false;
     };
-  }, [seq, chosen]);
+  }, [seq]);
 
-  const sizes = read !== null && read.index === chosen ? read.sizes : null;
+  const sizes = read !== null && read.sequence === seq ? read.sizes : null;
   const check = useMemo(
     () =>
       seq === undefined || sizes === null
@@ -128,6 +153,14 @@ export function ImageSequenceImportModal(props: {
     ) : null;
   const ready = plan !== null && plan.frames.length > 0 && fps > 0 && !single && sizeIssue === null;
 
+  async function chooseFiles(folder: boolean): Promise<void> {
+    if (await props.onPick(folder)) {
+      setChosen(0);
+      setResize(false);
+      setOutputSize(null);
+    }
+  }
+
   function continueImport(): void {
     if (seq === undefined || plan === null || !ready) return;
     const first = seq.frames[0];
@@ -151,8 +184,11 @@ export function ImageSequenceImportModal(props: {
       <ModalButton variant="secondary" onClick={props.onClose}>
         Cancel
       </ModalButton>
+      {backgroundInputs.length > 0 && (
+        <ModalButton onClick={props.onRemoveBackgrounds}>Remove backgrounds…</ModalButton>
+      )}
       <ModalButton variant="primary" onClick={continueImport} disabled={!ready}>
-        Continue
+        Import as video…
       </ModalButton>
     </ModalActions>
   );
@@ -160,8 +196,21 @@ export function ImageSequenceImportModal(props: {
   return (
     <Modal title="Image sequence" onClose={props.onClose} footer={footer} width="min(560px, 94vw)">
       <div className={s.body}>
-        {seq === undefined ? (
-          <Callout variant="danger">No numbered PNG or TGA frames in the selection.</Callout>
+        <div className={s.fieldsRow}>
+          <ModalButton onClick={() => void chooseFiles(false)}>Choose images…</ModalButton>
+          <ModalButton onClick={() => void chooseFiles(true)}>Choose folder…</ModalButton>
+          <span className={s.meta}>PNG, JPEG, WebP</span>
+        </div>
+        {props.files.length > 0 && (
+          <div className={s.meta}>
+            {String(props.files.length)} {props.files.length === 1 ? 'file' : 'files'} selected
+          </div>
+        )}
+        {props.files.length === 0 ? null : seq === undefined ? (
+          <>
+            {thumbnails}
+            <Callout variant="caution">{noSequenceSentence(found.refused, fps)}</Callout>
+          </>
         ) : (
           <>
             {found.sequences.length > 1 && (
@@ -194,6 +243,7 @@ export function ImageSequenceImportModal(props: {
                 ? ` · ${String(plan.frames.length)} frames · ${(plan.frames.length / Math.max(fps, 1)).toFixed(2)} s`
                 : ''}
             </div>
+            {thumbnails}
 
             {check === null && (
               <div className={s.meta} role="status">
@@ -302,7 +352,8 @@ export function ImageSequenceImportModal(props: {
             {single && (
               <Callout variant="caution">
                 <span data-testid="sequence-single">
-                  One frame is a picture, not a sequence — choose a sequence of two or more.
+                  One picture is not a sequence. Pick two or more numbered frames to import a video.
+                  For one picture use Image….
                 </span>
               </Callout>
             )}
@@ -311,7 +362,7 @@ export function ImageSequenceImportModal(props: {
               <div className={s.meta} data-testid="sequence-ignored">
                 Left out: {String(found.ignored.length)}{' '}
                 {found.ignored.length === 1 ? 'file' : 'files'} that{' '}
-                {found.ignored.length === 1 ? 'is' : 'are'} not a numbered PNG or TGA frame.
+                {found.ignored.length === 1 ? 'is' : 'are'} not a supported numbered frame.
               </div>
             )}
 
@@ -332,6 +383,50 @@ export function ImageSequenceImportModal(props: {
         )}
       </div>
     </Modal>
+  );
+}
+
+function FrameThumbnail({
+  file,
+  label,
+  videoFrame,
+}: {
+  file: File;
+  label: string;
+  videoFrame: boolean;
+}): JSX.Element {
+  const [preview, setPreview] = useState<{ file: File; url: string }>();
+  const [failedUrl, setFailedUrl] = useState<string>();
+
+  useEffect(() => {
+    if (typeof URL.createObjectURL !== 'function') return;
+    const url = URL.createObjectURL(file);
+    setPreview({ file, url });
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const url = preview?.file === file ? preview.url : undefined;
+  return (
+    <figure className={previews.thumbnail}>
+      <div className={previews.imageBox}>
+        {url !== undefined && url === failedUrl ? (
+          <span className={previews.unavailable}>Preview unavailable</span>
+        ) : url !== undefined ? (
+          <img
+            src={url}
+            onError={() => setFailedUrl(url)}
+            className={videoFrame ? previews.videoFrame : previews.image}
+            alt={label}
+          />
+        ) : null}
+      </div>
+      <figcaption className={previews.caption}>
+        <span>{label}</span>
+        <bdi className={previews.filename} title={file.name}>
+          {file.name}
+        </bdi>
+      </figcaption>
+    </figure>
   );
 }
 
