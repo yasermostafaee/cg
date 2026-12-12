@@ -45,11 +45,11 @@ describe('ProjectStore', () => {
       const original = times(demo.scene);
       expect(original).toHaveLength(31);
       expect(original.slice(0, 3)).toEqual([
-        '2026-12-13T00:00:37',
-        '2026-12-13T00:00:37',
-        '2026-12-13T00:01:37',
+        '2026-12-13T00:00:00',
+        '2026-12-13T00:00:00',
+        '2026-12-13T00:01:00',
       ]);
-      expect(original[30]).toBe('2026-12-13T00:29:37');
+      expect(original[30]).toBe('2026-12-13T00:29:00');
       const { path } = await store.save(demo.scene, 'maghrib');
       vi.setSystemTime(new Date('2027-02-08T14:00:00Z'));
       const later = store.loadStarter(IRAN_MAGHRIB_STARTER_ID);

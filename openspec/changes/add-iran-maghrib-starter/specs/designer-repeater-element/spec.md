@@ -13,6 +13,18 @@ The editor SHALL distinguish **Demo** deadlines from **Timetable** deadlines and
 
 The Maghrib starter SHALL switch each arriving city to its green artwork at zero. Its name and displayed time SHALL each alternate between their normal color and bright amber `#FFBE43` in sync for three seconds with a one-second period. Both texts SHALL stay visible throughout and return to their normal colors. The authored **Item exit** SHALL be **fade-left** lasting 500 ms after 30 seconds of retention.
 
+At the first frame of live playback the scheduled Repeater SHALL evaluate eligibility, arrival artwork, blink phase and retention against the stored deadlines and current clock. Play SHALL never restart the blink or the retention period.
+
+#### Scenario: Start playback after a shared deadline
+
+- **GIVEN** Tabriz and Urmia both have a stored deadline of 17:43:00 in Iran
+- **WHEN** live playback starts at 17:43:01
+- **THEN** both tiles are green immediately and their synchronized color change has two seconds remaining
+- **WHEN** live playback starts at 17:43:10
+- **THEN** both tiles are green with steady captions on the first frame and have 20 seconds left before exit
+- **WHEN** live playback starts at or after 17:43:30
+- **THEN** the first frame omits both expired tiles and displays eligible successors without replaying the arrivals or exits
+
 #### Scenario: Highlight two cities together and refill both places
 
 - **WHEN** Tabriz and Urmia reach their shared demo deadline with two successors available beyond the visible lane

@@ -16,12 +16,13 @@ capitals. The date range is the calculation's reference period. The source notes
 calendar, geographic sources and calculation method. Authors can edit the dates and times in
 the Repeater rows.
 
-Only a fresh Home clone receives a demonstration schedule. Read the opening instant once,
-truncate fractional seconds and derive 31 explicit deadlines at UTC+03:30. Mark the rows **Demo**.
-Tabriz and Urmia share the first deadline at 60 seconds. Each subsequent city follows a minute
-later, from two minutes for the third city to 30 minutes for the last. Store each deadline's actual
-date, including the next day after local midnight. Reopening the editor, previewing, loading a
-saved project, importing a workbook and running an export leave the opening clock untouched.
+Only a fresh Home clone receives a demonstration schedule. Read the opening instant once
+at UTC+03:30. Set seconds and milliseconds to zero to obtain the start of the opening minute.
+From that point add one minute for both Tabriz and Urmia, two minutes for the third city
+and one more minute per city up to 30 minutes for the last. Mark the rows **Demo**.
+Store each deadline's actual date, including the next day after local midnight. Preview,
+Play and reopening the editor reuse those stored values. Preserve the seconds of saved
+projects, manually entered deadlines and Excel imports.
 
 The Maghrib starter uses the calendar's explicit deadline mode. The stored deadline is the
 source for the card's local time, At zero Steps and expiry. The exported runtime selects explicit
@@ -32,7 +33,13 @@ can refresh an otherwise empty window. Equal deadlines retain source order. The 
 cities each blink for three seconds at the shared instant and exit together after 30 seconds.
 The next two eligible cities then take their places.
 
-The live demo uses its stored deadlines. After an author explicitly applies a bundled day,
+On Play, compute the elapsed time since each stored deadline before rendering the first frame.
+Omit expired cards immediately. For arrivals less than 30 seconds old, show green artwork
+and count down only the remaining retention. Apply the corresponding blink phase during
+the first three seconds, then show steady text. The 500 ms exit runs for tiles that reach
+expiry during playback.
+
+After an author explicitly applies a bundled day,
 Designer can rehearse its matching timetable deadlines outside the season.
 The rehearsal shifts the effective clock for the preview while displaying the entered
 times. The exported output uses the actual local date. Calendar schedules declare runtime

@@ -13,14 +13,15 @@ palette variants «کاشی نیلی» and «کاشی سبز» for the masthead.
 same Persian labels used in the picker. The 1920 × 1080 frame SHALL remain transparent outside the city
 lane and masthead. The default on-air title SHALL omit the Hijri year.
 
-Designer SHALL initialize editable **Demo** deadlines only when creating a fresh Maghrib project from Home. It SHALL read the opening instant once, truncate to a whole second and use local dates and times at UTC+03:30. This initialization SHALL leave existing projects, imported rows and the bundled timetable untouched.
+Designer SHALL initialize editable **Demo** deadlines only when creating a fresh Maghrib project from Home. It SHALL read the opening instant once and count whole minutes from the start of that minute at UTC+03:30. Each generated deadline SHALL have zero seconds and milliseconds. Existing projects, manual entries and Excel imports SHALL retain their original seconds. The bundled timetable SHALL remain untouched.
 
 #### Scenario: Open the starter with a live demonstration
 
 - **WHEN** an author creates a fresh Maghrib starter from Home
 - **THEN** the row editor shows 31 editable deadlines marked **Demo**
-- **AND** Tabriz and Urmia share the opening instant truncated to a whole second plus 60 seconds
-- **AND** the third through 31st rows follow in source order at two through 30 minutes after that same instant
+- **AND** Tabriz and Urmia share the start of the next minute
+- **AND** the third through 31st rows follow in source order at minutes 2 through 30 from the start of the opening minute
+- **AND** for an opening time of 17:42:48.750 in Iran the first two deadlines are 17:43:00, the third is 17:44:00 and the last is 18:12:00
 - **AND** deadlines that cross midnight retain the following Iran date
 - **AND** opening Preview or reopening the row editor leaves these stored deadlines unchanged
 - **AND** the lane shows up to six eligible cities in deadline order

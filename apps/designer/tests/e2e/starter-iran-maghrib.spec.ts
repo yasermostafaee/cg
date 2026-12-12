@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
 import { persianDigits } from '@cg/text-shaping';
 import { unpack } from '@cg/vcg-format';
-import { expect, test } from './fixtures/designer.js';
+import { expect, test, type DesignerApp } from './fixtures/designer.js';
+
+const cityOrder = ['تبریز', 'ارومیه', 'اردبیل', 'اصفهان', 'کرج', 'ایلام', 'بوشهر', 'تهران'];
 
 async function artworkSample(artwork: Locator) {
   return artwork.evaluate(async (node) => {
@@ -34,6 +37,16 @@ async function artworkSample(artwork: Locator) {
       sha256: Array.from(imageDigest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
     };
   });
+}
+
+async function expectPairColour(names: Locator, times: Locator, alternate: boolean): Promise<void> {
+  const amber = 'rgb(255, 190, 67)';
+  for (const index of [0, 1]) {
+    await expect(names.nth(index)).toBeVisible();
+    await expect(times.nth(index)).toBeVisible();
+    await expect(names.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 247, 232)');
+    await expect(times.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 243, 209)');
+  }
 }
 
 test('D-221 — Home opens a live demo and Preview highlights and replaces two cities together', async ({
@@ -86,8 +99,8 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
     },
   });
   expect(repeater?.items).toHaveLength(31);
-  const opened = Math.floor(Date.parse(scene.metadata.createdAt) / 1000) * 1000;
-  const iranOpening = opened + 210 * 60_000;
+  const openingMinute = Math.floor(Date.parse(scene.metadata.createdAt) / 60_000) * 60_000;
+  const iranOpening = openingMinute + 210 * 60_000;
   const deadlines = Array.from({ length: 31 }, (_, index) =>
     new Date(iranOpening + Math.max(1, index) * 60_000).toISOString().slice(0, 19),
   );
@@ -95,7 +108,7 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
   const firstDeadline = repeater?.items[0]?.['targetTime'];
   if (typeof firstDeadline !== 'string') throw new Error('Missing first city deadline');
   const arrival = Date.parse(firstDeadline + '+03:30');
-  expect(arrival).toBe(opened + 60_000);
+  expect(arrival).toBe(openingMinute + 60_000);
   expect(repeater?.items.find((item) => item['city'] === 'تهران')?.['maghribMinutes']).toHaveLength(
     30,
   );
@@ -109,7 +122,6 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
   const names = rows.locator('[data-cg-element-id="maghrib-city-name"]');
   const cards = rows.locator('img[data-cg-element-id="maghrib-city-artwork"]');
   const firstCard = cards.first();
-  const cityOrder = ['تبریز', 'ارومیه', 'اردبیل', 'اصفهان', 'کرج', 'ایلام', 'بوشهر', 'تهران'];
   const localTimes = deadlines.map((deadline) => persianDigits(deadline.slice(11, 16)));
   const masthead = app.previewElement('maghrib-title-artwork');
   await expect(rows).toHaveCount(6);
@@ -154,26 +166,17 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
   expect((await artworkSample(cards.nth(2))).sha256).toBe(cardBase?.sha256);
   expect((await artworkSample(masthead)).sha256).toBe(mastheadArt.sha256);
 
-  async function expectPairColour(alternate: boolean): Promise<void> {
-    const amber = 'rgb(255, 190, 67)';
-    for (const index of [0, 1]) {
-      await expect(names.nth(index)).toBeVisible();
-      await expect(times.nth(index)).toBeVisible();
-      await expect(names.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 247, 232)');
-      await expect(times.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 243, 209)');
-    }
-  }
-  await expectPairColour(false);
+  await expectPairColour(names, times, false);
   for (const cycle of [0, 1, 2]) {
     await advanceTo(cycle * 1000 + 750);
-    await expectPairColour(true);
+    await expectPairColour(names, times, true);
     await advanceTo(cycle * 1000 + 1250);
-    await expectPairColour(false);
+    await expectPairColour(names, times, false);
   }
   await advanceTo(3750);
-  await expectPairColour(false);
+  await expectPairColour(names, times, false);
   await advanceTo(29_900);
-  await expectPairColour(false);
+  await expectPairColour(names, times, false);
   await expect(names).toHaveText(cityOrder.slice(0, 6));
   const motions = rows.locator('[data-cg-repeater-motion]');
   for (const index of [0, 1]) await expect(motions.nth(index)).toHaveCSS('opacity', '1');
@@ -201,4 +204,106 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
   await pictures.getByRole('button', { name: 'کاشی سبز', exact: true }).click();
   await app.previewDialog.getByRole('button', { name: 'Update all', exact: true }).click();
   await expect.poll(async () => (await artworkSample(masthead)).sha256).toBe(sunset?.sha256);
+});
+
+async function playAfterDeadline(app: DesignerApp, elapsedMs: number) {
+  const { page } = app;
+  const { clock } = page;
+  const openedAt = Date.parse('2026-12-09T14:12:48.750Z');
+  const deadline = Date.parse('2026-12-09T14:13:00Z');
+  await clock.install({ time: openedAt });
+  await clock.setFixedTime(openedAt);
+  await page.getByTestId('starter-card').filter({ hasText: 'اذان مغرب مراکز استان‌ها' }).click();
+  await app.expectStudio();
+  await app.openPreviewModal();
+  await expect(app.previewDialog.getByRole('button', { name: /Play|Resume/ })).toBeEnabled();
+  // Keep the loaded preview idle through the deadline. Play must read the current wall clock.
+  await clock.pauseAt(openedAt);
+  await clock.setSystemTime(deadline + elapsedMs);
+  await app.play();
+  await clock.runFor(64);
+  const rows = app.previewFrame.locator('[data-cg-repeater-row]:visible');
+  await expect(rows).toHaveCount(6);
+  return {
+    deadline,
+    names: rows.locator('[data-cg-element-id="maghrib-city-name"]'),
+    times: rows.locator('[data-cg-element-id="maghrib-city-time"]'),
+    cards: rows.locator('img[data-cg-element-id="maghrib-city-artwork"]'),
+    motions: rows.locator('[data-cg-repeater-motion]'),
+  };
+}
+
+test('D-221 — Play one second after arrival keeps just the two remaining blink cycles', async ({
+  app,
+  page,
+}) => {
+  const { deadline, names, times, cards } = await playAfterDeadline(app, 1_000);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  for (const index of [0, 1]) {
+    await expect(cards.nth(index)).toHaveAttribute('data-cg-step-asset-id', /.+/);
+  }
+  for (const elapsed of [1750, 2250, 2750, 3750]) {
+    await page.clock.fastForward(deadline + elapsed - (await page.evaluate(() => Date.now())));
+    await expectPairColour(names, times, elapsed === 1750 || elapsed === 2750);
+  }
+});
+
+test('D-221 — Play during retention starts both cities green and uses only the time left', async ({
+  app,
+  page,
+}) => {
+  const { deadline, names, times, cards, motions } = await playAfterDeadline(app, 10_000);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  const artwork = new URL(
+    '../../public/starters/assets/iran-maghrib-card-active.png',
+    import.meta.url,
+  );
+  const activeHash = createHash('sha256')
+    .update(await readFile(artwork))
+    .digest('hex');
+  for (const index of [0, 1]) {
+    await expect(times.nth(index)).toHaveText('۱۷:۴۳');
+    await expect(cards.nth(index)).toHaveAttribute('data-cg-step-asset-id', /.+/);
+    expect((await artworkSample(cards.nth(index))).sha256).toBe(activeHash);
+  }
+  await expect(cards.nth(2)).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
+  await expectPairColour(names, times, false);
+  expect(await page.evaluate(() => Date.now())).toBe(deadline + 10_064);
+
+  // At these instants a blink restarted by Play would be in its amber phase.
+  for (const elapsed of [10_750, 11_750, 12_750]) {
+    await page.clock.fastForward(deadline + elapsed - (await page.evaluate(() => Date.now())));
+    await expectPairColour(names, times, false);
+  }
+  await page.clock.fastForward(deadline + 29_900 - (await page.evaluate(() => Date.now())));
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  for (const index of [0, 1]) await expect(motions.nth(index)).toHaveCSS('opacity', '1');
+  await page.clock.runFor(300);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  for (const index of [0, 1]) {
+    const opacity = await motions.nth(index).evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
+  }
+  await page.clock.runFor(350);
+  await expect(names).toHaveText(cityOrder.slice(2, 8));
+  await expect(times.first()).toHaveText('۱۷:۴۴');
+
+  await app.stop();
+  await page.clock.runFor(3500);
+  await expect(app.previewFrame.locator('body')).toHaveClass(/cg-pending/);
+  await app.play();
+  await page.clock.runFor(64);
+  await expect(names).toHaveText(cityOrder.slice(2, 8));
+  await expect(times.first()).toHaveText('۱۷:۴۴');
+  await expect(cards.first()).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
+});
+
+test('D-221 — Play after retention omits both expired cities on the first frame', async ({
+  app,
+}) => {
+  const { names, times, cards } = await playAfterDeadline(app, 30_000);
+  await expect(names).toHaveText(cityOrder.slice(2, 8));
+  await expect(times.first()).toHaveText('۱۷:۴۴');
+  await expect(cards.first()).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
 });

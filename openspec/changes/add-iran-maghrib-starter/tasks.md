@@ -1,6 +1,7 @@
 ## Implementation
 
-- [x] Generate editable **Demo** deadlines once per fresh Home clone from the opening second in Iran. Preserve full dates, saved projects and imported rows.
+- [x] Generate editable **Demo** deadlines once per fresh Home clone on whole minutes starting at the next minute in Iran. Preserve full dates and any seconds in saved projects, manual entries and imported rows.
+- [x] Resolve the first live frame from the current clock and stored deadlines. Omit expired tiles and preserve elapsed blink and retention time.
 - [x] Provide the clearable single-day calendar in the three supported calendars, starting at today in Iran for demo rows and empty otherwise.
 - [x] Author the green arrival with three one-second cycles between the normal and amber `#FFBE43` text colors and a 500 ms **fade-left** exit after 30 seconds.
 - [x] Move unchanged demo dates with overnight offsets and support explicit timetable updates for unchanged **Demo** and **Timetable** rows.
@@ -15,11 +16,12 @@
 ## Verification
 
 - [x] Verify both initial picker states, all three calendars, dismissing, selecting and clearing a day without changing rows or workbook values.
-- [x] Verify Tabriz and Urmia share the first 60-second deadline in source order, blink for three seconds and begin exiting together after 30 seconds. Check both replacements.
+- [x] Verify Tabriz and Urmia share the start of the next minute in source order, blink for three seconds and begin exiting together after 30 seconds. Check both replacements.
+- [x] Start live playback one, ten and 30 seconds after the shared deadline. Check the first frame, remaining blink, original exit deadline and omission of expired tiles.
 - [x] Verify demo dates on both sides of local midnight, moving only unchanged demo rows, preserving seconds and overnight offsets, and retaining the full deadlines in saved projects, workbooks and exports.
 - [x] Verify playback through date rollover, missing times, independent card highlights and 30-second refill.
       The focused runtime and schema runs passed 76 and 19 tests respectively.
-- [x] Verify all 31 **Demo** deadlines in fresh Home projects against a single opening timestamp truncated to a whole second. Check the last at 30 minutes, six fixed local times, unchanged values on reopening, and the explicit deadline export floor.
+- [x] Verify all 31 **Demo** deadlines from a single opening time within a minute and exactly on a minute boundary. Check that seconds and milliseconds are zero, the last deadline is 30 minutes from the start of the opening minute, and the lane shows six fixed local times. Check reopening, midnight rollover, preservation of manual and imported seconds and the explicit deadline export floor.
 - [x] Verify and capture the revised artwork in Chromium and regenerate both Home previews.
       The exported project contains all four images. Preview verifies the matching city silhouette
       across the colour switch, transparency, fixed local times, 30-second refill and a separate

@@ -51,7 +51,7 @@ async function downloadWorkbook(download: Download): Promise<Buffer> {
   return readFile(await download.path());
 }
 
-test('D-221 — moving a demo keeps the shared first deadline, seconds and overnight dates in Excel', async ({
+test('D-221 — moving a demo keeps the shared next minute and overnight dates in Excel', async ({
   app,
 }) => {
   const { page } = app;
@@ -67,6 +67,8 @@ test('D-221 — moving a demo keeps the shared first deadline, seconds and overn
   await expect(date).toHaveAttribute('data-timetable-date', '2026-12-12');
   await expect(firstHour).toContainText('From deadline · 2026-12-12 · Demo');
   await expect(firstHour).toContainText('۲۳:۵۷');
+  const firstTime = rowsDialog.getByRole('textbox', { name: /item 1 موعد اذان time$/ });
+  await expect.poll(async () => latinDigits(await firstTime.inputValue())).toBe('23:57:00');
   await expect(lastHour).toContainText('From deadline · 2026-12-13 · Demo');
   await expect(lastHour).toContainText('۰۰:۲۶');
   await date.click();
@@ -87,9 +89,9 @@ test('D-221 — moving a demo keeps the shared first deadline, seconds and overn
     const [header, ...cities] = csv.trimEnd().split('\r\n');
     expect(header).toBe('\uFEFFشهر,موعد اذان');
     expect(cities).toHaveLength(31);
-    expect(cities.slice(0, 2)).toEqual([`تبریز,${day}T23:57:37`, `ارومیه,${day}T23:57:37`]);
+    expect(cities.slice(0, 2)).toEqual([`تبریز,${day}T23:57:00`, `ارومیه,${day}T23:57:00`]);
     // The exported values are Tehran wall times in an offset-free Excel column.
-    const localStart = Date.parse(`${day}T23:56:37Z`);
+    const localStart = Date.parse(`${day}T23:56:00Z`);
     expect(cities.map((row) => row.split(',')[1])).toEqual(
       Array.from({ length: 31 }, (_, index) =>
         new Date(localStart + Math.max(1, index) * 60_000).toISOString().slice(0, 19),
@@ -100,6 +102,7 @@ test('D-221 — moving a demo keeps the shared first deadline, seconds and overn
   await expectDemoWorkbook('2026-12-12');
   await moveDemo.click();
   await expect(firstHour).toContainText('From deadline · 2026-12-15 · Demo');
+  await expect.poll(async () => latinDigits(await firstTime.inputValue())).toBe('23:57:00');
   await expect(lastHour).toContainText('From deadline · 2026-12-16 · Demo');
   await expectDemoWorkbook('2026-12-15');
 });
@@ -305,8 +308,10 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(artwork).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
   await page.clock.fastForward(
-    Date.parse('2027-02-08T14:03:20Z') + 50 - (await page.evaluate(() => Date.now())),
+    Date.parse('2027-02-08T14:03:20Z') - 100 - (await page.evaluate(() => Date.now())),
   );
+  await expect(artwork).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
+  await page.clock.runFor(150);
   await expect(artwork).toHaveAttribute('data-cg-step-asset-id', /.+/);
   await expect(tabriz.locator('[data-cg-element-id="maghrib-city-time"]')).toHaveText('۱۷:۳۳');
   await page.clock.fastForward(30_000);

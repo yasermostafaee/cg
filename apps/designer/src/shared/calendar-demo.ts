@@ -30,7 +30,8 @@ export function seedMaghribDemo(scene: Scene, now: number): void {
         const source = calendar?.deadlineSourceFieldId;
         if (!schedule || !calendar || !source) continue;
         const day = calendarToday(calendar, now);
-        const start = now + calendar.utcOffsetMinutes * MINUTE_MS;
+        // The card displays HH:mm. Match the first tick of the next wall-clock minute.
+        const start = (Math.floor(now / MINUTE_MS) + calendar.utcOffsetMinutes) * MINUTE_MS;
         // The first pair arrive together. The next arrivals are a minute apart.
         element.items = element.items.map((row, i) =>
           demoRow(row, schedule.targetFieldId, source, day, start + Math.max(i, 1) * MINUTE_MS),
