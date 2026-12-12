@@ -75,7 +75,7 @@ export function ProjectAssetsPanel(): JSX.Element {
   // D-128 — a picked video file (or, D-164, a chosen image sequence) awaiting the crop/convert modal.
   const [videoImport, setVideoImport] = useState<VideoSource | null>(null);
   // An empty selection opens the shared image-sequence step before either picker runs.
-  const [sequenceFiles, setSequenceFiles] = useState<File[] | null>(null);
+  const [sequenceFiles, setSequenceFiles] = useState<readonly File[] | null>(null);
   const [showBackgroundRemoval, setShowBackgroundRemoval] = useState(false);
   const addBtnRef = useRef<HTMLButtonElement | null>(null);
   const [assetView, setAssetView] = useState<'grid' | 'list'>(() =>
@@ -194,21 +194,29 @@ export function ProjectAssetsPanel(): JSX.Element {
     // becomes an asset (3D / expressions / effects / audio are rejected, and
     // malformed JSON is skipped with a notice). Image/font take no extra step.
     const toStore = kind === 'lottie' ? await validateLottieFiles(valid) : valid;
-    if (toStore.length === 0) return;
+    await storeProjectAssets(kind, toStore);
+  }
+
+  async function storeProjectAssets(
+    kind: 'image' | 'font' | 'lottie',
+    files: readonly File[],
+  ): Promise<string[]> {
     // One loading tile per file we will store (shown only after a real selection).
     // Import in REVERSE selection order so the prepend (newest on top) lands the batch
     // in selection order; each file is independent — a failure clears only its own tile
     // and the rest still import.
-    const items = toStore.map((file) => ({ file, end: begin() }));
-    for (const { file, end } of [...items].reverse()) {
+    const items = files.map((file) => ({ file, end: begin() }));
+    const failed: string[] = [];
+    for (const { file, end } of items.reverse()) {
       try {
         await window.cg.assets.store(file, kind);
       } catch {
-        /* this file failed — skip it; the others still import */
+        failed.push(file.name);
       } finally {
         end();
       }
     }
+    return failed.reverse();
   }
 
   /**
@@ -545,6 +553,11 @@ export function ProjectAssetsPanel(): JSX.Element {
       {showBackgroundRemoval && sequenceFiles !== null && (
         <RemoveBackgroundsModal
           initialFiles={sequenceFiles}
+          onImportImages={(files) => storeProjectAssets('image', files)}
+          onUseForVideo={(files) => {
+            setSequenceFiles(files);
+            setShowBackgroundRemoval(false);
+          }}
           onClose={() => setShowBackgroundRemoval(false)}
         />
       )}

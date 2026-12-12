@@ -52,6 +52,7 @@ export function ImageSequenceImportModal(props: {
   const projectFps = useDesignerSelector((st) => st.scene?.frameRate) ?? 50;
   const found = useMemo(() => findImageSequences(props.files), [props.files]);
   const backgroundInputs = useMemo(() => backgroundFrames(props.files), [props.files]);
+  const [selectionFiles, setSelectionFiles] = useState(props.files);
   const [chosen, setChosen] = useState(0);
   // Any positive rate the author types — not only the channel rates a project may have.
   const [fps, setFps] = useState<number>(projectFps);
@@ -61,6 +62,13 @@ export function ImageSequenceImportModal(props: {
   } | null>(null);
   const [resize, setResize] = useState(false);
   const [outputSize, setOutputSize] = useState<FrameSize | null>(null);
+  // A new file selection (including prepared PNGs) has its own groups and dimensions.
+  if (selectionFiles !== props.files) {
+    setSelectionFiles(props.files);
+    setChosen(0);
+    setResize(false);
+    setOutputSize(null);
+  }
   const seq = found.sequences[chosen];
   const firstPreview = seq === undefined ? backgroundInputs[0] : seq.frames[0]?.file;
   const lastPreview = seq === undefined ? backgroundInputs.at(-1) : seq.frames.at(-1)?.file;
@@ -153,14 +161,6 @@ export function ImageSequenceImportModal(props: {
     ) : null;
   const ready = plan !== null && plan.frames.length > 0 && fps > 0 && !single && sizeIssue === null;
 
-  async function chooseFiles(folder: boolean): Promise<void> {
-    if (await props.onPick(folder)) {
-      setChosen(0);
-      setResize(false);
-      setOutputSize(null);
-    }
-  }
-
   function continueImport(): void {
     if (seq === undefined || plan === null || !ready) return;
     const first = seq.frames[0];
@@ -197,8 +197,8 @@ export function ImageSequenceImportModal(props: {
     <Modal title="Image sequence" onClose={props.onClose} footer={footer} width="min(560px, 94vw)">
       <div className={s.body}>
         <div className={s.fieldsRow}>
-          <ModalButton onClick={() => void chooseFiles(false)}>Choose images…</ModalButton>
-          <ModalButton onClick={() => void chooseFiles(true)}>Choose folder…</ModalButton>
+          <ModalButton onClick={() => void props.onPick(false)}>Choose images…</ModalButton>
+          <ModalButton onClick={() => void props.onPick(true)}>Choose folder…</ModalButton>
           <span className={s.meta}>PNG, JPEG, WebP</span>
         </div>
         {props.files.length > 0 && (

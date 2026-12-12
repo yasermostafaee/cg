@@ -81,6 +81,7 @@ async function pngPixels(page: Page, pngBytes: Uint8Array) {
           width,
           height,
           backdrop: ctx.getImageData(0, 0, 1, 1).data[3],
+          origin: [...ctx.getImageData(0, 0, 1, 1).data],
           subject: [...ctx.getImageData(2, 2, 1, 1).data],
           enclosed: ctx.getImageData(3, 3, 1, 1).data[3],
           sourceAlpha: ctx.getImageData(4, 4, 1, 1).data[3],
@@ -91,6 +92,23 @@ async function pngPixels(page: Page, pngBytes: Uint8Array) {
     },
     [...pngBytes],
   );
+}
+
+async function thumbnailPixels(thumbnail: Locator) {
+  return thumbnail.evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (ctx === null) throw new Error('No 2D context');
+    ctx.drawImage(image, 0, 0);
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      origin: [...ctx.getImageData(0, 0, 1, 1).data],
+    };
+  });
 }
 
 test.describe('D-224 — remove a shared image background', () => {
@@ -114,22 +132,31 @@ test.describe('D-224 — remove a shared image background', () => {
       .locator('canvas');
     const processed = dialog.getByRole('img', { name: 'Transparent preview' });
     const removeFrom = dialog.getByRole('combobox', { name: 'Remove from' });
-    await expect(removeFrom).toHaveValue('edges');
+    await expect(removeFrom).toHaveValue('all');
     await expect.poll(() => alpha(processed, 0, 0)).toBe(255);
 
-    await original.click({ position: { x: 1, y: 1 } });
+    const sampleBox = await original.boundingBox();
+    if (sampleBox === null) throw new Error('The original image is not visible.');
+    await original.click({
+      position: { x: (sampleBox.width * 3.5) / 9, y: (sampleBox.height * 3.5) / 7 },
+    });
     await expect(dialog.getByText('#00FF00', { exact: true })).toBeVisible();
     await expect.poll(() => alpha(processed, 0, 0)).toBe(0);
     await expect.poll(() => alpha(original, 0, 0)).toBe(255);
-    await expect.poll(() => alpha(processed, 3, 3)).toBe(255);
-    await removeFrom.selectOption('all');
     await expect.poll(() => alpha(processed, 3, 3)).toBe(0);
+    await expect.poll(() => alpha(processed, 2, 2)).toBe(255);
     await removeFrom.selectOption('edges');
     await expect.poll(() => alpha(processed, 3, 3)).toBe(255);
 
     await frame.selectOption('1');
     await expect(processed).toHaveAttribute('width', '640');
-    await dialog.getByRole('button', { name: 'Prepare PNG ZIP' }).click();
+    const zoom = dialog.getByRole('combobox', { name: 'Zoom', exact: true });
+    await zoom.selectOption({ label: '2×' });
+    await expect(original).toHaveAttribute('width', '701');
+    await zoom.selectOption({ label: 'Fit' });
+    await expect(original).toHaveAttribute('width', '640');
+    await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
+    await expect(dialog.getByText('PNGs ready.', { exact: true })).toBeVisible();
     const saveZip = dialog.getByRole('button', { name: 'Download PNG ZIP' });
     await expect(saveZip).toBeEnabled();
 
@@ -178,12 +205,91 @@ test.describe('D-224 — remove a shared image background', () => {
       throw new Error('The ZIP is missing numbered PNGs.');
     const contents = {
       backdrop: 0,
+      origin: [0, 0, 0, 0],
       subject: [255, 0, 0, 255],
       enclosed: 255,
       sourceAlpha: 128,
     };
     expect(await pngPixels(page, png1)).toEqual({ width: 9, height: 7, ...contents });
     expect(await pngPixels(page, png2)).toEqual({ width: 701, height: 423, ...contents });
+  });
+
+  test("imports the cropped PNGs as project images at each frame's scale without keying", async ({
+    app,
+    page,
+  }) => {
+    await app.newProject('Cropped images');
+    const first = await fixture(page, 'frame-01.png', 100, 80);
+    const second = await fixture(page, 'frame-02.png', 200, 160);
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [first, second]);
+    const dialog = await openBackgroundTool(page, selection);
+    await dialog.getByRole('checkbox', { name: 'Remove matching colour' }).uncheck();
+    await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
+    await dialog.getByLabel('Crop W', { exact: true }).fill('50');
+    await dialog.getByLabel('Crop H', { exact: true }).fill('40');
+    await dialog.getByLabel('Crop X', { exact: true }).fill('25');
+    await dialog.getByLabel('Crop Y', { exact: true }).fill('20');
+    const processed = dialog.getByRole('img', { name: 'Cropped preview' });
+    await expect(processed).toHaveAttribute('width', '50');
+    await expect(processed).toHaveAttribute('height', '40');
+
+    await dialog.getByRole('combobox', { name: 'Preview frame' }).selectOption('1');
+    await expect(processed).toHaveAttribute('width', '100');
+    await expect(processed).toHaveAttribute('height', '80');
+    await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
+    await expect(dialog.getByText('PNGs ready.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Import images', exact: true }).click();
+    const assets = page.getByRole('complementary', { name: 'Project assets' });
+    const importedFirst = assets.getByRole('img', { name: first.name, exact: true });
+    const importedSecond = assets.getByRole('img', { name: second.name, exact: true });
+    await expect(importedFirst).toBeAttached();
+    await expect(importedSecond).toBeAttached();
+    expect(await thumbnailPixels(importedFirst)).toEqual({
+      width: 50,
+      height: 40,
+      origin: [255, 0, 0, 255],
+    });
+    expect(await thumbnailPixels(importedSecond)).toEqual({
+      width: 100,
+      height: 80,
+      origin: [255, 0, 0, 255],
+    });
+  });
+
+  test('uses the processed numbered PNGs as the selected video sequence', async ({ app, page }) => {
+    await app.newProject('Processed sequence into video');
+    const first = await fixture(page, 'frame-01.png', 64, 64);
+    const second = await fixture(page, 'frame-02.png', 64, 64);
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [second, first]);
+    const fps = selection.getByRole('spinbutton', { name: 'Frame rate' });
+    await fps.fill('12');
+    const dialog = await openBackgroundTool(page, selection);
+    const original = dialog
+      .getByRole('button', { name: 'Sample colour from original' })
+      .locator('canvas');
+    await original.click({ position: { x: 1, y: 1 } });
+    await expect(dialog.getByText('#00FF00', { exact: true })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
+    await expect(dialog.getByText('PNGs ready.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Use for video…', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(selection).toBeVisible();
+    await expect(fps).toHaveValue('12');
+    await expect(selection.getByTestId('sequence-summary')).toContainText(first.name);
+    await expect(selection.getByTestId('sequence-summary')).toContainText(second.name);
+    await expect(
+      selection.getByRole('button', { name: 'Import as video…', exact: true }),
+    ).toBeEnabled();
+    const expected = { width: 64, height: 64, origin: [0, 0, 0, 0] };
+    expect(
+      await thumbnailPixels(selection.getByRole('img', { name: 'First frame', exact: true })),
+    ).toEqual(expected);
+    expect(
+      await thumbnailPixels(selection.getByRole('img', { name: 'Last frame', exact: true })),
+    ).toEqual(expected);
   });
 
   test('cancels without a ZIP and refuses two frames with the same output name', async ({
@@ -196,7 +302,7 @@ test.describe('D-224 — remove a shared image background', () => {
     const selection = await openSequenceImport(page);
     await chooseImages(page, selection, [png]);
     const dialog = await openBackgroundTool(page, selection);
-    const prepare = dialog.getByRole('button', { name: 'Prepare PNG ZIP' });
+    const prepare = dialog.getByRole('button', { name: 'Prepare PNGs' });
     const download = dialog.getByRole('button', { name: 'Download PNG ZIP' });
     await expect(prepare).toBeEnabled();
 

@@ -688,9 +688,9 @@
           },
           "items": [
             {
-              "fa": "در Project Assets، پس‌زمینهٔ تک‌رنگ مجموعه‌ای از تصاویر را با یک تنظیم مشترک حذف کنید. رنگ و نرمی لبه در پیش‌نمایش قابل تنظیم است و فریم‌ها با شماره و اندازهٔ اصلی به‌صورت PNG شفاف در یک فایل ZIP ذخیره می‌شوند.",
-              "en": "In Project Assets, remove a shared solid background from a batch of images. Adjust the color and edge softness in the preview, then download transparent PNGs in one ZIP with their original frame numbering and dimensions.",
-              "ar": "في Project Assets، أزل خلفية موحّدة اللون من مجموعة صور دفعة واحدة. اضبط اللون ونعومة الحواف في المعاينة، ثم نزّل صور PNG شفافة في ملف ZIP واحد مع ترقيم الإطارات وأبعادها الأصلية."
+              "fa": "در Project Assets، رنگ پس‌زمینه را از پیش‌نمایش انتخاب کنید و در صورت نیاز همهٔ فریم‌ها را با یک کادر مشترک برش بزنید. PNGهای پردازش‌شده با شماره‌های اصلی مستقیماً وارد پروژه می‌شوند یا در یک فایل ZIP ذخیره می‌شوند.",
+              "en": "In Project Assets, sample a background color from the preview and optionally apply one crop to every frame. Import the resulting PNGs into the project or download a ZIP, keeping the original frame numbers.",
+              "ar": "في Project Assets، التقط لون الخلفية من المعاينة واقتصّ جميع الإطارات بالمستطيل نفسه عند الحاجة. استورد صور PNG الناتجة إلى المشروع أو نزّلها في ملف ZIP مع ترقيم الإطارات الأصلي."
             }
           ]
         },

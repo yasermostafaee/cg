@@ -24,8 +24,9 @@ export function keyBackground(
   }
 
   const [red, green, blue] = settings.color;
-  const { tolerance, softness } = settings;
-  const unchangedAt = tolerance + softness;
+  const tolerance = Math.max(0, Math.min(255, Math.floor(settings.tolerance) || 0));
+  const softness = Math.max(0, Math.min(tolerance, Math.floor(settings.softness) || 0));
+  const fullyKeyed = tolerance - softness;
 
   function keyOpacity(offset: number): number {
     // The largest sRGB channel difference defines a distance of 0–255.
@@ -34,9 +35,10 @@ export function keyBackground(
       Math.abs((pixels[offset + 1] ?? 0) - green),
       Math.abs((pixels[offset + 2] ?? 0) - blue),
     );
-    if (distance <= tolerance) return 0;
-    if (distance >= unchangedAt) return 1;
-    return (distance - tolerance) / softness;
+    if (distance > tolerance) return 1;
+    if (distance <= fullyKeyed) return 0;
+    // Feather inside the chosen range, with original opacity at the next integer distance.
+    return (distance - fullyKeyed) / (softness + 1);
   }
 
   if (!settings.connectedToEdges) {

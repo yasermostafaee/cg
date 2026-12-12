@@ -22,6 +22,23 @@ export const original = style({
   placeItems: 'center',
   cursor: 'crosshair',
 });
+export const zoomedOriginal = style([
+  original,
+  { width: 'max-content', minWidth: '100%', height: 'max-content', placeItems: 'start center' },
+]);
+export const cropImage = style({
+  position: 'relative',
+  display: 'block',
+  overflow: 'hidden',
+});
+export const sourceScroll = style({
+  alignSelf: 'stretch',
+  width: '100%',
+  minWidth: 0,
+  maxHeight: '40vh',
+  overflow: 'auto',
+  containerType: 'inline-size',
+});
 export const frame = style([
   checker,
   {
@@ -34,6 +51,12 @@ export const frame = style([
   },
 ]);
 export const canvas = style({ display: 'block', maxWidth: '100%', maxHeight: '40vh' });
+export const originalCanvas = style({ display: 'block', width: '100%', height: 'auto' });
+export const framePicker = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) 80px',
+  gap: '0.5rem',
+});
 export const figure = style({ display: 'grid', gap: '0.25rem', margin: 0 });
 export const fields = style({
   display: 'grid',
@@ -42,3 +65,10 @@ export const fields = style({
   alignItems: 'start',
 });
 export const field = style({ display: 'grid', gap: '0.25rem', minWidth: 0 });
+export const toggle = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '0.35rem',
+  color: colors.text,
+  fontSize: '0.8rem',
+});
