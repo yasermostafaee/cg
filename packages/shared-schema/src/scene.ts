@@ -99,11 +99,10 @@ const PlayoutObjectSchema = z.object({
    * them.
    */
   holdLoopElementIds: z.array(IdSchema).optional(),
-  /**
-   * The hold WITHIN a pass — how long the composition sits parked at `outPoint` before the
-   * outro runs. ⚠ NOT the gap between passes; see {@link PlayoutObjectSchema.delayMs}.
-   */
+  /** The timed Hold within one forward pass. See {@link timedHoldPlan}. */
   holdMs: z.number().min(0).optional(),
+  /** Absent follows the behavior: Loop middle counts from Hold start, Freeze from Outro start. */
+  holdTimerStart: z.enum(['hold-start', 'outro-start']).optional(),
   /** Time on screen after content completes and before Outro. Absent means zero. */
   contentEndDelayMs: z.number().int().min(0).max(MAX_CONTENT_END_DELAY_MS).optional(),
   /**
@@ -132,7 +131,7 @@ const PlayoutObjectSchema = z.object({
    *            ^ WITHIN a pass             ^ BETWEEN passes
    * ```
    *
-   * `holdMs` is the graphic ON SCREEN, parked and readable. `delayMs` is the graphic GONE —
+   * `holdMs` is the graphic ON SCREEN, parked or looping. `delayMs` is the graphic GONE —
    * the screen is clear. A value meant for one, put in the other, produces a graphic that
    * lingers when it should be absent, or vanishes when it should be readable.
    *
@@ -779,6 +778,40 @@ export function playoutOf(scene: Pick<Scene, 'playout' | 'lifecycle'>): Playout 
   // the auto-out-without-out-point case is legacy / programmatic only.
   if (scene.lifecycle === undefined && base.mode === 'manual') return { ...base, mode: 'static' };
   return base;
+}
+
+/**
+ * Resolve a timed Hold for one forward cycle. `passes` counts complete trips from Hold start
+ * to Outro start, including the first one. `waitMs` is time parked at Outro start afterwards.
+ * A loop finishes the pass in progress when its timer expires. A Freeze only waits for any
+ * time still owed when the first pass ends.
+ */
+export function timedHoldPlan(
+  playout: Pick<Playout, 'holdBehavior' | 'holdTimerStart' | 'holdMs'>,
+  middleFrames: number,
+  fps: number,
+): { passes: number; waitMs: number } {
+  const holdMs = Math.max(0, playout.holdMs ?? 0);
+  if (middleFrames <= 0 || fps <= 0) return { passes: 1, waitMs: holdMs };
+
+  const middleMs = (middleFrames * 1000) / fps;
+  // Fractional rates and equivalent frames → ms calculations can differ by a few ULPs.
+  // An exact boundary must never add another loop or a tiny positive wait.
+  const roundingMs = 4 * Number.EPSILON * Math.max(holdMs, middleMs);
+  if (playout.holdBehavior === 'loop') {
+    const ratio = holdMs / middleMs;
+    const nearest = Math.round(ratio);
+    const loops =
+      nearest > 0 && Math.abs(holdMs - nearest * middleMs) <= roundingMs
+        ? nearest
+        : Math.ceil(ratio);
+    const initial = playout.holdTimerStart === 'outro-start' ? 1 : 0;
+    return { passes: Math.max(1, initial + loops), waitMs: 0 };
+  }
+
+  if (playout.holdTimerStart !== 'hold-start') return { passes: 1, waitMs: holdMs };
+  const remaining = holdMs - middleMs;
+  return { passes: 1, waitMs: remaining > roundingMs ? remaining : 0 };
 }
 
 /** D-187 — the one membership rule shared by runtime and authoring mirrors. */

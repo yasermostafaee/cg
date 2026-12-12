@@ -1,6 +1,7 @@
 import {
   delayMsOf,
   repeatOf,
+  timedHoldPlan,
   type FrameRange,
   type Lifecycle,
   type Playout,
@@ -44,6 +45,8 @@ export interface PlayoutControllerOptions {
   applyHoldFrame?: ((frame: number) => void) | undefined;
   /** D-187 — false when Loop middle has no checked, renderable participant. */
   holdLoopEnabled?: boolean | undefined;
+  /** D-226 — includes the initial pass from Hold start to Outro start. */
+  onTimedLoopStart?: (passes: number) => void;
   /** D-187 — whether checked native elements require DOM painting during the loop. */
   holdFrameDependent?: boolean | undefined;
   /** D-187 — paint unchecked native elements once from Out point to the active end. */
@@ -578,6 +581,10 @@ export class PlayoutController {
     // this collapses to today's single intro.
     const holdEntry = this.holdEntry();
     const outPoint = this.outPoint();
+    const { playout } = this.o;
+    const timed =
+      (playout.mode === 'auto-out' || playout.mode === 'loop-cycle') &&
+      (playout.holdSource !== 'content-driven' || this.o.emptyContentUsesTimedHold?.() === true);
     this.playRange(
       this.o.active.in,
       holdEntry,
@@ -587,14 +594,18 @@ export class PlayoutController {
         // the out-point (or there is no animation) `holdEntry === outPoint` and we go
         // straight to the hold — no redundant second paint of the out-point frame.
         if (holdEntry < outPoint) {
-          this.playRange(holdEntry, outPoint, () => this.onIntroEnd());
+          // D-226 — this first pass counts towards the timer when it starts at Hold
+          // start. Even a media-only composition must reach the marker in real time.
+          if (timed && playout.holdBehavior === 'loop') {
+            this.o.onTimedLoopStart?.(this.timedPlan().passes);
+          }
+          this.playRange(holdEntry, outPoint, () => this.onIntroEnd(), timed);
         } else {
           this.onIntroEnd();
         }
         // The ENTRANCE leg ends at the content-start moment, so when that moment is
         // ANCHORED it must consume its real duration whatever the leg paints — see
-        // `mustConsumeDuration` on `playRange`. Only this leg: the static settle and the
-        // outro end at a PAINT (the out-point / the exit), so they still collapse.
+        // `mustConsumeDuration` on `playRange`. A timed Hold also anchors the second leg.
         //
         // "Anchored" is exactly `lifecycle.contentStart` being AUTHORED, and the distinction
         // is load-bearing rather than a tidy-up. `holdEntryFrame` has two provenances and the
@@ -646,10 +657,8 @@ export class PlayoutController {
         // settle — and cascade stop() — before its children even received the
         // play() cascade.
         const timedFallback = this.o.emptyContentUsesTimedHold?.() === true;
-        if (timedFallback && holdBehavior === 'loop') this.startHoldLoop();
-        this.scheduleHold(timedFallback ? (this.o.playout.holdMs ?? 0) : 0, () =>
-          this.startOutro(),
-        );
+        if (timedFallback) this.startTimedHold();
+        else this.scheduleHold(0, () => this.startOutro());
         return;
       }
       // Started AFTER `waitForContent()` so a zero-length hold above never opens one.
@@ -665,8 +674,28 @@ export class PlayoutController {
       });
       return;
     }
-    if ((this.o.playout.holdBehavior ?? 'freeze') === 'loop') this.startHoldLoop();
-    this.scheduleHold(this.o.playout.holdMs ?? 0, () => this.startOutro());
+    this.startTimedHold();
+  }
+
+  private timedPlan(): ReturnType<typeof timedHoldPlan> {
+    return timedHoldPlan(this.o.playout, this.outPoint() - this.holdEntry(), this.o.frameRate);
+  }
+
+  private startTimedHold(): void {
+    const { passes, waitMs } = this.timedPlan();
+    const middle = this.outPoint() - this.holdEntry();
+    // The initial traversal is complete. Arm any further passes on the frame clock,
+    // so a timeout at the seam cannot race a wrap. Stop and Pause own that same clock.
+    const repeats = passes - 1;
+    if (repeats > 0 && this.startHoldLoop(repeats)) return;
+    const remaining = waitMs + (repeats * middle * 1000) / this.o.frameRate;
+    if (remaining === 0 && middle > 0) {
+      this.startOutro();
+      return;
+    }
+    // Even an unpainted loop keeps the same timing on air as in Preview. Defer a
+    // zero-span immediate exit until the whole runtime tree has received Play.
+    this.scheduleHold(remaining, () => this.startOutro());
   }
 
   /**
@@ -696,23 +725,24 @@ export class PlayoutController {
    *    can drain at the same composition boundary on air. Preview's observer needs the same clock
    *    for truthful cursor telemetry. With neither selected media nor an observer, rAF stays off.
    */
-  private startHoldLoop(): void {
+  private startHoldLoop(passes?: number): boolean {
     // A Preview observer still owns the truthful composition cursor even when the checklist has
     // no paintable participant (for example, a ticker-only composition). On-air output installs
     // no observer, so the same case remains clock-free there.
-    if (this.o.holdLoopEnabled === false && this.o.observeFrame === undefined) return;
+    if (this.o.holdLoopEnabled === false && this.o.observeFrame === undefined) return false;
     const from = this.holdEntry();
     const to = this.outPoint();
-    if (to <= from) return;
+    if (to <= from) return false;
     const paintsFrames = this.o.holdFrameDependent ?? this.frameDependent(from, to);
     if (!paintsFrames && this.o.observeFrame === undefined && this.o.holdLoopEnabled !== true) {
-      return;
+      return false;
     }
     this.stopDriver();
     this.driver = new FrameDriver({
       frameRate: this.o.frameRate,
       range: { in: from, out: to },
       mode: 'loop',
+      ...(passes === undefined ? {} : { loopPasses: passes, onEnd: () => this.startOutro() }),
       // B-376 — this is the root composition's visible playhead during the active hold. Report it
       // with the same frame that is painted so the Designer index advances and wraps with the
       // Middle loop. This wrapper still reaches composition paint only; content-driver lifecycle
@@ -726,6 +756,7 @@ export class PlayoutController {
       now: this.clock.now,
     });
     this.driver.start();
+    return true;
   }
 
   /**

@@ -1784,6 +1784,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       // D-186 — every Freeze reports the composition Out point. A visible Follow media
       // element can still own an asynchronous composition-timed Outro gate: observe that
       // forward exit without changing paint or restarting any content driver.
+      const timedFollowLoops: (VideoDriver | LottieDriver)[] = [];
       let followObserverHasOutro = false;
       const noteFollowObserver = (hasOutro: boolean): void => {
         if (hasOutro) followObserverHasOutro = true;
@@ -1849,6 +1850,12 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
               fps: scene.frameRate,
             }
           : null;
+      // Only a checked Follow clip sharing this composition's Middle can use
+      // its pass count. Keep independent and mismatched source windows intact.
+      const followsLoopBoundary = (outroStartMs: number): boolean =>
+        isRootSubtree &&
+        holdEntry < outPoint &&
+        Math.round((outroStartMs * scene.frameRate) / 1000) === outPoint - activeRange.in;
       for (const l of scope.lotties) {
         const data = options.lottieAssets?.[l.element.assetId];
         if (data === undefined) continue;
@@ -1956,6 +1963,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         lotties.push(driver);
         if (l.element.visible !== false && fw !== null) {
           noteFollowObserver(fw.window.hasOutro);
+          if (holdBehaviorEff === 'idle-loop' && followsLoopBoundary(fw.window.outroStartMs)) {
+            timedFollowLoops.push(driver);
+          }
         }
         // `B-150` — a Lottie is a DRIVEN-FRAME renderer: hidden, it goes on computing a
         // frame per tick and pushing `goToAndStop` into a node nobody can see. No audio, so
@@ -2064,7 +2074,17 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           marker !== undefined &&
           holdEntry < outPoint &&
           freezeTargetMs !== undefined;
-        if (sweepMiddle) mediaSettle = outPoint;
+        // A clip with no separate Hold start still has a visible entrance. If
+        // the scene has no keyframes, the controller would otherwise count
+        // that entrance as part of the wait at Outro start.
+        const timedFollowEntrance =
+          isRootSubtree &&
+          el.visible !== false &&
+          vw !== null &&
+          marker === undefined &&
+          effPlayout.holdSource !== 'content-driven' &&
+          (effPlayout.mode === 'auto-out' || effPlayout.mode === 'loop-cycle');
+        if (sweepMiddle || timedFollowEntrance) mediaSettle = outPoint;
         const playThroughMiddle =
           sweepMiddle &&
           freezeTargetMs > introEndMs &&
@@ -2217,6 +2237,14 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         scopeVideos.push(driver);
         videos.push(driver);
         const followsOutro = vw !== null && hasOutro && followsScopeOutro;
+        if (
+          el.visible !== false &&
+          vw !== null &&
+          holdBehaviorEff === 'loop' &&
+          followsLoopBoundary(vw.outroStartMs)
+        ) {
+          timedFollowLoops.push(driver);
+        }
         if (el.visible !== false && vw !== null && !followsOutro) {
           noteFollowObserver(vw.hasOutro);
         }
@@ -2623,6 +2651,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // D-187 — a Middle wrap updates only checked elements. Unchecked elements retain the
         // Out-point picture already painted by Intro; content-driver clocks are never restarted.
         holdLoopEnabled,
+        onTimedLoopStart: (passes) => {
+          for (const media of timedFollowLoops) media.limitLoopPasses(passes);
+        },
         holdFrameDependent: holdLoopAnimated.length > 0 || holdLoopGates.length > 0,
         applyHoldFrame: (frame: number): void => {
           applyAnimatedAtFrame(holdLoopAnimated, frame);

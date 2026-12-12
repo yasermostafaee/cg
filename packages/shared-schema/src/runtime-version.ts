@@ -67,8 +67,9 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.6 plays the active composition backwards between Loop Cycle passes.
  * 1.3.7 schedules explicit calendar Repeater deadlines without a timetable fallback.
  * 1.3.8 applies authored hour and minute precision to absolute countdown targets.
+ * 1.3.9 honours the timed Hold origin and completes the last Middle pass.
  */
-export const CG_RUNTIME_VERSION = '1.3.8';
+export const CG_RUNTIME_VERSION = '1.3.9';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -83,6 +84,7 @@ const CONFIGURABLE_STEP_BLINK_RUNTIME_VERSION = '1.3.5';
 const PING_PONG_CYCLE_RUNTIME_VERSION = '1.3.6';
 const EXPLICIT_CALENDAR_DEADLINE_RUNTIME_VERSION = '1.3.7';
 const CLOCK_TARGET_PRECISION_RUNTIME_VERSION = '1.3.8';
+const TIMED_HOLD_RUNTIME_VERSION = '1.3.9';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -105,6 +107,24 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    compositions.some((composition) => {
+      const playout = playoutOf(composition);
+      return (
+        (playout.mode === 'auto-out' || playout.mode === 'loop-cycle') &&
+        (playout.holdTimerStart !== undefined ||
+          playout.holdBehavior === 'loop' ||
+          (composition.lifecycle !== undefined &&
+            composition.lifecycle.contentStart === undefined &&
+            composition.layers.some((layer) =>
+              layer.children.some(
+                (el) => el.type === 'video' && el.phases?.source === 'composition',
+              ),
+            )))
+      );
+    })
+  )
+    return TIMED_HOLD_RUNTIME_VERSION;
   if (
     hasElement(
       (element) =>

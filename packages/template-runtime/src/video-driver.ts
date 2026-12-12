@@ -263,6 +263,8 @@ export class VideoDriver implements ElementOutroDriver {
   private settledHold = false;
   /** D-187 — the unchecked once-only tail already reached its authored end. */
   private continuedToEnd = false;
+  private timedLoopPasses: number | null = null;
+  private elapsedPasses = 0;
   private destroyed = false;
   private mode: 'intro' | 'outro' = 'intro';
   private outroResolve: (() => void) | null = null;
@@ -318,6 +320,8 @@ export class VideoDriver implements ElementOutroDriver {
     this.running = false;
     this.settledHold = false;
     this.continuedToEnd = false;
+    this.timedLoopPasses = null;
+    this.elapsedPasses = 0;
     this.mode = 'intro';
     this.complete = this.armComplete();
     this.handle.pause();
@@ -411,6 +415,11 @@ export class VideoDriver implements ElementOutroDriver {
     return this.complete;
   }
 
+  /** Include the first trip through Middle. No independent timer or exit signal. */
+  limitLoopPasses(passes: number): void {
+    this.timedLoopPasses = passes;
+  }
+
   /** Hold the closing segment's first frame until the composition cursor starts the Outro. */
   parkBeforeOutro(): void {
     if (this.destroyed) return;
@@ -461,7 +470,12 @@ export class VideoDriver implements ElementOutroDriver {
     this.running = true;
     this.startedAt = this.now();
     this.lastTickNow = this.now();
-    this.handle.seek(this.o.outroStartMs / 1000);
+    if (
+      this.timedLoopPasses === null ||
+      Math.abs(this.handle.currentTime() * 1000 - this.o.outroStartMs) > 1
+    ) {
+      this.handle.seek(this.o.outroStartMs / 1000);
+    }
     this.handle.play();
     const done = new Promise<void>((res) => {
       this.outroResolve = res;
@@ -634,6 +648,28 @@ export class VideoDriver implements ElementOutroDriver {
     if (this.handle.seeking()) return; // a seek is settling — never stack another on top
     const expected = this.expectedClipMs(elapsedMs);
     const actualMs = this.handle.currentTime() * 1000;
+    // A media tick may precede the composition's final Middle tick. Never issue
+    // a backward wrap (including a drift correction) before the Outro handoff.
+    const span = this.o.loopEndMs - this.o.loopStartMs;
+    if (this.timedLoopPasses !== null && span > 0) {
+      const idleMs = elapsedMs - this.o.introDelayMs - (this.o.introEndMs - this.o.introStartMs);
+      const completed = Math.floor(idleMs / span);
+      if (completed >= this.timedLoopPasses) {
+        this.parkBeforeOutro();
+        return;
+      }
+      if (completed > this.elapsedPasses) {
+        this.elapsedPasses = completed;
+        this.seekAndPlay(expected);
+        return;
+      }
+      // When the decoder arrives first, wait for the frame clock's seam. The
+      // pass that has just started must never be mistaken for a finished pass.
+      if (actualMs >= this.o.loopEndMs && completed === this.timedLoopPasses - 1) {
+        this.parkBeforeOutro();
+        return;
+      }
+    }
     if (actualMs >= this.o.loopEndMs) {
       this.seekAndPlay(expected); // the WRAP is always issued (never run off the end), even in grace
     } else if (
@@ -710,9 +746,9 @@ export class VideoDriver implements ElementOutroDriver {
     }
     const span = this.o.loopEndMs - this.o.loopStartMs;
     if (span <= 0) return delay + introSpanMs;
-    // First-cycle phase that matches the media; the loop simply continues from there.
+    // Preserve completed timed passes through pause/resume and large-gap re-bases.
     const within = Math.min(Math.max(0, actualMs - this.o.loopStartMs), span);
-    return delay + introSpanMs + within;
+    return delay + introSpanMs + this.elapsedPasses * span + within;
   }
 
   private armComplete(): Promise<void> {

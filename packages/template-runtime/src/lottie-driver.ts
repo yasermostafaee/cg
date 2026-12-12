@@ -143,6 +143,7 @@ export class LottieDriver {
   private settledHold = false;
   /** D-187 — the unchecked once-only tail already reached its authored end. */
   private continuedToEnd = false;
+  private timedLoopPasses: number | null = null;
   private destroyed = false;
   /** Which segment `tick()` is driving: the intro/hold mapping or the outro mapping. */
   private mode: 'intro' | 'outro' = 'intro';
@@ -193,6 +194,7 @@ export class LottieDriver {
     this.running = false;
     this.settledHold = false;
     this.continuedToEnd = false;
+    this.timedLoopPasses = null;
     this.pausedElapsed = 0;
     this.mode = 'intro';
     this.complete = this.armComplete();
@@ -316,6 +318,11 @@ export class LottieDriver {
     return this.complete;
   }
 
+  /** Include the first trip through Middle. No independent timer or exit signal. */
+  limitLoopPasses(passes: number): void {
+    this.timedLoopPasses = passes;
+  }
+
   /**
    * D-125 §D6.2 — THE ELEMENT-OUTRO SEAM. Drive `[outroStart → op]` ONCE off the
    * injected clock, resolving at `op`. Called by the runtime's `out()` / `stop()`
@@ -396,7 +403,12 @@ export class LottieDriver {
    *
    * PURE: it reads `this.o` and its arguments, and touches no driver state.
    */
-  private clipPositionAt(elapsedMs: number, mode: 'intro' | 'outro', scrub = false): ClipPosition {
+  private clipPositionAt(
+    elapsedMs: number,
+    mode: 'intro' | 'outro',
+    scrub = false,
+    timedLoopPasses: number | null = null,
+  ): ClipPosition {
     const { ip, fr, speed, introEnd, holdBehavior, idleIn, idleOut, outroStart, op } = this.o;
     // media-phases-follow-composition — the WINDOW bounds. Both default to the clip's own
     // (`ip` / `op`), so every markers/manual clip maps exactly as it always has; a FOLLOW
@@ -445,6 +457,11 @@ export class LottieDriver {
       // Loop the idle segment: keep advancing, wrapping within [idleIn, idleOut).
       const span = idleOut - idleIn;
       const idleFrames = advanced - (introEnd - introStart);
+      // Park at the final seam, without firing content completion or wrapping
+      // back to idleIn on a tick preceding the composition's Outro.
+      if (timedLoopPasses !== null && idleFrames >= timedLoopPasses * span) {
+        return { frame: idleOut, phase: 'idle-loop' };
+      }
       return { frame: idleIn + (idleFrames % span), phase: 'idle-loop' };
     }
     // FREEZE — Follow parks at its derived Outro start; manual clips retain introEnd.
@@ -453,7 +470,12 @@ export class LottieDriver {
   }
 
   private tick(): void {
-    const pos = this.clipPositionAt(this.now() - this.startedAt, this.mode);
+    const pos = this.clipPositionAt(
+      this.now() - this.startedAt,
+      this.mode,
+      false,
+      this.timedLoopPasses,
+    );
     this.paint(pos.frame);
     if (pos.phase === 'outro-end') {
       // The FrameDriver.finishOnce pattern: stop ticking, then resolve — resolving

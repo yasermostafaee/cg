@@ -808,8 +808,8 @@ function HoldBehaviorRow({
     <InfoTip title="On hold">
       {behavior === 'freeze' ? (
         <p>
-          Playback moves through Hold start and pauses at Outro start. In Manual mode, press Stop to
-          play the Outro to the end.
+          Playback moves through Hold start and keeps its settled picture at Outro start. In Manual
+          mode, press Stop to play the Outro to the end.
         </p>
       ) : empty ? (
         <p>
@@ -1138,6 +1138,42 @@ export function PlayoutSection({ scene }: { scene: Scene }): JSX.Element {
             <p>
               The graphic stays visible for this time after all Hold drivers finish, then plays the
               Outro. Enter 60000 for one minute. Stop starts the Outro immediately.
+            </p>
+          </InfoTip>
+        </div>
+      )}
+
+      {showHoldMs && (
+        <div className={cls.infoRow}>
+          <span className={s.label}>timer start</span>
+          <Select
+            style={selectStyle}
+            aria-label="Hold timer start"
+            value={playout.holdTimerStart ?? 'auto'}
+            onChange={(e) => {
+              const origin = e.target.value;
+              designerStore.setPlayout({
+                holdTimerStart:
+                  origin === 'hold-start' || origin === 'outro-start' ? origin : undefined,
+              });
+            }}
+          >
+            <option value="auto">
+              Auto · {playout.holdBehavior === 'loop' ? 'Hold start' : 'Outro start'}
+            </option>
+            <option value="hold-start">Hold start</option>
+            <option value="outro-start">Outro start</option>
+          </Select>
+          <InfoTip title="Hold timer start">
+            <p>
+              <strong>Hold start</strong> counts the first pass through the Middle.
+            </p>
+            <p>
+              <strong>Outro start</strong> starts the timer after that first pass.
+            </p>
+            <p>
+              <strong>Loop middle</strong> finishes the current pass before the Outro. Freeze waits
+              at Outro start for any time left.
             </p>
           </InfoTip>
         </div>

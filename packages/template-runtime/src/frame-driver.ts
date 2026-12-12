@@ -11,7 +11,9 @@ export interface FrameDriverOptions {
    * building block for the IN→hold and OUT phases (D-020).
    */
   mode?: 'loop' | 'once';
-  /** Called once when a `'once'` range reaches its end. Ignored for `'loop'`. */
+  /** Optional finite loop count. Set before the first tick to avoid racing a timeout at the seam. */
+  loopPasses?: number;
+  /** Called once at the end of a single range or the final scheduled loop pass. */
   onEnd?: () => void;
   /** Inject `requestAnimationFrame`/`cancelAnimationFrame` + `now` for tests. */
   raf?: (cb: (timestamp: number) => void) => number;
@@ -65,6 +67,10 @@ export class FrameDriver {
       cancel: opts.cancel ?? ((h) => cancelAnimationFrame(h)),
       now: opts.now ?? (() => performance.now()),
     };
+    if (opts.mode === 'loop' && opts.loopPasses !== undefined) {
+      this.finishLoopAtElapsedFrame = opts.loopPasses * (opts.range.out - opts.range.in);
+      this.finishLoopCb = this.opts.onEnd;
+    }
   }
 
   start(): void {

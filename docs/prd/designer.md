@@ -7324,3 +7324,9 @@ the same element.
 - WHEN five images are set to two seconds each or 100 frames each at 50 fps THEN the review and converted video last ten seconds, with 100 frames of each image in order.
 - WHEN the author places the timed video THEN a shorter active composition extends automatically by default, a longer one remains unchanged, and undo reverses placement and extension together.
 - WHEN the author changes timing or exceeds the conversion budget THEN deduplication respects the effective rate and an oversized job is refused before conversion.
+
+## [~] D-226 — Choose when a timed Hold starts and finish the active Middle pass ⟨priority: high — owner, 2026-12-12⟩ — `openspec/changes/choose-timed-hold-start/`
+
+**What:** Save a per-composition timer origin in Playback. Auto uses Hold start for Loop middle and Outro start for Freeze. Authors can explicitly select either marker.
+
+**Acceptance:** Count in playback time and finish the initial traversal. A timed loop completes the current pass before flowing directly into Outro, including on the last forward pass of Loop cycle. An exact boundary never adds a pass. Freeze waits only for any remaining time. Pause preserves position and Stop remains immediate. Preview, Rehearse and exported players agree. The empty-content timed fallback respects the same origin.

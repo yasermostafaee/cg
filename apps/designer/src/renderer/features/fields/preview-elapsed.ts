@@ -4,6 +4,7 @@ import {
   playoutOf,
   delayMsOf,
   repeatOf,
+  timedHoldPlan,
   type Element,
   type Playout,
   type Scene,
@@ -94,7 +95,7 @@ export function canvasDisplayFrame(scene: Scene, runtimeFrame: number, elapsedMs
   const frameMs = 1000 / scene.frameRate;
   const introMs = Math.max(0, outPoint - range.in) * frameMs;
   const outroMs = Math.max(0, range.out - outPoint) * frameMs;
-  const holdMs = Math.max(0, playout.holdMs ?? 0);
+  const holdMs = afterFirstPassMs(scene, playout);
   const passMs = introMs + holdMs + outroMs;
   const elapsed = Math.max(0, elapsedMs);
 
@@ -147,6 +148,16 @@ export function canvasDisplayLimitMs(scene: Scene): number | null {
   return finiteAutoLifecycleLimitMs(scene);
 }
 
+/** The opening Middle already occupies its authored frames in the forward pass. */
+function afterFirstPassMs(scene: Scene, playout: Playout): number {
+  const middle =
+    scene.lifecycle?.contentStart === undefined
+      ? 0
+      : Math.max(0, scene.lifecycle.outPoint - scene.lifecycle.contentStart);
+  const { passes, waitMs } = timedHoldPlan(playout, middle, scene.frameRate);
+  return waitMs + ((passes - 1) * middle * 1000) / scene.frameRate;
+}
+
 function finiteAutoLifecycleLimitMs(scene: Scene): number | null {
   const playout = playoutOf(scene);
   const range = activeRangeOf(scene);
@@ -154,7 +165,7 @@ function finiteAutoLifecycleLimitMs(scene: Scene): number | null {
   const passMs =
     ((Math.max(0, outPoint - range.in) + Math.max(0, range.out - outPoint)) / scene.frameRate) *
       1000 +
-    Math.max(0, playout.holdMs ?? 0);
+    afterFirstPassMs(scene, playout);
   if (playout.mode === 'auto-out') return passMs;
 
   const repeats = repeatOf(playout);
