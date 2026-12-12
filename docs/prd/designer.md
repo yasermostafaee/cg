@@ -6048,8 +6048,9 @@ composition**, treat media as opaque and derive Intro, middle and Outro only fro
 Content start and Out point. Author Freeze or Loop middle only in composition Playback, show the
 effective media Hold as read-only time/conformed-frame state, and move timing teaching behind an
 information icon. Under Freeze, every Follow element derives its held picture from composition Out
-point; there is no media-specific Freeze-frame exception. Keep legacy manual phases editable outside
-Follow and keep **drives hold** only in the composition Playback checklist.
+point. There is no media-specific Freeze-frame exception. Keep **drives hold** only in the
+composition Playback checklist. B-489 keeps stored Video phases active and read-only.
+Manual Lottie phases remain editable outside Follow.
 
 ## [!] D-177 — Audition Live Sources with picture and sound before air ⟨priority: high — blocked on a Playout preview contract, 2026-11-02⟩
 

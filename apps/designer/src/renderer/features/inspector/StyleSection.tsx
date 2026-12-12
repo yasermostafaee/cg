@@ -2204,17 +2204,16 @@ function VideoFollowPanel({
           designerStore.updateElement(id, { phases: nextPhases } as Partial<Element>);
         }}
       >
-        Detach — edit as manual
+        Detach
       </Button>
     </div>
   );
 }
 
 /**
- * D-128 Phase 3 — the imported-clip inspector (decision (d)). Exposes the poster
- * frame (mid-clip, following the In point), the MANUAL phase marks in the clip's
- * OWN time space (ms), hold behaviour (default loop), and `drivesHold` (default
- * off). It surfaces the stored provenance READ-ONLY (decision (e)) and never
+ * D-128 / B-489 — video timing is authored through Follow composition. Old
+ * marks and the timing captured by Detach apply while the clip is detached.
+ * The Inspector shows the stored provenance read-only and never
  * exposes the clip's inner content (opaque by design). Transform/opacity/filter
  * keyframe rows come from the shared Transform + Filter sections (field-registry
  * `video: UNIVERSAL_ONLY`). Playback lifecycle is Phase 4.
@@ -2395,22 +2394,6 @@ function VideoSections({
         : followTiming.holdMs
       : posterTimeMs(duration, follows ? undefined : phases?.introEnd);
 
-  /** Commit a phase-mark edit, clamped to [0, duration] and keeping introEnd ≤ outroStart. */
-  function commitPhase(next: { introEnd?: number; outroStart?: number }): void {
-    if (phases === undefined) return;
-    const clamp = (v: number): number => Math.min(Math.max(0, Math.round(v)), duration);
-    let introEnd = clamp(next.introEnd ?? phases.introEnd ?? Math.round(duration / 2));
-    let outroStart = clamp(next.outroStart ?? phases.outroStart ?? duration);
-    // keep the invariant: whichever mark the operator moved wins, the other yields.
-    if (introEnd > outroStart) {
-      if (next.introEnd !== undefined) outroStart = introEnd;
-      else introEnd = outroStart;
-    }
-    designerStore.updateElement(id, {
-      phases: { ...phases, introEnd, outroStart },
-    } as Partial<Element>);
-  }
-
   return (
     <>
       <CollapseSection title="Video" defaultExpanded>
@@ -2455,8 +2438,6 @@ function VideoSections({
             >
               No phase marks — the whole clip plays as the intro.
             </StateLine>
-            {/* D-176 — phase-less clips have one truthful authoring path. Existing manual marks
-                remain editable below for stored projects; the Inspector no longer invents them. */}
             <Button
               variant="primary"
               size="lg"
@@ -2479,35 +2460,7 @@ function VideoSections({
           />
         ) : (
           <>
-            <NumberField
-              label="in point"
-              value={phases.introEnd ?? Math.round(duration / 2)}
-              step={100}
-              min={0}
-              max={duration}
-              suffix="ms"
-              onCommit={(v) => commitPhase({ introEnd: v })}
-            />
-            <NumberField
-              label="out point"
-              value={phases.outroStart ?? duration}
-              step={100}
-              min={0}
-              max={duration}
-              suffix="ms"
-              onCommit={(v) => commitPhase({ outroStart: v })}
-            />
-            <span className={lt.compEquiv}>
-              Poster frame: {(posterMs / 1000).toFixed(2)} s (the In point)
-            </span>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                designerStore.updateElement(id, { phases: undefined } as Partial<Element>)
-              }
-            >
-              Clear phase marks
-            </Button>
+            <span className={lt.compEquiv}>Saved video timing</span>
             <Button
               variant="primary"
               size="lg"

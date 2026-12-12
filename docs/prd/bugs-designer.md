@@ -5087,6 +5087,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Grow and shrink the box during input. Keep the Auto anchor still, respect explicit line breaks and preserve Fixed editing.
 
+## [~] B-489 — Remove manual video timing controls ⟨priority: medium⟩ — `openspec/changes/simplify-video-timing-inspector/`
+
+**Repro / Actual:** A detached video shows a manual editor. After testing direct manual creation the owner withdrew the request for editable video boundaries and frame equivalents.
+
+**Expected / regression:** Keep Follow composition. Remove Add phase marks and both manual fields for all Video states. Keep old timing effective until changed. Remove Clear phase marks from saved and detached Video states. Keep Detach without promising an editor. Lottie is unchanged.
+
 ## [~] B-492 — Rehearse jumps to Outro start during a Manual Follow entrance ⟨priority: high⟩ — `openspec/changes/advance-manual-follow-ruler/`
 
 **Repro / Actual:** Place a 271-frame Follow clip at 25 fps with Manual Freeze and automatic Hold start. The picture plays properly but the ruler jumps to frame 218 on Play.

@@ -12,6 +12,7 @@
 
 - [x] 2.1 Remove **Add phase marks/markers** from phase-less Video and Lottie states.
 - [x] 2.2 Keep **Follow composition** as the single phase-authoring action and update contextual copy.
+- [x] 2.2a B-489 retires manual Video fields, preserving legacy timing without a manual editor.
 - [x] 2.3 Remove media-level On hold authoring; Follow SHALL NOT read media markers/manual phases to
       choose composition Freeze or the Middle range.
 - [x] 2.4 Render the accepted hold-to-outro seam as neutral information while preserving red warning

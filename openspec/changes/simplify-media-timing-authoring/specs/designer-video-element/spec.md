@@ -6,7 +6,7 @@
 
 When a Video has no manual phase mapping, the Inspector SHALL offer **Follow composition** as the only
 action that creates timing. It SHALL NOT offer an action that seeds guessed manual phase marks.
-Existing manual mappings SHALL remain visible and editable, and attaching or detaching Follow SHALL
+Existing manual mappings SHALL remain effective without editable inputs (B-489), and Follow SHALL
 preserve the existing compatibility contract.
 
 Under Follow, the effective middle range SHALL be derived only from the composition's Content start
@@ -25,10 +25,10 @@ from the composition Playback checklist.
 - **THEN** the Inspector offers **Follow composition**, does not offer **Add phase marks**, and does
   not write phase data merely by rendering
 
-#### Scenario: Existing manual phases remain editable
+#### Scenario: Existing manual phases remain effective
 
 - **WHEN** an older project contains a manual Video phase mapping
-- **THEN** its in/out inputs remain editable and it can still attach to Follow
+- **THEN** its saved timing remains active without in/out inputs and it can still attach to Follow
 
 #### Scenario: Follow remains detachable before lifecycle anchors exist
 

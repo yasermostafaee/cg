@@ -13,8 +13,8 @@ accepted hold-to-outro seam is styled like an error.
 
 - A marker-less/phase-less Video or Lottie offers **Follow composition** as its only phase-authoring
   action. The Inspector no longer creates guessed manual phase marks.
-- Existing manual and marker-sourced phases remain schema/runtime compatible and editable. They can
-  still be attached to Follow or detached back to manual; no stored project is migrated or rewritten.
+- Existing manual and marker-sourced phases remain schema/runtime compatible. B-489 retains editing
+  for Lottie only. Both can still attach and detach. Existing projects require no migration.
 - Under Follow, media timing remains read-only. The composition Playback section is the only place
   that authors Freeze or Loop middle and its repeat participants.
 - Composition Freeze holds every element at the composition Out point; a Follow media Inspector may

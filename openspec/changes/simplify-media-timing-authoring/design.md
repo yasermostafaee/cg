@@ -5,9 +5,9 @@
 ### 1. Do not remove the manual phase model
 
 The simplification is an authoring-surface change, not a schema migration. Existing projects may
-carry manual Video/Lottie phase values or bodymovin marker phases. Those values remain readable,
-editable and playable, and the existing **Detach — edit as manual** path remains available. Only the
-button that invents a new manual seed for a phase-less clip is removed.
+carry manual Video/Lottie phase values or bodymovin marker phases. Those values remain playable.
+B-489 removes the Video manual editor, retaining **Detach** and the saved timing. Lottie keeps
+its editor. Neither kind has a button to invent new marks.
 
 ### 2. Follow is the only new timing path for a phase-less clip
 

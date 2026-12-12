@@ -713,6 +713,11 @@
               "ar": "يبقى حجم معاينة الفيديو في لوحة الخصائص ثابتًا عند تغيير التوقيت."
             },
             {
+              "fa": "برای زمان‌بندی ویدئو از Follow composition استفاده کنید. زمان‌بندی قبلی ویدئوها حفظ می‌شود.",
+              "en": "Use Follow composition for video timing. Existing video timing is preserved.",
+              "ar": "استخدم ربط الفيديو بالتكوين لضبط التوقيت. يحتفظ كل فيديو بتوقيته السابق."
+            },
+            {
               "fa": "در ویدئوهای متصل به کامپوزیشن، تأخیر شروع خروج را به میلی‌ثانیه وارد کنید. زمان‌بندی پروژه‌های قبلی حفظ می‌شود.",
               "en": "Enter the Outro delay for a video following the composition in milliseconds. Existing projects keep their timing.",
               "ar": "أدخل تأخير خروج الفيديو المرتبط بالتكوين بالمللي ثانية. تحتفظ المشاريع السابقة بتوقيتها."

@@ -211,10 +211,11 @@ these driver facts exactly, per kind.
 - The phase-source control gains "Follow composition" for both media kinds — same presentation in
   `LottieSections` and `VideoSections`. **The affordances are BUTTONS, not a select** (the brief's
   shorthand said "select", but the shipped phase-source control is state+buttons — Add phase
-  markers / Clear phase marks / a "from markers" row the E2E asserts by text — and the follow
+  markers and Clear phase marks were removed from Video by D-176 and B-489 — and the follow
   transitions are ONE-WAY gestures a select would misrepresent: `markers` is not re-enterable
   after a Detach bakes over it, and leaving follow is a bake, not a toggle). Every state gains a
-  "Follow composition" button; the follow state carries "Detach — edit as manual".
+  "Follow composition" button. The follow state carries "Detach" on Video (B-489)
+  and "Detach — edit as manual" on Lottie.
 - Detach bakes the derived HOLD into the manual model: `introEnd = outroStart = H`, `source:
 'manual'`, `holdAt` KEPT (re-attaching restores the same hold time). The offset intro and
   bounded outro are FOLLOW-ONLY capabilities the manual model cannot express — leaving follow

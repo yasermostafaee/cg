@@ -58,7 +58,7 @@
 ## 5. Inspector (both kinds, same presentation)
 
 - [x] 5.1 "Follow composition" affordance (a BUTTON — see design §9 for why not a select) in
-      every state of both kinds; "Detach — edit as manual" in the follow state bakes
+      every state of both kinds. Detach (B-489 leaves manual editing to Lottie) bakes
       `introEnd = outroStart = H` (`holdAt` kept) and re-enables the inputs.
 - [x] 5.2 Under follow: derived window read-only with comp equivalents; ONE editable "hold at"
       input seeded from the shared poster/midpoint helper (reused, not copied); clear reverts to

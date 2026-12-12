@@ -6,13 +6,13 @@ import type { AssetMeta } from '@cg/shared-ipc';
 import type { Scene, VideoElement } from '@cg/shared-schema';
 import { MemoryKv, MemoryWorkspace } from '@cg/storage';
 import { ProjectStore } from '../src/platform/ProjectStore.js';
-import { designerStore } from '../src/renderer/state/store.js';
+import { designerStore, editSceneOf } from '../src/renderer/state/store.js';
 import { defaultVideo } from '../src/renderer/state/element-defaults.js';
 import { StyleSection } from '../src/renderer/features/inspector/StyleSection.js';
 
 /**
  * D-128 Phase 3 / D-187 — the video element Inspector: poster preview, the
- * manual phase marks (ms), and the read-only provenance note. Hold behaviour
+ * preserved timing in older projects, and the read-only provenance note. Hold behaviour
  * and Hold participation are authored once in the composition Playback panel.
  */
 
@@ -111,17 +111,42 @@ describe('VideoSections inspector (D-128 Phase 3)', () => {
     );
     expect(addBtn).toBeUndefined();
     expect(followBtn).toBeTruthy();
-    // no in/out inputs until phases exist
     expect(c.querySelector('[aria-label="in point"]')).toBeNull();
+    expect(c.querySelector('[aria-label="out point"]')).toBeNull();
   });
 
-  it('with phase marks: exposes manual in/out point inputs (ms) and the poster-frame readout', async () => {
-    const c = await render(el({ phases: { introEnd: 8000, outroStart: 30_000 } }));
-    expect(c.querySelector('[aria-label="in point"]')).not.toBeNull();
-    expect(c.querySelector('[aria-label="out point"]')).not.toBeNull();
-    expect((c.querySelector('[aria-label="in point"]') as HTMLInputElement).value).toBe('8000');
-    // poster follows the In point (8.00 s), per decision (a)
-    expect(c.textContent).toContain('Poster frame: 8.00 s');
+  it('preserves legacy timing and seeks its poster without offering manual edits', async () => {
+    const video = el({ phases: { introEnd: 8000, outroStart: 30_000 } });
+    designerStore.addElement(video);
+    const stored = () => {
+      const state = designerStore.get();
+      const scene = editSceneOf(state.scene, state.activeCompositionId);
+      const clip = scene?.layers.flatMap((layer) => layer.children).find((v) => v.id === video.id);
+      if (clip?.type !== 'video') throw new Error('Missing video layer');
+      return clip.phases;
+    };
+    const c = await render(video);
+    expect(stored()).toEqual({ introEnd: 8000, outroStart: 30_000 });
+    expect(c.textContent).toContain('Saved video timing');
+    expect(c.textContent).not.toContain('Add phase marks');
+    expect(c.textContent).not.toContain('Poster frame:');
+    expect(c.querySelector('[aria-label="in point"]')).toBeNull();
+    expect(c.querySelector('[aria-label="out point"]')).toBeNull();
+    // Signal metadata availability and verify the actual seek request for the old In point.
+    const poster = c.querySelector('video');
+    if (!poster) throw new Error('Missing video poster');
+    Object.defineProperty(poster, 'duration', { value: 40 });
+    Object.defineProperty(poster, 'readyState', { value: 2 });
+    poster.dispatchEvent(new Event('loadedmetadata'));
+    await Promise.resolve();
+    expect(poster.currentTime).toBe(8);
+    poster.dispatchEvent(new Event('seeked'));
+    const buttons = [...c.querySelectorAll('button')];
+    expect(buttons.some((b) => b.textContent?.trim() === 'Clear phase marks')).toBe(false);
+    const follow = buttons.find((b) => b.textContent?.trim() === 'Follow composition');
+    if (!follow) throw new Error('Missing Follow composition');
+    act(() => follow.click());
+    expect(stored()).toEqual({ source: 'composition', introEnd: 8000, outroStart: 30_000 });
   });
 
   it('never exposes the clip inner content (opaque by design) — no source-editing field', async () => {

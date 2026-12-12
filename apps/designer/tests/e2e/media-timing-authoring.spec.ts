@@ -7,8 +7,8 @@ import { expect, test, type DesignerApp } from './fixtures/designer.js';
 
 /**
  * D-176 — the real Inspector has one phase-authoring path for an unmarked media clip. This spec
- * also proves the compatibility path: Detach exposes manual inputs, while Follow ignores media
- * markers and reads Freeze/Loop from the composition Playback section.
+ * also proves the compatibility path. Detach exposes editable timing only for Lottie. A video's
+ * saved timing remains effective until the author reconnects the composition.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -494,6 +494,56 @@ test.describe('D-176 — one clear Follow composition path', () => {
     await app.inspector.getByRole('button', { name: 'Follow composition' }).click();
     await expect(app.inspector.getByRole('combobox', { name: 'On hold' })).toHaveCount(0);
     await expect(app.inspector.getByTestId('follow-window')).toContainText('loops middle');
+  });
+
+  test('Video Detach preserves its timings in the exported scene without manual inputs', async ({
+    app,
+    page,
+  }) => {
+    test.setTimeout(55_000);
+    await createFollowProject(app, 'SavedVideoTiming');
+    await app.setPlayoutTiming('manual');
+    await importAndPlaceVideo(app);
+    const follow = app.inspector.getByRole('button', { name: 'Follow composition', exact: true });
+    const clear = app.inspector.getByRole('button', { name: 'Clear phase marks', exact: true });
+    const saved = app.inspector.getByText('Saved video timing', { exact: true });
+    const noManualEditor = async () => {
+      await expect(app.inspector.getByRole('button', { name: 'Add phase marks' })).toHaveCount(0);
+      await expect(app.inspector.getByLabel('in point', { exact: true })).toHaveCount(0);
+      await expect(app.inspector.getByLabel('out point', { exact: true })).toHaveCount(0);
+    };
+    await expect(follow).toBeEnabled();
+    await noManualEditor();
+    await follow.click();
+    const detach = app.inspector.getByRole('button', { name: 'Detach', exact: true });
+    await expect(detach).toBeEnabled();
+    await noManualEditor();
+    await detach.click();
+    await expect(saved).toBeVisible();
+    await expect(follow).toBeEnabled();
+    await expect(clear).toHaveCount(0);
+    await noManualEditor();
+    const download = page.waitForEvent('download');
+    await app.compositionActionBar.getByRole('button', { name: 'Export .vcg' }).click();
+    const { scene } = await unpack(readFileSync(await (await download).path()));
+    const video = scene.layers
+      .flatMap((layer) => layer.children)
+      .find((element) => element.type === 'video');
+    if (!video || !scene.lifecycle) throw new Error('Missing clip or composition anchors');
+    const outroMs = ((scene.frameRange.out - scene.lifecycle.outPoint) * 1000) / scene.frameRate;
+    expect(scene.lifecycle.contentStart).toBe(0);
+    expect(video.phases).toEqual({
+      source: 'manual',
+      introEnd: 0,
+      outroStart: Math.max(0, Math.round(video.durationMs - outroMs)),
+    });
+    await follow.click();
+    await expect(detach).toBeVisible();
+    await detach.click();
+    await expect(saved).toBeVisible();
+    await expect(clear).toHaveCount(0);
+    await expect(follow).toBeEnabled();
+    await noManualEditor();
   });
 
   test('a phase-less Video uses the same Follow-only authoring path', async ({ app }) => {
