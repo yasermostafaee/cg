@@ -698,6 +698,11 @@
               "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
             },
             {
+              "fa": "کلیک روی فضای تیرهٔ بیرون پنجره‌های Designer دیگر پنجره را نمی‌بندد و تغییرات شما حفظ می‌شود.",
+              "en": "Clicking the dimmed area outside a Designer dialog keeps the dialog open and preserves your edits.",
+              "ar": "تبقى نوافذ Designer مفتوحة وتحتفظ بتعديلاتك عند النقر على المساحة الداكنة خارجها."
+            },
+            {
               "fa": "در Rehearse، با زدن Stop پیش از مکث هم حرکت خروج اجرا می‌شود و نشانگر همراه تصویر پیش می‌رود.",
               "en": "Rehearse plays the exit even when you press Stop before Hold. The playhead follows the picture.",
               "ar": "تعرض البروفة حركة الخروج حتى عند الضغط على Stop قبل التثبيت، ويتابع المؤشر الصورة."

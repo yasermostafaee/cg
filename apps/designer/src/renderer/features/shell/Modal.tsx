@@ -14,8 +14,8 @@ const FOCUSABLE =
  * Shared modal shell so every dialog looks and behaves the same: a dimmed
  * backdrop, a centered card with a title + close (✕) icon header, an optional
  * scrolling body, and an optional right-aligned footer for action buttons
- * (built with {@link ModalButton}). Closes on Escape, backdrop click, and the
- * ✕ icon. Rendered through a portal so it escapes any stacking context.
+ * (built with {@link ModalButton}). Escape and the ✕ icon dismiss the dialog.
+ * Rendered through a portal so it escapes any stacking context.
  *
  * `B-319` — the footer keeps its buttons inside the card: one row while one row
  * holds them, a column of full-width buttons when it does not (`s.actionRow`).
@@ -31,8 +31,6 @@ interface ModalProps {
   width?: number | string;
   /** Accessible label; defaults to `title`. */
   ariaLabel?: string;
-  /** Dismiss when the backdrop is clicked (default true). */
-  closeOnBackdrop?: boolean;
   /** Minimum height of the scrolling body, so short dialogs aren't cramped. */
   minBodyHeight?: number | string;
   /** Optional card maximum height. Most dialogs keep the shared 82vh default. */
@@ -48,7 +46,6 @@ export function Modal({
   footer,
   width = 'min(440px, 92vw)',
   ariaLabel,
-  closeOnBackdrop = true,
   minBodyHeight,
   maxHeight,
   fullScreen = false,
@@ -120,7 +117,10 @@ export function Modal({
     <div
       className={s.backdrop}
       onPointerDown={(e) => {
-        if (closeOnBackdrop && e.target === e.currentTarget) onClose();
+        if (e.target !== e.currentTarget) return;
+        // Keep the draft and focused field intact, including in nested dialogs.
+        e.preventDefault();
+        e.stopPropagation();
       }}
     >
       <div

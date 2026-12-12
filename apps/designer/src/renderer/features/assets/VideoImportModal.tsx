@@ -856,7 +856,6 @@ export function VideoImportModal(props: {
       onClose={busy ? cancel : props.onClose}
       footer={footer}
       width="min(560px, 94vw)"
-      closeOnBackdrop={!busy}
     >
       <div className={s.body}>
         {phase.kind === 'probing' && (
