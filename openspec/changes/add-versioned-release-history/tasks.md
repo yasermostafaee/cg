@@ -40,6 +40,16 @@
       views from the same notes. The local zip's three installer hashes also match
       `05afee24`. Both app-version suites passed on Windows. The public page starts
       with `1.3.0` and only the applications include the internal `1.3.1` changes.
+- [x] 1.18 Set the requested customer version to `1.4.0`. The owner plans delivery
+      after verification. Use `prepared` until handover is confirmed. The range from
+      `05afee24` adds compatible image, timing, layout and scheduling capabilities.
+      Existing projects retain saved timing and new exports declare required engine support.
+      Keep engine capability versions independent of the product number.
+      The four-page installation guide calls for matching Control and Bridge minor versions.
+      All 106 release tests and 16 focused Windows browser checks passed. Both production
+      apps and the public history carry identical notes without a candidate label on 1.4.0.
+- [ ] 1.19 Verify the three installer identities, the included installation PDF, local
+      documentation and completed Windows and Linux runs for the customer build.
 
 ## 2. Generator and delivery
 

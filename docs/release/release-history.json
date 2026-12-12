@@ -3,256 +3,16 @@
   "product": "APASAI CG",
   "releases": [
     {
-      "version": "1.3.0",
+      "version": "1.4.0",
       "title": {
-        "fa": "نسخهٔ ۱.۳.۰",
-        "en": "Release 1.3.0",
-        "ar": "الإصدار 1.3.0"
+        "fa": "زمان‌بندی پخش و آماده‌سازی تصاویر",
+        "en": "Playback timing and image preparation",
+        "ar": "توقيت التشغيل وتجهيز الصور"
       },
-      "status": "published",
-      "summary": {
-        "fa": "چیدمان تا شش قاب، کنترل مستقل صدای فهرست پخش و قاب‌ها، نمایش تصویر فهرست در پس‌زمینهٔ پیش‌نمایش و راهنماهای مصور آفلاین.",
-        "en": "Layouts support six plates, separate Playlist and plate audio, a clean Playlist background in Preview and illustrated offline guides.",
-        "ar": "تدعم التخطيطات ستة إطارات مع تحكم منفصل في صوت قائمة التشغيل والإطارات وخلفية من قائمة التشغيل في المعاينة وأدلة مصوّرة تعمل دون اتصال."
-      },
-      "features": [
-        {
-          "title": {
-            "fa": "راهنمای استفاده",
-            "en": "User guides",
-            "ar": "أدلة الاستخدام"
-          },
-          "items": [
-            {
-              "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
-              "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
-              "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
-            },
-            {
-              "fa": "هر راهنما با معرفی محیط و یک تمرین ساده شروع می‌شود. در راهنمای انگلیسی و عربی Designer، نوشته‌ها و داده‌های نمونه در تصویرهای آموزشی هم به زبان راهنما هستند.",
-              "en": "Each guide opens with a workspace introduction and a first exercise. English and Arabic Designer illustrations use examples authored in the reader’s language.",
-              "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
-            },
-            {
-              "fa": "داخل هر راهنما راست‌کلیک کنید و «چاپ» را بزنید تا فصل باز چاپ شود. از منوی چاپ بالای راهنما می‌توانید کل راهنما را هم به زبان انتخابی چاپ کنید. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
-              "en": "Right-click inside either guide and choose Print to print the open chapter. Use the Print menu at the top of the guide to print the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
-              "ar": "انقر بزر الفأرة الأيمن داخل أيٍّ من الدليلين واختر «طباعة» لطباعة الفصل المفتوح. يمكنك طباعة الدليل كاملاً باللغة المحددة من قائمة الطباعة أعلى الدليل. يتوزع النص والصور والجداول على صفحات الورق."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "تاریخچهٔ نسخه‌ها",
-            "en": "Version history",
-            "ar": "سجل الإصدارات"
-          },
-          "items": [
-            {
-              "fa": "تاریخچهٔ نسخه‌ها قابلیت‌ها و رفع باگ‌ها را بر اساس موضوع گروه‌بندی می‌کند. عنوان و تعداد تغییرات دیده می‌شود و با باز کردن هر موضوع، جزئیات در دسترس است.",
-              "en": "Version history groups features and fixes by topic. Each topic shows its title and change count and expands to reveal the individual notes.",
-              "ar": "يجمع سجل الإصدارات الميزات وإصلاحات الأخطاء حسب الموضوع. يعرض كل موضوع عنوانه وعدد التغييرات، ويمكن فتحه لعرض التفاصيل."
-            },
-            {
-              "fa": "مودال تاریخچه با زبان رابط برنامه باز می‌شود. خواننده می‌تواند همان‌جا زبان تاریخچه را تغییر دهد.",
-              "en": "The version history dialog opens in the app's interface language and has its own language switch.",
-              "ar": "يفتح مربع سجل الإصدارات بلغة واجهة التطبيق، ويمكن للقارئ تغيير لغته من داخله."
-            },
-            {
-              "fa": "در تاریخچهٔ عمومی فقط تاریخ انتشار عمومیِ ثبت‌شده نمایش داده می‌شود. تاریخ‌های تحویل مشتری در سوابق داخلی باقی می‌مانند.",
-              "en": "Public history shows a release date when one is recorded. Customer handover dates are kept in the internal release record.",
-              "ar": "يعرض سجل الإصدارات العام تاريخ النشر عند تسجيله. وتبقى تواريخ التسليم للعملاء في سجل الإصدار الداخلي."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "چیدمان چندقابه",
-            "en": "Multi-plate layouts",
-            "ar": "التخطيطات متعددة الإطارات"
-          },
-          "items": [
-            {
-              "fa": "در بخش قالب‌ها، ساخت، ویرایش و رونوشت چیدمان چندقابه با عنوان‌های هماهنگ در دکمه‌ها و پنجرهٔ ویرایش نمایش داده می‌شوند.",
-              "en": "The Templates catalogue and editor use matching multi-plate labels for creating, editing and duplicating layouts.",
-              "ar": "تستخدم قائمة القوالب ومحرّر التخطيط تسميات متطابقة لإنشاء التخطيطات متعددة الإطارات وتعديلها ونسخها."
-            },
-            {
-              "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
-              "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
-              "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
-            },
-            {
-              "fa": "در مجوزهای هر قاب می‌توان اجازهٔ هم‌پوشانی هنگام جابه‌جایی یا تغییر اندازه را فعال کرد. موقعیت روی آنتن از ترتیب قاب‌ها در قالب پیروی می‌کند.",
-              "en": "Each plate has an optional operator permission to finish a move or resize overlapping another plate. Programme uses the template's plate order.",
-              "ar": "يمكن السماح للمشغّل لكل إطار بإنهاء نقله أو تغيير حجمه بحيث يتداخل مع إطار آخر. يتبع خرج البرنامج ترتيب الإطارات في القالب."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "پس‌زمینهٔ پیش‌نمایش",
-            "en": "Preview background",
-            "ar": "خلفية المعاينة"
-          },
-          "items": [
-            {
-              "fa": "در PVW می‌توانید تصویر زنده و بی‌صدای لیست پخش کانال را پشت قالب ببینید تا جای گرافیک روی تصویر مشخص شود. شطرنجی پس‌زمینهٔ پیش‌فرض است و هنگام قطع تصویر لیست پخش هم نمایش داده می‌شود.",
-              "en": "PVW can show the channel’s clean Playlist picture behind a template to check placement. The picture is silent. The checkerboard is the default and returns when the picture is unavailable.",
-              "ar": "يمكن عرض الصورة الأصلية لقائمة تشغيل القناة خلف القالب في PVW للتحقق من موضع الرسوم من دون صوت. الخلفية المربّعة هي الافتراضية وتظهر عند تعذّر عرض الصورة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "صدای خروجی برنامه",
-            "en": "Programme audio",
-            "ar": "صوت خرج البرنامج"
-          },
-          "items": [
-            {
-              "fa": "اگر Playout از قطع صدا پشتیبانی کند، اپراتور می‌تواند صدای اصلی لیست پخش را حتی در پریستی که تصویر لیست پخش را ندارد قطع کند. این تنظیم در فوکوس هم در دسترس است.",
-              "en": "With a compatible Playout, the operator can silence the original Playlist across presets and Focus, including a preset that does not show the Playlist picture.",
-              "ar": "مع نظام بث يدعم الكتم، يمكن للمشغّل إسكات خرج قائمة التشغيل الأصلي في الإعدادات المسبقة وأثناء التركيز، حتى عندما لا يعرض التخطيط صورة القائمة."
-            },
-            {
-              "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
-              "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
-              "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
-            },
-            {
-              "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
-              "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
-              "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
-            },
-            {
-              "fa": "در پنجرهٔ صدای قاب‌های زنده، لیست پخش هم لغزندهٔ درصدی و دکمه‌های ON، OFF و SOLO دارد. ۱۰۰٪ سطح اصلی است. سولو کردن لیست پخش، قاب‌های همان چیدمان را بی‌صدا می‌کند و سولو کردن یک قاب، صدای لیست پخش را هم می‌بندد.",
-              "en": "The original Playlist now shares the live plate mixer with a percentage fader and ON, OFF and SOLO. 100% is unity. Soloing the Playlist silences the plates on that layout, and soloing a plate silences the Playlist too.",
-              "ar": "لقائمة التشغيل الأصلية منزلق نسبة مئوية وأزرار ON وOFF وSOLO في مازج الإطارات الحية. تعادل ١٠٠٪ المستوى الأصلي. يكتم التشغيل المنفرد للقائمة إطارات التخطيط، ويكتم التشغيل المنفرد لإطار صوت القائمة أيضاً."
-            }
-          ]
-        }
-      ],
-      "fixes": [
-        {
-          "title": {
-            "fa": "ظاهر و چیدمان رابط",
-            "en": "Interface layout and styling",
-            "ar": "مظهر الواجهة وتخطيطها"
-          },
-          "items": [
-            {
-              "fa": "در پنل ویژگی‌ها، بالای زمان‌بندی و دیگر بخش‌ها یک خط جداکننده دیده می‌شود و فاصلهٔ بخش‌های بسته یکسان است.",
-              "en": "Inspector dividers now include the line above Timing, with consistent spacing between collapsed sections.",
-              "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
-            },
-            {
-              "fa": "در CG Control، نوار ابزار لایه‌ها فضای کمتری می‌گیرد. در پنل ویژگی‌ها با عرض معمول، چهار دکمهٔ پریست در یک ردیف جا می‌شوند.",
-              "en": "The Layers toolbar leaves more room for layer rows. Four preset buttons now fit on one row in the Inspector at its usual width.",
-              "ar": "يشغل شريط أدوات الطبقات مساحة أقل، فتظهر صفوف أكثر. وعند عرض لوحة الخصائص المعتاد، تتّسع لِأربعة أزرار إعدادات مسبقة في صف واحد."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها، فیلدهایی که نمایش ارقامشان تابع زبان صفحه‌کلید است، هنگام تغییر زبان صفحه‌کلید ارقام جدید را با همان زبان وارد می‌کنند.",
-              "en": "Inspector fields set to follow the keyboard now use the active keyboard's digits as you type, including after switching input languages.",
-              "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
-            },
-            {
-              "fa": "نام‌های بلند در ستون منبعِ فهرست قاب‌های زنده جا می‌گیرند. اگر Playout تغییر صدای لیست پخش را رد کند، سطح تأییدشده دوباره نمایش داده می‌شود.",
-              "en": "Long source names stay within the Live plates column. If Playout refuses a volume change, the Playlist fader returns to the last confirmed level.",
-              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. إذا رفض نظام البث تغيير مستوى الصوت، يعود منزلق القائمة إلى آخر مستوى مؤكّد."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
-              "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
-              "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها با عرض معمول، دکمه‌های ورق زدن، شمارهٔ صفحه و دکمهٔ «برو» در یک ردیف جا می‌گیرند، حتی وقتی کتاب بیش از صد صفحه دارد.",
-              "en": "In the default Inspector, Previous, the page number, Next and Go fit on one line, including in books with more than 100 pages.",
-              "ar": "في لوحة الخصائص بعرضها المعتاد، تظهر أزرار السابق والتالي والانتقال ورقم الصفحة في صف واحد، حتى في الكتب التي تتجاوز مئة صفحة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "حرکت قاب‌های زنده",
-            "en": "Live frame movement",
-            "ar": "حركة الإطارات الحيّة"
-          },
-          "items": [
-            {
-              "fa": "در CG Designer، مجوز چیدمان خودکار قاب‌ها در تنظیمات همان پریست نمایش داده می‌شود. هر پریست مجوز مستقل خود را دارد.",
-              "en": "CG Designer shows the Auto layout permission in the Inspector for the individual preset it controls.",
-              "ar": "يعرض CG Designer إذن التخطيط التلقائي في لوحة خصائص الإعداد المسبق الذي ينطبق عليه."
-            },
-            {
-              "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
-              "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
-              "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
-            },
-            {
-              "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
-              "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
-              "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "نصب و اجرای نخست",
-            "en": "Installation and first launch",
-            "ar": "التثبيت والتشغيل الأول"
-          },
-          "items": [
-            {
-              "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
-              "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
-              "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
-            },
-            {
-              "fa": "وقتی نصاب را با حساب معمولی اجرا می‌کنید، دکمهٔ «پایان» برنامه را با همان سطح دسترسی باز می‌کند.",
-              "en": "When you run Setup without elevation, Finish opens the application with the same permissions.",
-              "ar": "عند تشغيل برنامج التثبيت بصلاحيات عادية، يفتح زر «إنهاء» التطبيق بالصلاحيات نفسها."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "بازگشت صدای فهرست پخش",
-            "en": "Playlist audio restoration",
-            "ar": "استعادة صوت قائمة التشغيل"
-          },
-          "items": [
-            {
-              "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
-              "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
-              "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
-            },
-            {
-              "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
-              "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
-              "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
-            },
-            {
-              "en": "Playlist OFF and frame SOLO now send the configured Playlist level with the mute command. If a mixer command is refused, its message leaves the next frame’s controls accessible.",
-              "fa": "دکمهٔ OFF لیست پخش و دکمهٔ SOLO قاب، سطح تنظیم‌شدهٔ صدای لیست پخش را هم به Playout می‌فرستند. اگر فرمان پذیرفته نشود، پیام خطا روی کنترل‌های قاب بعدی نمی‌افتد.",
-              "ar": "يرسل زر OFF لقائمة التشغيل وزر SOLO للإطار مستوى الصوت المضبوط للقائمة مع أمر الكتم. عند رفض الأمر تبقى عناصر التحكم في الإطار التالي متاحة."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "version": "next",
-      "candidateVersion": "1.3.1",
-      "title": {
-        "fa": "نسخهٔ بعدی",
-        "en": "Next release",
-        "ar": "الإصدار القادم"
-      },
-      "status": "development",
+      "status": "prepared",
       "summary": {
         "fa": "زمان‌بندی ورود و خروج، آماده‌سازی تصاویر، متن با اندازهٔ خودکار، شمارش معکوس و کنترل صدای قاب‌ها در این نسخه به‌روز شده‌اند.",
-        "en": "This build updates entrance and exit timing, image preparation, automatic text sizing, countdowns and frame audio controls.",
+        "en": "This release updates entrance and exit timing, image preparation, automatic text sizing, countdowns and frame audio controls.",
         "ar": "يحدّث هذا الإصدار توقيت الدخول والخروج وتجهيز الصور والقياس التلقائي للنص والعد التنازلي وعناصر التحكم في صوت الإطارات."
       },
       "features": [
@@ -596,7 +356,262 @@
             }
           ]
         }
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "title": {
+        "fa": "نسخهٔ ۱.۳.۰",
+        "en": "Release 1.3.0",
+        "ar": "الإصدار 1.3.0"
+      },
+      "status": "published",
+      "summary": {
+        "fa": "چیدمان تا شش قاب، کنترل مستقل صدای فهرست پخش و قاب‌ها، نمایش تصویر فهرست در پس‌زمینهٔ پیش‌نمایش و راهنماهای مصور آفلاین.",
+        "en": "Layouts support six plates, separate Playlist and plate audio, a clean Playlist background in Preview and illustrated offline guides.",
+        "ar": "تدعم التخطيطات ستة إطارات مع تحكم منفصل في صوت قائمة التشغيل والإطارات وخلفية من قائمة التشغيل في المعاينة وأدلة مصوّرة تعمل دون اتصال."
+      },
+      "features": [
+        {
+          "title": {
+            "fa": "راهنمای استفاده",
+            "en": "User guides",
+            "ar": "أدلة الاستخدام"
+          },
+          "items": [
+            {
+              "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
+              "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
+              "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
+            },
+            {
+              "fa": "هر راهنما با معرفی محیط و یک تمرین ساده شروع می‌شود. در راهنمای انگلیسی و عربی Designer، نوشته‌ها و داده‌های نمونه در تصویرهای آموزشی هم به زبان راهنما هستند.",
+              "en": "Each guide opens with a workspace introduction and a first exercise. English and Arabic Designer illustrations use examples authored in the reader’s language.",
+              "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
+            },
+            {
+              "fa": "داخل هر راهنما راست‌کلیک کنید و «چاپ» را بزنید تا فصل باز چاپ شود. از منوی چاپ بالای راهنما می‌توانید کل راهنما را هم به زبان انتخابی چاپ کنید. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
+              "en": "Right-click inside either guide and choose Print to print the open chapter. Use the Print menu at the top of the guide to print the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
+              "ar": "انقر بزر الفأرة الأيمن داخل أيٍّ من الدليلين واختر «طباعة» لطباعة الفصل المفتوح. يمكنك طباعة الدليل كاملاً باللغة المحددة من قائمة الطباعة أعلى الدليل. يتوزع النص والصور والجداول على صفحات الورق."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "تاریخچهٔ نسخه‌ها",
+            "en": "Version history",
+            "ar": "سجل الإصدارات"
+          },
+          "items": [
+            {
+              "fa": "تاریخچهٔ نسخه‌ها قابلیت‌ها و رفع باگ‌ها را بر اساس موضوع گروه‌بندی می‌کند. عنوان و تعداد تغییرات دیده می‌شود و با باز کردن هر موضوع، جزئیات در دسترس است.",
+              "en": "Version history groups features and fixes by topic. Each topic shows its title and change count and expands to reveal the individual notes.",
+              "ar": "يجمع سجل الإصدارات الميزات وإصلاحات الأخطاء حسب الموضوع. يعرض كل موضوع عنوانه وعدد التغييرات، ويمكن فتحه لعرض التفاصيل."
+            },
+            {
+              "fa": "مودال تاریخچه با زبان رابط برنامه باز می‌شود. خواننده می‌تواند همان‌جا زبان تاریخچه را تغییر دهد.",
+              "en": "The version history dialog opens in the app's interface language and has its own language switch.",
+              "ar": "يفتح مربع سجل الإصدارات بلغة واجهة التطبيق، ويمكن للقارئ تغيير لغته من داخله."
+            },
+            {
+              "fa": "در تاریخچهٔ عمومی فقط تاریخ انتشار عمومیِ ثبت‌شده نمایش داده می‌شود. تاریخ‌های تحویل مشتری در سوابق داخلی باقی می‌مانند.",
+              "en": "Public history shows a release date when one is recorded. Customer handover dates are kept in the internal release record.",
+              "ar": "يعرض سجل الإصدارات العام تاريخ النشر عند تسجيله. وتبقى تواريخ التسليم للعملاء في سجل الإصدار الداخلي."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "چیدمان چندقابه",
+            "en": "Multi-plate layouts",
+            "ar": "التخطيطات متعددة الإطارات"
+          },
+          "items": [
+            {
+              "fa": "در بخش قالب‌ها، ساخت، ویرایش و رونوشت چیدمان چندقابه با عنوان‌های هماهنگ در دکمه‌ها و پنجرهٔ ویرایش نمایش داده می‌شوند.",
+              "en": "The Templates catalogue and editor use matching multi-plate labels for creating, editing and duplicating layouts.",
+              "ar": "تستخدم قائمة القوالب ومحرّر التخطيط تسميات متطابقة لإنشاء التخطيطات متعددة الإطارات وتعديلها ونسخها."
+            },
+            {
+              "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
+              "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
+              "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
+            },
+            {
+              "fa": "در مجوزهای هر قاب می‌توان اجازهٔ هم‌پوشانی هنگام جابه‌جایی یا تغییر اندازه را فعال کرد. موقعیت روی آنتن از ترتیب قاب‌ها در قالب پیروی می‌کند.",
+              "en": "Each plate has an optional operator permission to finish a move or resize overlapping another plate. Programme uses the template's plate order.",
+              "ar": "يمكن السماح للمشغّل لكل إطار بإنهاء نقله أو تغيير حجمه بحيث يتداخل مع إطار آخر. يتبع خرج البرنامج ترتيب الإطارات في القالب."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "پس‌زمینهٔ پیش‌نمایش",
+            "en": "Preview background",
+            "ar": "خلفية المعاينة"
+          },
+          "items": [
+            {
+              "fa": "در PVW می‌توانید تصویر زنده و بی‌صدای لیست پخش کانال را پشت قالب ببینید تا جای گرافیک روی تصویر مشخص شود. شطرنجی پس‌زمینهٔ پیش‌فرض است و هنگام قطع تصویر لیست پخش هم نمایش داده می‌شود.",
+              "en": "PVW can show the channel’s clean Playlist picture behind a template to check placement. The picture is silent. The checkerboard is the default and returns when the picture is unavailable.",
+              "ar": "يمكن عرض الصورة الأصلية لقائمة تشغيل القناة خلف القالب في PVW للتحقق من موضع الرسوم من دون صوت. الخلفية المربّعة هي الافتراضية وتظهر عند تعذّر عرض الصورة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "صدای خروجی برنامه",
+            "en": "Programme audio",
+            "ar": "صوت خرج البرنامج"
+          },
+          "items": [
+            {
+              "fa": "اگر Playout از قطع صدا پشتیبانی کند، اپراتور می‌تواند صدای اصلی لیست پخش را حتی در پریستی که تصویر لیست پخش را ندارد قطع کند. این تنظیم در فوکوس هم در دسترس است.",
+              "en": "With a compatible Playout, the operator can silence the original Playlist across presets and Focus, including a preset that does not show the Playlist picture.",
+              "ar": "مع نظام بث يدعم الكتم، يمكن للمشغّل إسكات خرج قائمة التشغيل الأصلي في الإعدادات المسبقة وأثناء التركيز، حتى عندما لا يعرض التخطيط صورة القائمة."
+            },
+            {
+              "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
+              "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
+              "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
+            },
+            {
+              "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
+              "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
+              "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
+            },
+            {
+              "fa": "در پنجرهٔ صدای قاب‌های زنده، لیست پخش هم لغزندهٔ درصدی و دکمه‌های ON، OFF و SOLO دارد. ۱۰۰٪ سطح اصلی است. سولو کردن لیست پخش، قاب‌های همان چیدمان را بی‌صدا می‌کند و سولو کردن یک قاب، صدای لیست پخش را هم می‌بندد.",
+              "en": "The original Playlist now shares the live plate mixer with a percentage fader and ON, OFF and SOLO. 100% is unity. Soloing the Playlist silences the plates on that layout, and soloing a plate silences the Playlist too.",
+              "ar": "لقائمة التشغيل الأصلية منزلق نسبة مئوية وأزرار ON وOFF وSOLO في مازج الإطارات الحية. تعادل ١٠٠٪ المستوى الأصلي. يكتم التشغيل المنفرد للقائمة إطارات التخطيط، ويكتم التشغيل المنفرد لإطار صوت القائمة أيضاً."
+            }
+          ]
+        }
       ],
+      "fixes": [
+        {
+          "title": {
+            "fa": "ظاهر و چیدمان رابط",
+            "en": "Interface layout and styling",
+            "ar": "مظهر الواجهة وتخطيطها"
+          },
+          "items": [
+            {
+              "fa": "در پنل ویژگی‌ها، بالای زمان‌بندی و دیگر بخش‌ها یک خط جداکننده دیده می‌شود و فاصلهٔ بخش‌های بسته یکسان است.",
+              "en": "Inspector dividers now include the line above Timing, with consistent spacing between collapsed sections.",
+              "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
+            },
+            {
+              "fa": "در CG Control، نوار ابزار لایه‌ها فضای کمتری می‌گیرد. در پنل ویژگی‌ها با عرض معمول، چهار دکمهٔ پریست در یک ردیف جا می‌شوند.",
+              "en": "The Layers toolbar leaves more room for layer rows. Four preset buttons now fit on one row in the Inspector at its usual width.",
+              "ar": "يشغل شريط أدوات الطبقات مساحة أقل، فتظهر صفوف أكثر. وعند عرض لوحة الخصائص المعتاد، تتّسع لِأربعة أزرار إعدادات مسبقة في صف واحد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها، فیلدهایی که نمایش ارقامشان تابع زبان صفحه‌کلید است، هنگام تغییر زبان صفحه‌کلید ارقام جدید را با همان زبان وارد می‌کنند.",
+              "en": "Inspector fields set to follow the keyboard now use the active keyboard's digits as you type, including after switching input languages.",
+              "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
+            },
+            {
+              "fa": "نام‌های بلند در ستون منبعِ فهرست قاب‌های زنده جا می‌گیرند. اگر Playout تغییر صدای لیست پخش را رد کند، سطح تأییدشده دوباره نمایش داده می‌شود.",
+              "en": "Long source names stay within the Live plates column. If Playout refuses a volume change, the Playlist fader returns to the last confirmed level.",
+              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. إذا رفض نظام البث تغيير مستوى الصوت، يعود منزلق القائمة إلى آخر مستوى مؤكّد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
+              "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
+              "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها با عرض معمول، دکمه‌های ورق زدن، شمارهٔ صفحه و دکمهٔ «برو» در یک ردیف جا می‌گیرند، حتی وقتی کتاب بیش از صد صفحه دارد.",
+              "en": "In the default Inspector, Previous, the page number, Next and Go fit on one line, including in books with more than 100 pages.",
+              "ar": "في لوحة الخصائص بعرضها المعتاد، تظهر أزرار السابق والتالي والانتقال ورقم الصفحة في صف واحد، حتى في الكتب التي تتجاوز مئة صفحة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "حرکت قاب‌های زنده",
+            "en": "Live frame movement",
+            "ar": "حركة الإطارات الحيّة"
+          },
+          "items": [
+            {
+              "fa": "در CG Designer، مجوز چیدمان خودکار قاب‌ها در تنظیمات همان پریست نمایش داده می‌شود. هر پریست مجوز مستقل خود را دارد.",
+              "en": "CG Designer shows the Auto layout permission in the Inspector for the individual preset it controls.",
+              "ar": "يعرض CG Designer إذن التخطيط التلقائي في لوحة خصائص الإعداد المسبق الذي ينطبق عليه."
+            },
+            {
+              "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
+              "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
+              "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
+            },
+            {
+              "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
+              "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
+              "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "نصب و اجرای نخست",
+            "en": "Installation and first launch",
+            "ar": "التثبيت والتشغيل الأول"
+          },
+          "items": [
+            {
+              "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
+              "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
+              "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
+            },
+            {
+              "fa": "وقتی نصاب را با حساب معمولی اجرا می‌کنید، دکمهٔ «پایان» برنامه را با همان سطح دسترسی باز می‌کند.",
+              "en": "When you run Setup without elevation, Finish opens the application with the same permissions.",
+              "ar": "عند تشغيل برنامج التثبيت بصلاحيات عادية، يفتح زر «إنهاء» التطبيق بالصلاحيات نفسها."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "بازگشت صدای فهرست پخش",
+            "en": "Playlist audio restoration",
+            "ar": "استعادة صوت قائمة التشغيل"
+          },
+          "items": [
+            {
+              "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
+              "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
+              "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
+            },
+            {
+              "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
+              "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
+              "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
+            },
+            {
+              "en": "Playlist OFF and frame SOLO now send the configured Playlist level with the mute command. If a mixer command is refused, its message leaves the next frame’s controls accessible.",
+              "fa": "دکمهٔ OFF لیست پخش و دکمهٔ SOLO قاب، سطح تنظیم‌شدهٔ صدای لیست پخش را هم به Playout می‌فرستند. اگر فرمان پذیرفته نشود، پیام خطا روی کنترل‌های قاب بعدی نمی‌افتد.",
+              "ar": "يرسل زر OFF لقائمة التشغيل وزر SOLO للإطار مستوى الصوت المضبوط للقائمة مع أمر الكتم. عند رفض الأمر تبقى عناصر التحكم في الإطار التالي متاحة."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "next",
+      "title": {
+        "fa": "نسخهٔ بعدی",
+        "en": "Next release",
+        "ar": "الإصدار القادم"
+      },
+      "status": "development",
+      "summary": {
+        "fa": "تغییرات پس از نسخهٔ ۱.۴.۰",
+        "en": "Changes after version 1.4.0",
+        "ar": "التغييرات بعد الإصدار 1.4.0"
+      },
+      "features": [],
+      "fixes": [],
       "planned": [
         {
           "fa": "پس از سوییچ پیاپی و راه‌اندازی دوبارهٔ Bridge، هشدار Route روی ایستگاه A/B بررسی شود. اگر برگشت، وضعیت لایه و مالکیت Bridge روی موتور فعال همان لحظه ثبت شود.",

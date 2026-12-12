@@ -30,6 +30,20 @@ function historyFixture(features: unknown[], fixes: unknown[] = [], schemaVersio
 }
 
 describe('versioned release history', () => {
+  it('keeps customer version 1.4.0 separate from internal build labels and pending checks', () => {
+    const data = parseReleaseHistory(
+      fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
+    );
+    const release = data.releases.find((entry) => entry.version === '1.4.0');
+    expect(['prepared', 'published']).toContain(release?.status);
+    expect(release?.planned).toEqual([]);
+    expect(JSON.stringify(release)).not.toMatch(/آزمایشی|نسخة تجريبية|Internal build|1\.3\.1\b/u);
+    const html = appReleaseHistoryHtml(data, '1.4.0');
+    for (const prefix of ['', 'en-', 'ar-']) {
+      expect(html).toContain(`id="${prefix}version-1.4.0" open`);
+    }
+  });
+
   it('records confirmed customer releases as published in all three languages', () => {
     const data = parseReleaseHistory(
       fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
