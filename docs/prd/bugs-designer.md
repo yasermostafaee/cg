@@ -5069,6 +5069,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Disable automatic wrapping and manual dimensions in Auto. Keep explicit newlines and horizontal alignment usable. Preserve the Fixed wrapping preference and existing sizing safeguards.
 
+## [~] B-487 — Make Follow composition easy to find ⟨priority: medium⟩ — `openspec/changes/highlight-media-follow-composition/`
+
+**Repro / Actual:** The owner could barely distinguish Follow composition from the surrounding timing and source information.
+
+**Expected / regression:** Give the Follow action a link icon and contrasting full-sized button while preserving timing and availability.
+
 ## [~] B-488 — Size the Auto editing box while typing ⟨priority: medium⟩ — `openspec/changes/resize-auto-text-while-typing/`
 
 **Repro / Actual:** Double-click a short Auto title on the canvas and type a longer Persian line. The inline editor keeps its fixed width and height until commit.

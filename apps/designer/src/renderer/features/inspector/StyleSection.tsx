@@ -1,5 +1,14 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ChevronRight, Maximize, Move, Plus, Square, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Link2,
+  Maximize,
+  Move,
+  Plus,
+  Square,
+  Trash2,
+} from 'lucide-react';
 import { lottieClipMidpoint, lottieFollowWindow, lottieTiming } from '@cg/lottie-bridge';
 import type { LottieTiming } from '@cg/lottie-bridge';
 import {
@@ -1982,7 +1991,8 @@ function LottieSections({
           <>
             <p className={dds.hint}>No phase markers — follow the composition to time this clip.</p>
             <Button
-              variant="secondary"
+              variant="primary"
+              size="lg"
               disabled={timing === null}
               onClick={() => {
                 if (timing === null) return;
@@ -1991,6 +2001,7 @@ function LottieSections({
                 } as Partial<Element>);
               }}
             >
+              <Icon icon={Link2} size={16} />
               Follow composition
             </Button>
           </>
@@ -2011,13 +2022,15 @@ function LottieSections({
                 follow, and a Detach bakes over them (one-way by design: the markers were a
                 claim about the clip; the bake is a claim about this composition). */}
             <Button
-              variant="secondary"
+              variant="primary"
+              size="lg"
               onClick={() =>
                 designerStore.updateElement(id, {
                   phases: { ...phases, source: 'composition' },
                 } as Partial<Element>)
               }
             >
+              <Icon icon={Link2} size={16} />
               Follow composition
             </Button>
           </>
@@ -2059,13 +2072,15 @@ function LottieSections({
               </span>
             ) : null}
             <Button
-              variant="secondary"
+              variant="primary"
+              size="lg"
               onClick={() =>
                 designerStore.updateElement(id, {
                   phases: { ...phases, source: 'composition' },
                 } as Partial<Element>)
               }
             >
+              <Icon icon={Link2} size={16} />
               Follow composition
             </Button>
           </>
@@ -2442,13 +2457,15 @@ function VideoSections({
             {/* D-176 — phase-less clips have one truthful authoring path. Existing manual marks
                 remain editable below for stored projects; the Inspector no longer invents them. */}
             <Button
-              variant="secondary"
+              variant="primary"
+              size="lg"
               onClick={() =>
                 designerStore.updateElement(id, {
                   phases: videoFollowAttachPhases(),
                 } as Partial<Element>)
               }
             >
+              <Icon icon={Link2} size={16} />
               Follow composition
             </Button>
           </>
@@ -2491,13 +2508,15 @@ function VideoSections({
               Clear phase marks
             </Button>
             <Button
-              variant="secondary"
+              variant="primary"
+              size="lg"
               onClick={() =>
                 designerStore.updateElement(id, {
                   phases: { ...phases, source: 'composition' },
                 } as Partial<Element>)
               }
             >
+              <Icon icon={Link2} size={16} />
               Follow composition
             </Button>
           </>
