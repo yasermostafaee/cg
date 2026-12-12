@@ -291,9 +291,12 @@ export function TransportBar({ scene }: Props): JSX.Element {
   }
 
   function stopPlayout(): void {
-    // Stop requests an exit. Only Runtime knows when the picture has actually cleared.
+    // An empty exit settles immediately. For any actual Outro span, Runtime owns completion.
     if (sendCanvasPlayoutCommand('stop')) {
       setPlayoutStopping(true);
+      if ((scene.lifecycle?.outPoint ?? frameOut) >= frameOut) {
+        designerStore.setCurrentFrame(frameOut);
+      }
       designerStore.setTimelinePlayback('lifecycle', false);
     }
   }
