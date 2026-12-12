@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryKv, MemoryWorkspace } from '@cg/storage';
-import { SceneSchema } from '@cg/shared-schema';
+import { SceneSchema, type Scene } from '@cg/shared-schema';
+import { IRAN_MAGHRIB_STARTER_ID, iranMaghribRamadanScene } from '@cg/starter-templates';
 import { ProjectStore } from '../src/platform/ProjectStore.js';
 
 function makeStore(): ProjectStore {
@@ -25,6 +26,45 @@ describe('ProjectStore', () => {
     const result = makeStore().loadStarter('ticker');
     expect(result).not.toBeNull();
     expect(() => SceneSchema.parse(result?.scene)).not.toThrow();
+  });
+
+  it('starts fresh Maghrib demos on the Tehran clock and never reseeds saved projects', async () => {
+    function times(scene?: Scene | null) {
+      const cities = scene?.compositions
+        ?.flatMap((comp) => comp.layers.flatMap((layer) => layer.children))
+        .find((element) => element.id === 'maghrib-cities');
+      if (cities?.type !== 'repeater') throw new Error('Missing Maghrib Repeater');
+      return cities.items.map((row) => row.targetTime);
+    }
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-12T20:29:37.999Z'));
+      const store = makeStore();
+      const demo = store.loadStarter(IRAN_MAGHRIB_STARTER_ID);
+      if (!demo) throw new Error('Missing Maghrib starter');
+      const original = times(demo.scene);
+      expect(original).toHaveLength(31);
+      expect(original.slice(0, 3)).toEqual([
+        '2026-12-13T00:00:37',
+        '2026-12-13T00:00:37',
+        '2026-12-13T00:01:37',
+      ]);
+      expect(original[30]).toBe('2026-12-13T00:29:37');
+      const { path } = await store.save(demo.scene, 'maghrib');
+      vi.setSystemTime(new Date('2027-02-08T14:00:00Z'));
+      const later = store.loadStarter(IRAN_MAGHRIB_STARTER_ID);
+      expect(times(later?.scene)[0]).toBe('2027-02-08T17:31:00');
+      expect(times(demo.scene)).toEqual(original);
+      expect(times((await store.open(path)).scene)).toEqual(original);
+      // The bundled scene carries the previous starter's published rows.
+      const old = structuredClone(iranMaghribRamadanScene);
+      const published = times(old);
+      expect(published[0]).toBe('2027-02-08T18:15:00');
+      const saved = await store.save(old, 'maghrib-before-demo');
+      expect(times((await store.open(saved.path)).scene)).toEqual(published);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('returns null for an unknown starter', () => {

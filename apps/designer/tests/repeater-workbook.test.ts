@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListItem, RepeaterCalendar } from '@cg/shared-schema';
+import { demoDay, moveDemoDeadlines } from '../src/shared/calendar-demo.js';
 import {
   calendarWorkbookDates,
   calendarWorkbookDefaultDate,
@@ -191,6 +192,44 @@ describe('explicit calendar Repeater deadlines', () => {
   const tehran = { id: 'tehran', minutes: [1078, 1079, 1080] };
   const imported = { id: 'imported', minutes: [1095, 1096], target: '2027-02-08T18:15:00' };
   const otherDate = { id: 'manual', target: '2027-02-08T22:45:06.250Z' };
+
+  it('moves only untouched demo deadlines, preserving midnight rollover and imported times', () => {
+    const overnight = {
+      ...tehran,
+      target: '2026-12-13T00:00:37',
+      published: 'demo:2026-12-12:2026-12-13T00:00:37',
+    };
+    const manual = { ...overnight, id: 'edited', target: '2026-12-13T00:01:03' };
+    const rows = [manual, imported, overnight];
+    expect(demoDay(manual, 'target', explicit)).toBeUndefined();
+    expect(moveDemoDeadlines(rows, 'target', explicit, '2027-02-30')).toEqual(rows);
+    const moved = moveDemoDeadlines(rows, 'target', explicit, '2027-02-28');
+    expect(moved).toEqual([
+      manual,
+      imported,
+      {
+        ...tehran,
+        target: '2027-03-01T00:00:37',
+        published: 'demo:2027-02-28:2027-03-01T00:00:37',
+      },
+    ]);
+    expect(moveDemoDeadlines(moved, 'target', explicit, '2026-12-12')).toEqual(rows);
+    expect(copyCalendarDeadlines(rows, 'target', explicit, '2026-12-12', 'published')).toEqual(
+      rows,
+    );
+    expect(copyCalendarDeadlines(rows, 'target', explicit, '2027-02-08', 'published')).toEqual([
+      manual,
+      imported,
+      { ...tehran, target: '2027-02-08T17:58:00', published: '2027-02-08T17:58:00' },
+    ]);
+  });
+
+  it('changes the source when a demo time exactly matches the requested timetable time', () => {
+    const same = { ...imported, published: 'demo:2027-02-08:' + imported.target };
+    const updated = copyCalendarDeadlines([same], 'target', explicit, '2027-02-08', 'published');
+    expect(updated).toEqual([{ ...imported, published: imported.target }]);
+    expect(moveDemoDeadlines(updated, 'target', explicit, '2027-02-12')).toEqual(updated);
+  });
 
   it('displays and writes only the values already in the editable cells', () => {
     expect(calendarWorkbookEditorTime(tehran, 'target', explicit, '2027-02-10')).toBeUndefined();

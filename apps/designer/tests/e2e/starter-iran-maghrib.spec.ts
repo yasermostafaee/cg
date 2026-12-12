@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
+import { persianDigits } from '@cg/text-shaping';
 import { unpack } from '@cg/vcg-format';
 import { expect, test } from './fixtures/designer.js';
 
@@ -35,7 +36,7 @@ async function artworkSample(artwork: Locator) {
   });
 }
 
-test('D-221 — Home opens the Ramadan timetable and Preview highlights and replaces a city', async ({
+test('D-221 — Home opens a live demo and Preview highlights and replaces two cities together', async ({
   app,
 }) => {
   test.setTimeout(120_000);
@@ -72,6 +73,7 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
     .flatMap((layer) => layer.children)
     .find((element) => element.type === 'repeater');
   expect(repeater?.id).toBe('maghrib-cities');
+  expect(repeater).toMatchObject({ itemExit: 'fade-left', itemExitTransitionMs: 500 });
   expect(repeater?.schedule).toMatchObject({
     visibleCount: 6,
     lingerMs: 30_000,
@@ -84,9 +86,16 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
     },
   });
   expect(repeater?.items).toHaveLength(31);
-  expect(
-    repeater?.items.every(({ targetTime }) => String(targetTime).startsWith('2027-02-08T')),
-  ).toBe(true);
+  const opened = Math.floor(Date.parse(scene.metadata.createdAt) / 1000) * 1000;
+  const iranOpening = opened + 210 * 60_000;
+  const deadlines = Array.from({ length: 31 }, (_, index) =>
+    new Date(iranOpening + Math.max(1, index) * 60_000).toISOString().slice(0, 19),
+  );
+  expect(repeater?.items.map((item) => item['targetTime'])).toEqual(deadlines);
+  const firstDeadline = repeater?.items[0]?.['targetTime'];
+  if (typeof firstDeadline !== 'string') throw new Error('Missing first city deadline');
+  const arrival = Date.parse(firstDeadline + '+03:30');
+  expect(arrival).toBe(opened + 60_000);
   expect(repeater?.items.find((item) => item['city'] === 'تهران')?.['maghribMinutes']).toHaveLength(
     30,
   );
@@ -97,11 +106,16 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
   await clock.runFor(2_100);
   const rows = app.previewFrame.locator('[data-cg-repeater-row]:visible');
   const times = rows.locator('[data-cg-element-id="maghrib-city-time"]');
-  const firstName = rows.first().locator('[data-cg-element-id="maghrib-city-name"]');
-  const firstCard = rows.first().locator('img[data-cg-element-id="maghrib-city-artwork"]');
+  const names = rows.locator('[data-cg-element-id="maghrib-city-name"]');
+  const cards = rows.locator('img[data-cg-element-id="maghrib-city-artwork"]');
+  const firstCard = cards.first();
+  const cityOrder = ['تبریز', 'ارومیه', 'اردبیل', 'اصفهان', 'کرج', 'ایلام', 'بوشهر', 'تهران'];
+  const localTimes = deadlines.map((deadline) => persianDigits(deadline.slice(11, 16)));
   const masthead = app.previewElement('maghrib-title-artwork');
   await expect(rows).toHaveCount(6);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
   await expect(times).toHaveText(Array.from({ length: 6 }, () => /^[۰-۹]{2}:[۰-۹]{2}$/));
+  await expect(times).toHaveText(localTimes.slice(0, 6));
   await expect(rows.locator('[data-cg-clock-time]:visible')).toHaveCount(0);
   await expect(app.previewElement('maghrib-season')).toHaveText('ماه مبارک رمضان');
   await expect(app.previewElement('maghrib-repeater-backdrop')).toBeVisible();
@@ -109,11 +123,8 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
     'background-color',
     'rgba(0, 0, 0, 0)',
   );
-  const city = await firstName.textContent();
-  const time = await times.first().textContent();
-  const firstRow = await rows.first().elementHandle();
-  if (firstRow === null) throw new Error('The preview needs a visible city card');
-  expect(city).toBeTruthy();
+  const originalPair = (await rows.elementHandles()).slice(0, 2);
+  expect(originalPair).toHaveLength(2);
   const mastheadArt = await artworkSample(masthead);
   expect(mastheadArt.sha256).toBe(dusk?.sha256);
   expect(mastheadArt.transparent).toBeGreaterThan(0);
@@ -123,41 +134,63 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
   expect(before.transparent).toBeGreaterThan(0);
   expect(before.transparent).toBeLessThan(before.width * before.height);
 
-  await clock.fastForward(9_000);
-  await clock.runFor(350);
-  await expect(firstName).toHaveText(city ?? '');
-  await expect(times.first()).toHaveText(time ?? '');
-  const active = await artworkSample(firstCard);
-  expect(active.sha256).toBe(cardActive?.sha256);
-  expect(active.sha256).not.toBe(before.sha256);
-  expect(active.silhouette).toEqual(before.silhouette);
+  async function advanceTo(msAfterArrival: number): Promise<void> {
+    const now = await app.page.evaluate(() => Date.now());
+    await clock.fastForward(arrival + msAfterArrival - now);
+  }
+  await advanceTo(-100);
+  for (const index of [0, 1]) {
+    expect((await artworkSample(cards.nth(index))).sha256).toBe(cardBase?.sha256);
+  }
+  await clock.runFor(450);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  await expect(times).toHaveText(localTimes.slice(0, 6));
+  for (const index of [0, 1]) {
+    const active = await artworkSample(cards.nth(index));
+    expect(active.sha256).toBe(cardActive?.sha256);
+    expect(active.sha256).not.toBe(before.sha256);
+    expect(active.silhouette).toEqual(before.silhouette);
+  }
+  expect((await artworkSample(cards.nth(2))).sha256).toBe(cardBase?.sha256);
   expect((await artworkSample(masthead)).sha256).toBe(mastheadArt.sha256);
-  const blinkTiming = await Promise.all(
-    [firstName, times.first()].map((text) =>
-      text.evaluate((element) => {
-        const layer = element.closest('[data-cg-step-wrap]');
-        const blink = layer
-          ?.getAnimations()
-          .find(
-            (animation) =>
-              animation instanceof CSSAnimation &&
-              animation.animationName.startsWith('cg-step-blink'),
-          );
-        const effect = blink?.effect;
-        if (effect === undefined || effect === null) return null;
-        const { duration, iterations, fill } = effect.getTiming();
-        return { duration, iterations, fill };
-      }),
-    ),
-  );
-  expect(blinkTiming).toEqual([
-    { duration: 1000, iterations: 3, fill: 'none' },
-    { duration: 1000, iterations: 3, fill: 'none' },
-  ]);
 
-  await clock.fastForward(30_000);
+  async function expectPairColour(alternate: boolean): Promise<void> {
+    const amber = 'rgb(255, 190, 67)';
+    for (const index of [0, 1]) {
+      await expect(names.nth(index)).toBeVisible();
+      await expect(times.nth(index)).toBeVisible();
+      await expect(names.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 247, 232)');
+      await expect(times.nth(index)).toHaveCSS('color', alternate ? amber : 'rgb(255, 243, 209)');
+    }
+  }
+  await expectPairColour(false);
+  for (const cycle of [0, 1, 2]) {
+    await advanceTo(cycle * 1000 + 750);
+    await expectPairColour(true);
+    await advanceTo(cycle * 1000 + 1250);
+    await expectPairColour(false);
+  }
+  await advanceTo(3750);
+  await expectPairColour(false);
+  await advanceTo(29_900);
+  await expectPairColour(false);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  const motions = rows.locator('[data-cg-repeater-motion]');
+  for (const index of [0, 1]) await expect(motions.nth(index)).toHaveCSS('opacity', '1');
+  await clock.runFor(300);
+  await expect(names).toHaveText(cityOrder.slice(0, 6));
+  for (const index of [0, 1]) {
+    const opacity = await motions.nth(index).evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
+  }
+  await clock.runFor(350);
   await expect(rows).toHaveCount(6);
-  await expect.poll(() => firstRow.evaluate((row) => row.isConnected)).toBe(false);
+  await expect(names).toHaveText(cityOrder.slice(2, 8));
+  await expect(times).toHaveText(localTimes.slice(2, 8));
+  for (const removed of originalPair) {
+    await expect.poll(() => removed.evaluate((row) => row.isConnected)).toBe(false);
+  }
 
   await app.previewDialog.getByRole('button', { name: 'طرح سربرگ رمضان', exact: true }).click();
   const pictures = app.page.getByRole('dialog', {

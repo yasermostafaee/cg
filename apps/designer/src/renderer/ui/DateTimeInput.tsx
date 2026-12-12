@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { useMaskedDateTime, type MaskedInput } from '@cg/gesture';
 import {
   CALENDAR_LABELS,
@@ -15,10 +15,12 @@ import {
   NOW_PLUS_SHORTCUTS,
   nowPlus,
   partsOfInstant,
+  toGregorian,
   pickerMonth,
   weekStartOf,
   writeSegment,
   formatTimeOfDay,
+  type CalendarDay,
   type CalendarSystem,
   type DateTimeParts,
   type DigitSet,
@@ -287,6 +289,116 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
         </div>
       )}
     </div>
+  );
+}
+
+/** A calendar day has no time or offset. Keep the date in ISO order even
+ * when the author views it in another calendar. No day is picked on open. */
+export function CalendarDayPicker({
+  value,
+  onChange,
+  ariaLabel,
+  utcOffsetMinutes,
+}: {
+  value: string | undefined;
+  onChange: (day: string | undefined) => void;
+  ariaLabel: string;
+  utcOffsetMinutes: number;
+}): JSX.Element {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [calendar, setCalendar] = useState<CalendarSystem>(() =>
+    readStored(CALENDAR_KEY, (v) => (isCalendarSystem(v) ? v : DEFAULT_CALENDAR)),
+  );
+  const [adjust] = useState(() =>
+    readStored(LUNAR_ADJUST_KEY, (v) => clampLunarAdjust(v === null ? 0 : Number(v))),
+  );
+  const day =
+    value === undefined
+      ? undefined
+      : fromGregorian(
+          {
+            year: Number(value.slice(0, 4)),
+            month: Number(value.slice(5, 7)),
+            day: Number(value.slice(8, 10)),
+          },
+          calendar,
+          adjust,
+        );
+  const formatDay = (date: CalendarDay, separator: string): string =>
+    [
+      writeSegment(date.year, 'year', 'latin'),
+      writeSegment(date.month, 'month', 'latin'),
+      writeSegment(date.day, 'day', 'latin'),
+    ].join(separator);
+
+  return (
+    <span className={s.entry}>
+      <Button
+        ref={anchor}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-timetable-date={value ?? ''}
+        title={value === undefined ? ariaLabel : CALENDAR_LABELS[calendar] + ' · ' + value}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon icon={CalendarDays} size={14} />
+        <bdi>{day === undefined ? 'Choose date…' : formatDay(day, '/')}</bdi>
+      </Button>
+      {value !== undefined && (
+        <Control
+          size="sm"
+          aria-label="Clear date"
+          title="Clear date"
+          onClick={() => {
+            onChange(undefined);
+            anchor.current?.focus();
+          }}
+        >
+          <Icon icon={X} size={14} />
+        </Control>
+      )}
+      {open && (
+        <Popover
+          anchor={anchor}
+          onClose={() => setOpen(false)}
+          aria-label={ariaLabel}
+          initialFocusSelector="[data-grid-focus]"
+          dir={calendar === 'gregorian' ? 'ltr' : 'rtl'}
+        >
+          <div className={s.group}>
+            <Select
+              aria-label="Calendar"
+              value={calendar}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (isCalendarSystem(next)) setCalendar(next);
+              }}
+            >
+              {CALENDAR_SYSTEMS.map((c) => (
+                <option key={c} value={c}>
+                  {CALENDAR_LABELS[c]}
+                </option>
+              ))}
+            </Select>
+            <MonthGrid
+              key={calendar}
+              parts={day ?? {}}
+              calendar={calendar}
+              adjust={adjust}
+              digits="latin"
+              utcOffsetMinutes={utcOffsetMinutes}
+              onPick={(picked) => {
+                const gregorian = toGregorian(picked, calendar, adjust);
+                if (gregorian === null) return;
+                onChange(formatDay(gregorian, '-'));
+                setOpen(false);
+              }}
+            />
+          </div>
+        </Popover>
+      )}
+    </span>
   );
 }
 

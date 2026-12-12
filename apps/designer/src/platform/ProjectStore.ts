@@ -6,7 +6,13 @@ import {
   type TemplateType,
 } from '@cg/shared-schema';
 import type { RecentProject, StarterEntry } from '@cg/shared-ipc';
-import { describePlayout, getStarter, STARTER_TEMPLATES } from '@cg/starter-templates';
+import {
+  describePlayout,
+  getStarter,
+  IRAN_MAGHRIB_STARTER_ID,
+  STARTER_TEMPLATES,
+} from '@cg/starter-templates';
+import { seedMaghribDemo } from '../shared/calendar-demo.js';
 import { forgetFileHandle, type KeyValueStore, type Workspace } from '@cg/storage';
 import { PROJECT_PACKAGE_EXT } from '@cg/shared-schema';
 import { Emitter } from './emitter.js';
@@ -111,13 +117,15 @@ export class ProjectStore {
   loadStarter(starterId: string): { scene: Scene; path: null } | null {
     const starter = getStarter(starterId);
     if (starter === null) return null;
-    const nowIso = new Date().toISOString();
+    const now = new Date();
+    const nowIso = now.toISOString();
     const cloned: Scene = {
       ...structuredClone(starter.scene),
       id: uuid(),
       name: starter.label,
       metadata: { ...starter.scene.metadata, createdAt: nowIso, updatedAt: nowIso },
     };
+    if (starterId === IRAN_MAGHRIB_STARTER_ID) seedMaghribDemo(cloned, now.getTime());
     SceneSchema.parse(cloned);
     this.#setActive(cloned, null);
     return { scene: cloned, path: null };

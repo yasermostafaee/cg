@@ -24,7 +24,11 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
   test.setTimeout(90_000);
   const { page } = app;
   const { clock } = page;
-  await clock.install({ time: new Date('2026-12-09T12:00:00Z') });
+  // The fresh starter writes its own deadlines at creation. Keep that opening
+  // second fixed while editing, without pausing the Studio's animation frames.
+  const openedAt = Date.parse('2026-12-09T12:00:00Z');
+  await clock.install({ time: openedAt });
+  await clock.setFixedTime(openedAt);
   await page.getByTestId('starter-card').filter({ hasText: 'اذان مغرب مراکز استان‌ها' }).click();
   await app.expectStudio();
   await app.openComposition('کارت شهر');
@@ -44,8 +48,20 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
   await expect(timeRow.getByRole('combobox', { name: 'element', exact: true })).toHaveCount(1);
   await expect(timeRow.locator('[data-change]')).toHaveCount(2);
   const nameRow = table.locator('[data-step-element="maghrib-city-name"]');
+  for (const row of [nameRow, timeRow]) {
+    await expect(row.getByRole('combobox', { name: 'blink effect' })).toHaveValue('color');
+    await expect(row.getByRole('combobox', { name: 'blink color property' })).toHaveValue(
+      'textColor',
+    );
+    await expect(row.getByRole('textbox', { name: 'alternate color hex value' })).toHaveValue(
+      'FFBE43',
+    );
+    await expect(row.getByRole('spinbutton', { name: 'blink duration' })).toHaveValue('3');
+    await expect(row.getByRole('spinbutton', { name: 'blink period' })).toHaveValue('1000');
+  }
   await setPeriod(timeRow, 800);
   await alternateColor(timeRow, 'textColor', 'F24A75');
+  await nameRow.getByRole('combobox', { name: 'blink effect' }).selectOption('visibility');
   await expect(nameRow.getByRole('combobox', { name: 'blink effect' })).toHaveValue('visibility');
   await setPeriod(nameRow, 600);
 
@@ -64,7 +80,8 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
 
   await app.openComposition('اذان مغرب مراکز استان‌ها');
   await app.openPreviewModal();
-  await clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await clock.pauseAt(openedAt);
+  await clock.setSystemTime(openedAt);
   await app.play();
   const first = app.previewFrame.locator('[data-cg-repeater-row]:visible').first();
   const artwork = first.locator('[data-cg-element-id="maghrib-city-artwork"]');
@@ -72,7 +89,8 @@ test('D-222 — Steps groups an element’s changes and rehearses both blink eff
   const time = first.locator('[data-cg-element-id="maghrib-city-time"]');
   const shape = first.locator(`[data-cg-element-id="${shapeId}"]`);
   await expect(artwork).toBeVisible();
-  await clock.fastForward(9900);
+  await clock.fastForward(59_900);
+  await expect(artwork).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
   await clock.runFor(200);
   await expect(artwork).toHaveAttribute('data-cg-step-asset-id', /.+/);
   await expect(time).toHaveCSS('color', 'rgb(255, 243, 209)');

@@ -9,10 +9,23 @@ value, run the row's At zero changes at the resolved instant and remove the row 
 configured retention. Ties SHALL retain source order. The schedule SHALL omit missing times
 while retaining their source items.
 
+The editor SHALL distinguish **Demo** deadlines from **Timetable** deadlines and preserve manually edited and imported deadlines when applying a schedule. Demo dates and timetable values SHALL be stored as explicit deadlines. Selecting a day SHALL leave those values unchanged until an explicit action.
+
+The Maghrib starter SHALL switch each arriving city to its green artwork at zero. Its name and displayed time SHALL each alternate between their normal color and bright amber `#FFBE43` in sync for three seconds with a one-second period. Both texts SHALL stay visible throughout and return to their normal colors. The authored **Item exit** SHALL be **fade-left** lasting 500 ms after 30 seconds of retention.
+
+#### Scenario: Highlight two cities together and refill both places
+
+- **WHEN** Tabriz and Urmia reach their shared demo deadline with two successors available beyond the visible lane
+- **THEN** both stay in source order, switch to green artwork and blink their city names and times together for three one-second color cycles between normal and `#FFBE43` without hiding either text
+- **AND** both remain steady until 30 seconds after their deadline
+- **THEN** both begin the authored 500 ms **fade-left** exit at that instant or leave immediately when the author selects **None**
+- **AND** two eligible successors fill the freed places in schedule order
+
 #### Scenario: Highlight and replace a card after 30 seconds
 
 - **WHEN** a visible timetable item reaches its scheduled minute
-- **THEN** its At zero changes switch the artwork and blink the city name and fixed hour together for three seconds
+- **THEN** its At zero changes switch the artwork to green and alternate the city name and fixed hour between their normal colors and `#FFBE43` together for three seconds at a one-second period
+- **AND** neither text disappears during the blink
 - **AND** both texts then remain steady while the card remains visible
 - **AND WHEN** 30 seconds have passed for a schedule configured to retain it for 30 seconds
 - **THEN** its configured Item exit starts, or it leaves immediately when Item exit is None
@@ -29,7 +42,7 @@ while retaining their source items.
 
 #### Scenario: Preview a sample day without airing it
 
-- **WHEN** Designer rehearses outside the timetable's date range with sample deadlines populated
+- **WHEN** Designer rehearses outside the timetable's date range after the author explicitly applies a bundled day
 - **THEN** it rehearses the authored deadlines for the sample day and displays their local times
 - **AND** rows with blank deadlines remain unscheduled
 - **AND** the exported output still uses the actual local date
@@ -75,18 +88,43 @@ while retaining their source items.
 - **AND** manual or imported deadlines are preserved
 - **AND** the author can inspect the resulting deadline and derived hour before choosing **Apply rows**
 
-#### Scenario: Update unchanged timetable deadlines for another day
+#### Scenario: Choose a single day without changing deadlines
 
-- **WHEN** the author changes **Default date for blank deadlines**
-- **THEN** the draft rows wait for an explicit fill or update
-- **WHEN** the author selects **Update timetable deadlines**
-- **THEN** the tool copies the selected day's deadlines only into draft rows visibly marked **Timetable** whose current deadline still matches the previously copied value
+- **WHEN** the author opens or reopens the explicit schedule editor
+- **THEN** the date picker initially shows today in Iran when the rows include **Demo** deadlines
+- **AND** otherwise it offers **Choose date…** with no selected date
+- **AND** the existing deadlines, their derived times and the saved workbook remain independent of this selection
+- **WHEN** the author opens the calendar
+- **THEN** one month is shown with day buttons, previous and next month navigation and a choice of Jalali, Gregorian or Lunar Hijri
+- **AND** dismissing the calendar without choosing a day preserves the prior selection
+- **WHEN** the author picks one day
+- **THEN** the picker closes and shows the chosen local calendar day
+- **AND** the author can clear the choice without changing any row or workbook value
+- **AND** a cleared choice leaves all date actions unavailable
+
+#### Scenario: Move the demonstration without changing wall times
+
+- **WHEN** the author chooses a day and selects **Move demo to date**
+- **THEN** only unchanged **Demo** deadlines shift by the same number of local calendar days
+- **AND** the rows keep their local times including seconds and any overnight date offsets
+- **AND** timetable, manually entered, imported and blank rows stay unchanged
+
+#### Scenario: Replace untouched demo and timetable entries with a bundled day
+
+- **WHEN** the author chooses a day in the timetable calendar
+- **THEN** the draft rows wait for an explicit action
+- **WHEN** the author selects **Update timetable deadlines** for a supported day
+- **THEN** matching bundled deadlines replace only **Demo** and **Timetable** entries that still match their original values
+- **AND** the updated entries are marked **Timetable**
 - **AND** manual edits and workbook imports keep their values and are ineligible for update
+- **WHEN** the chosen day falls outside the bundled timetable
+- **THEN** neither fill nor update supplies a timetable value for that day
 
 #### Scenario: Load an existing Maghrib project
 
 - **WHEN** Designer loads a project based on the original Maghrib starter
 - **THEN** its calendar Repeater adopts the city row key and explicit deadline mode, retaining the
   saved timetable and any entered deadlines
+- **AND** opening a saved project never regenerates the demo deadlines
 - **AND** the author can fill any blank deadlines from the timetable
 - **AND** new exports with explicit deadline mode require runtime 1.3.7

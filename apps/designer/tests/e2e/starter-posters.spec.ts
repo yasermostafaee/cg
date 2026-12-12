@@ -40,6 +40,9 @@ test('renders the complete production poster set from authored scenes', async ({
   for (const [id, label] of starters) {
     if (requested !== undefined && !requested.includes(id)) continue;
     await app.goto();
+    // Match the opening second in the Maghrib motion excerpt, regardless of capture date.
+    if (id === 'iran-maghrib-ramadan')
+      await app.page.clock.setFixedTime(Date.parse('2027-02-08T14:00:00Z'));
     await app.page.getByTestId('starter-card').filter({ hasText: label }).click();
     await app.expectStudio();
     if (id === 'ticker' || id === 'irib-news') {
@@ -54,6 +57,8 @@ test('renders the complete production poster set from authored scenes', async ({
       continue;
     }
     await app.openPreviewModal();
+    if (id === 'iran-maghrib-ramadan')
+      await app.page.clock.setSystemTime(Date.parse('2027-02-08T14:00:00Z'));
     await app.play();
     // The league table intentionally staggers its rows. Capture after that
     // entrance has settled so the landing poster represents the complete design.
@@ -61,11 +66,18 @@ test('renders the complete production poster set from authored scenes', async ({
     if (id === 'iran-premier-league') {
       await expect(app.previewDialog.getByLabel('Preview frame')).toContainText('110 / 200');
     }
+    if (id === 'iran-maghrib-ramadan') {
+      await expect(app.previewFrame.locator('[data-cg-repeater-row]:visible')).toHaveCount(6);
+      await expect(
+        app.previewFrame.locator('[data-cg-element-id="maghrib-city-time"]').first(),
+      ).toHaveText('۱۷:۳۱');
+    }
 
     const stage = app.previewFrame.locator('.cg-stage').first();
     await expect(stage, `${id}: ${runtimeErrors.join('\n')}`).toBeVisible();
     const file = path.join(out, `${id}.png`);
     await stage.screenshot({ path: file, animations: 'disabled' });
     expect(fs.statSync(file).size, id).toBeGreaterThan(5000);
+    if (id === 'iran-maghrib-ramadan') await app.page.clock.setSystemTime(Date.now());
   }
 });

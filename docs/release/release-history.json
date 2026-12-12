@@ -655,9 +655,14 @@
               "ar": "يتضمن قالب أذان المغرب في واجهة Designer الرئيسية جدول رمضان ١٤٤٨ كاملاً لعواصم محافظات إيران الـ٣١. يعرض الشريط أقرب ستة مواقيت ثابتة ويستبدل كل مدينة بعد ٣٠ ثانية من موعدها."
             },
             {
-              "fa": "در قالب اذان، موعدهای نمونه در ردیف‌ها دیده می‌شوند و هم زمان رسیدن و هم ساعت روی کارت را تعیین می‌کنند. با «Fill blank deadlines» می‌توانید موعدهای خالی را از روز انتخاب‌شدهٔ جدول پر کنید.",
-              "en": "Maghrib sample deadlines appear in the rows and drive both the trigger and the displayed hour. Use Fill blank deadlines to copy the selected timetable date into the empty deadline cells.",
-              "ar": "تظهر المواعيد النموذجية لأذان المغرب في الصفوف وتحدّد وقت التفعيل والساعة المعروضة معًا. استخدم Fill blank deadlines لملء خانات المواعيد الفارغة من تاريخ الجدول المحدّد."
+              "fa": "در نسخهٔ تازهٔ قالب اذان، موعدهای تمرینی با برچسب Demo مشخص‌اند. تبریز و ارومیه یک دقیقه بعد از باز شدن قالب هم‌زمان سبز می‌شوند. رنگ نام و ساعت آن‌ها سه ثانیه بین رنگ عادی و کهربایی تغییر می‌کند. پس از ۳۰ ثانیه، هر دو کارت در نیم ثانیه به چپ محو می‌شوند و دو شهر بعدی جایشان را می‌گیرند.",
+              "en": "A fresh Maghrib starter labels its practice times Demo. Tabriz and Urmia turn green together one minute after opening. Both names and times alternate between their usual colors and amber for three seconds. After 30 seconds both tiles fade left for half a second and two more cities take their places.",
+              "ar": "تظهر مواعيد التدريب في النسخة الجديدة من قالب أذان المغرب بعلامة Demo. تصبح بطاقتا تبريز وأرومية خضراوين معًا بعد دقيقة من فتح القالب. يتناوب لون الاسمين والوقتين بين اللون المعتاد والكهرماني لثلاث ثوانٍ. بعد ٣٠ ثانية، تتلاشى البطاقتان نحو اليسار خلال نصف ثانية وتحلّ مدينتان مكانهما."
+            },
+            {
+              "fa": "از تقویم شمسی، میلادی یا قمری یک روز انتخاب کنید. با Move demo to date تاریخ تمرین را جابه‌جا کنید یا با Update timetable deadlines موعدهای اذان روز انتخابی را از جدول بگیرید. Fill blank deadlines فقط خانه‌های خالی را پر می‌کند. تاریخ و ساعت واردشده در هر ردیف یا فایل اکسل هم زمان تغییر رنگ و هم ساعت روی کارت را تعیین می‌کند.",
+              "en": "Choose a day in the Jalali, Gregorian or Lunar Hijri calendar. Use Move demo to date to shift practice dates or Update timetable deadlines to copy the selected day’s Maghrib schedule. Fill blank deadlines fills only empty cells. Each date and time in the editor or workbook drives both the color change and the displayed hour.",
+              "ar": "اختر يومًا بالتقويم الشمسي أو الميلادي أو الهجري القمري. استخدم Move demo to date لنقل مواعيد التدريب أو Update timetable deadlines لنسخ مواقيت المغرب لليوم المختار. يملأ Fill blank deadlines الخانات الفارغة فقط. يحدّد التاريخ والوقت في كل صف من المحرّر أو ملف Excel موعد تغيّر اللون والساعة المعروضة."
             }
           ]
         },

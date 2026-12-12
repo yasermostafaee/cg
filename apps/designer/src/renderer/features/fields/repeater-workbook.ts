@@ -6,6 +6,7 @@ import {
   type ListItem,
   type RepeaterCalendar,
 } from '@cg/shared-schema';
+import { demoDay } from '../../../shared/calendar-demo.js';
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_DAY = 1_440;
@@ -137,7 +138,7 @@ export function hasPublishedCalendarDeadline(
   return typeof source === 'string' && source === row[targetFieldId];
 }
 
-/** Apply one explicit timetable lookup to blank or previously published deadlines. */
+/** Apply an explicit timetable lookup only to blank cells or untouched generated deadlines. */
 export function copyCalendarDeadlines(
   rows: readonly ListItem[],
   targetFieldId: string,
@@ -146,13 +147,14 @@ export function copyCalendarDeadlines(
   scope: 'blank' | 'published',
 ): ListItem[] {
   return rows.map((row) => {
+    const demo = demoDay(row, targetFieldId, calendar) !== undefined;
     const matches =
       scope === 'blank'
         ? blankDeadline(row[targetFieldId])
-        : hasPublishedCalendarDeadline(row, targetFieldId, calendar);
+        : demo || hasPublishedCalendarDeadline(row, targetFieldId, calendar);
     if (!matches) return row;
     const deadline = calendarDeadlineForDate(row, calendar, date);
-    if (deadline === undefined || deadline === row[targetFieldId]) return row;
+    if (deadline === undefined || (!demo && deadline === row[targetFieldId])) return row;
     const sourceFieldId = calendar.deadlineSourceFieldId;
     return {
       ...row,

@@ -50,6 +50,7 @@ const DUSK_TIME = '#FAE1AB';
 const SUNSET_TIME = '#FFF3D1';
 const CHAMPAGNE = '#E7CA90';
 const CITY_BLINK_MS = 3_000;
+const CITY_BLINK_COLOUR = '#FFBE43';
 
 // Each city has its own invisible trigger. The visible time is ordinary
 // text supplied by the dated Repeater, and does not tick on air.
@@ -97,12 +98,16 @@ const clock: ClockElement = {
             property: 'blink',
             value: true,
             durationMs: CITY_BLINK_MS,
+            periodMs: 1_000,
+            color: { property: 'textColor', value: CITY_BLINK_COLOUR },
           },
           {
             elementId: 'maghrib-city-time',
             property: 'blink',
             value: true,
             durationMs: CITY_BLINK_MS,
+            periodMs: 1_000,
+            color: { property: 'textColor', value: CITY_BLINK_COLOUR },
           },
         ],
       },
@@ -205,7 +210,7 @@ const cities: RepeaterElement = {
   itemExit: 'fade-left',
   itemExitOrder: 'reverse',
   itemTransitionMs: 300,
-  itemExitTransitionMs: 180,
+  itemExitTransitionMs: 500,
   itemStaggerMs: 45,
   schedule: {
     targetFieldId: 'targetTime',
@@ -280,7 +285,8 @@ const children: Element[] = [
 const gallery = galleryScene({
   id: IRAN_MAGHRIB_STARTER_ID,
   name: 'اذان مغرب مراکز استان‌ها',
-  description: 'ساعت اذان مغرب ۳۱ مرکز استان در رمضان، با نمایش پیوستهٔ نزدیک‌ترین موعدها.',
+  description:
+    'دموی ۳۱ مرکز استان با زمان‌های آزمایشی. تبریز و ارومیه یک دقیقه بعد هم‌زمان می‌رسند. جدول رمضان هم در دسترس است.',
   templateType: 'lower-third',
   fontFamily: FONT,
   onAirId: ON_AIR,

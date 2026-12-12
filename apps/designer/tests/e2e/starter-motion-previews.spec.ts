@@ -43,7 +43,7 @@ const starters = [
 
 const excerptDurations: Partial<Record<(typeof starters)[number][0], number>> = {
   'iran-premier-league': 6_500,
-  // Include all three seconds of the first Maghrib blink after the ten-second lead.
+  // Include both simultaneous three-second blinks after the ten-second excerpt lead.
   'iran-maghrib-ramadan': 13_500,
 };
 
@@ -60,6 +60,9 @@ test('records every starter into a smooth short excerpt', async ({ app }) => {
     const out = path.join(root, id);
     fs.mkdirSync(out, { recursive: true });
     await app.goto();
+    const maghrib = id === 'iran-maghrib-ramadan';
+    const openedAt = Date.parse('2027-02-08T14:00:00Z');
+    if (maghrib) await app.page.clock.setFixedTime(openedAt);
     await app.page.getByTestId('starter-card').filter({ hasText: label }).click();
     await app.expectStudio();
     await app.openPreviewModal();
@@ -113,6 +116,9 @@ test('records every starter into a smooth short excerpt', async ({ app }) => {
       maxHeight: 1000,
       everyNthFrame: 1,
     });
+    // Start ten seconds before the demo's first two deadlines. The actual
+    // capture plays at real speed, including all three cycles of the blink.
+    if (maghrib) await app.page.clock.setSystemTime(openedAt + 50_000);
     await app.play();
     await expect(stage).toBeVisible();
     const started = Date.now();
@@ -138,6 +144,7 @@ test('records every starter into a smooth short excerpt', async ({ app }) => {
     const captureSpanMs = Date.now() - captureStartedAt;
     await session.send('Page.stopScreencast');
     await session.detach();
+    if (maghrib) await app.page.clock.setSystemTime(Date.now());
     const manifest = captures.flatMap((capture, index) => [
       `file '${capture.name}'`,
       // JPEG demuxing otherwise quantizes timestamps to its default 25 fps.

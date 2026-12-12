@@ -13,20 +13,28 @@ palette variants «کاشی نیلی» and «کاشی سبز» for the masthead.
 same Persian labels used in the picker. The 1920 × 1080 frame SHALL remain transparent outside the city
 lane and masthead. The default on-air title SHALL omit the Hijri year.
 
-#### Scenario: Open and rehearse the starter outside Ramadan
+Designer SHALL initialize editable **Demo** deadlines only when creating a fresh Maghrib project from Home. It SHALL read the opening instant once, truncate to a whole second and use local dates and times at UTC+03:30. This initialization SHALL leave existing projects, imported rows and the bundled timetable untouched.
 
-- **WHEN** an author opens the Maghrib starter from Home outside its dated season
-- **THEN** Designer opens the editable project and Preview demonstrates six upcoming cards using a bundled day
-- **AND** the Repeater rows already contain editable deadlines for the first day of the bundled timetable
+#### Scenario: Open the starter with a live demonstration
+
+- **WHEN** an author creates a fresh Maghrib starter from Home
+- **THEN** the row editor shows 31 editable deadlines marked **Demo**
+- **AND** Tabriz and Urmia share the opening instant truncated to a whole second plus 60 seconds
+- **AND** the third through 31st rows follow in source order at two through 30 minutes after that same instant
+- **AND** deadlines that cross midnight retain the following Iran date
+- **AND** opening Preview or reopening the row editor leaves these stored deadlines unchanged
+- **AND** the lane shows up to six eligible cities in deadline order
 - **AND** the card faces show fixed local times in Persian digits
-- **AND** at zero the affected tile switches to a different artwork palette with the same silhouette
+- **AND** at zero the affected tile switches to its green artwork with the same silhouette
+- **AND** the name and time remain visible through three synchronized one-second cycles between their normal colors and amber `#FFBE43`
 - **AND** the masthead remains unchanged through city countdowns
-- **AND** at expiry a later city joins the lane
+- **AND** after 30 seconds the 500 ms **fade-left** exit runs and a later city joins the lane upon removal
 
 #### Scenario: Export the editable starter
 
 - **WHEN** an author exports the Maghrib starter
 - **THEN** the template retains the offline data, editable visual elements and calendar schedule
+- **AND** it keeps the full stored dates and times without restarting the demo clock on load
 - **AND** both masthead variants and both city tile variants are packaged with the project
 - **AND** the package declares the runtime version needed to understand the calendar schedule
 

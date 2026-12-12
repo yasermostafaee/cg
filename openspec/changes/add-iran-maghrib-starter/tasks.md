@@ -1,20 +1,25 @@
 ## Implementation
 
+- [x] Generate editable **Demo** deadlines once per fresh Home clone from the opening second in Iran. Preserve full dates, saved projects and imported rows.
+- [x] Provide the clearable single-day calendar in the three supported calendars, starting at today in Iran for demo rows and empty otherwise.
+- [x] Author the green arrival with three one-second cycles between the normal and amber `#FFBE43` text colors and a 500 ms **fade-left** exit after 30 seconds.
+- [x] Move unchanged demo dates with overnight offsets and support explicit timetable updates for unchanged **Demo** and **Timetable** rows.
 - [x] Bundle a reproducible 30-day Maghrib timetable for all 31 provincial capitals with sources.
 - [x] Support dated calendar values in scheduled Repeaters and preserve the ordinary absolute schedule.
 - [x] Author the editable lower third and register the Designer Home card and preview media.
 - [x] Redesign the lower third with separate shaped city artwork, matched palettes and a transparent canvas.
 - [x] Add an editable background beneath the Repeater on the transparent 1920 × 1080 canvas.
-- [x] Populate the starter's editable deadline cells and make copying timetable values into blank cells an explicit action.
+- [x] Keep **Fill blank deadlines** explicit and restrict both timetable actions to bundled days.
 - [x] Give the Excel save action a recognizable save icon with the same treatment as its neighboring actions.
 
 ## Verification
 
+- [x] Verify both initial picker states, all three calendars, dismissing, selecting and clearing a day without changing rows or workbook values.
+- [x] Verify Tabriz and Urmia share the first 60-second deadline in source order, blink for three seconds and begin exiting together after 30 seconds. Check both replacements.
+- [x] Verify demo dates on both sides of local midnight, moving only unchanged demo rows, preserving seconds and overnight offsets, and retaining the full deadlines in saved projects, workbooks and exports.
 - [x] Verify playback through date rollover, missing times, independent card highlights and 30-second refill.
       The focused runtime and schema runs passed 76 and 19 tests respectively.
-- [x] Open a fresh Home starter and verify that the 31 editable deadline cells are populated for
-      February 8, 2027. Verify six fixed local times and rehearsal in Chromium, then check the
-      explicit deadline export floor.
+- [x] Verify all 31 **Demo** deadlines in fresh Home projects against a single opening timestamp truncated to a whole second. Check the last at 30 minutes, six fixed local times, unchanged values on reopening, and the explicit deadline export floor.
 - [x] Verify and capture the revised artwork in Chromium and regenerate both Home previews.
       The exported project contains all four images. Preview verifies the matching city silhouette
       across the colour switch, transparency, fixed local times, 30-second refill and a separate
@@ -26,12 +31,10 @@
 - [x] Verify the author can trace the deadline through the child countdown, display field and
       At zero changes in Designer. Use **Fill blank deadlines** for a second bundled day, then
       confirm the actual fields update while existing manual and workbook values are preserved.
-- [x] Choose a different date and verify that **Update timetable deadlines** changes only
-      **Timetable** rows that still match their copied deadline.
-- [x] Verify the three-second text blink, optional configured city exit, and scheduled refill in Chromium.
-      The browser verified two three-cycle text animations, Settings and Steps, the exiting slot at
-      30 seconds, and the replacement at the end of the fade. The Home clip was recaptured.
-- [ ] Verify an older Maghrib project opens with its saved values. Confirm the editor derives the
+- [x] Verify **Update timetable deadlines** copies only a supported day's times into untouched **Demo** and **Timetable** rows, keeping manual and imported values. Check that unsupported dates supply no times.
+- [x] Verify rehearsal outside the season after applying a bundled day and actual local dates on exported playback.
+- [x] Verify in Chromium that both captions stay visible through the three amber color cycles. Check the 500 ms **fade-left** exit after 30 seconds, refill on completion and immediate refill with **None**.
+- [x] Verify an older Maghrib project opens with its saved values. Confirm the editor derives the
       hour from the row's deadline even when a different timetable date is selected.
 - [ ] Record the Linux Playwright run for the explicit deadline changes. The preceding
       [Linux Playwright run](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080)

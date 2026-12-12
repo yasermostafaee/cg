@@ -203,6 +203,8 @@ describe('starter templates', () => {
     expect(cities).toMatchObject({
       direction: 'row',
       flow: 'rtl',
+      itemExit: 'fade-left',
+      itemExitTransitionMs: 500,
       schedule: {
         targetFieldId: 'targetTime',
         visibleCount: 6,
@@ -253,8 +255,22 @@ describe('starter templates', () => {
                 value: { source: 'project', assetId: 'iran-maghrib-card-active' },
               },
               { elementId: 'maghrib-city-time', property: 'textColor', value: '#FFF3D1' },
-              { elementId: 'maghrib-city-name', property: 'blink', value: true, durationMs: 3000 },
-              { elementId: 'maghrib-city-time', property: 'blink', value: true, durationMs: 3000 },
+              {
+                elementId: 'maghrib-city-name',
+                property: 'blink',
+                value: true,
+                durationMs: 3000,
+                periodMs: 1000,
+                color: { property: 'textColor', value: '#FFBE43' },
+              },
+              {
+                elementId: 'maghrib-city-time',
+                property: 'blink',
+                value: true,
+                durationMs: 3000,
+                periodMs: 1000,
+                color: { property: 'textColor', value: '#FFBE43' },
+              },
             ],
           },
         ],

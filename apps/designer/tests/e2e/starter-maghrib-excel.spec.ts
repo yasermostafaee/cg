@@ -9,9 +9,13 @@ const SAMPLE_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml
 
 test.use({ timezoneId: 'UTC' });
 
-async function selectMaghribRepeater(app: DesignerApp): Promise<void> {
+async function selectMaghribRepeater(app: DesignerApp, fixedTime?: Date): Promise<void> {
   const { page } = app;
-  await page.clock.install({ time: new Date('2027-02-08T14:00:00Z') });
+  if (fixedTime === undefined) {
+    await page.clock.install({ time: new Date('2027-02-08T14:00:00Z') });
+  } else {
+    await page.clock.setFixedTime(fixedTime);
+  }
   await page.getByTestId('starter-card').filter({ hasText: 'اذان مغرب مراکز استان‌ها' }).click();
   await app.expectStudio();
   await app.openComposition('نوار اذان مغرب');
@@ -47,6 +51,59 @@ async function downloadWorkbook(download: Download): Promise<Buffer> {
   return readFile(await download.path());
 }
 
+test('D-221 — moving a demo keeps the shared first deadline, seconds and overnight dates in Excel', async ({
+  app,
+}) => {
+  const { page } = app;
+  await selectMaghribRepeater(app, new Date('2026-12-12T20:26:37.999Z'));
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
+  const flow = rowsDialog.getByRole('region', { name: 'Schedule data flow' });
+  const date = flow.locator('[data-timetable-date]');
+  const moveDemo = flow.getByRole('button', { name: 'Move demo to date', exact: true });
+  const firstHour = rowsDialog.getByRole('group', { name: /item 1 ساعت اذان$/ });
+  const lastHour = rowsDialog.getByRole('group', { name: /item 31 ساعت اذان$/ });
+  await expect(rowsDialog.getByText(/^From deadline · \d{4}-\d{2}-\d{2} · Demo$/u)).toHaveCount(31);
+  await expect(date).toHaveAttribute('data-timetable-date', '2026-12-12');
+  await expect(firstHour).toContainText('From deadline · 2026-12-12 · Demo');
+  await expect(firstHour).toContainText('۲۳:۵۷');
+  await expect(lastHour).toContainText('From deadline · 2026-12-13 · Demo');
+  await expect(lastHour).toContainText('۰۰:۲۶');
+  await date.click();
+  const picker = page.getByRole('dialog', { name: 'Timetable date', exact: true });
+  await picker.getByRole('combobox', { name: 'Calendar', exact: true }).selectOption('gregorian');
+  await picker.locator('[data-datetime-day="15"]').click();
+  await expect(date).toHaveAttribute('data-timetable-date', '2026-12-15');
+  await expect(moveDemo).toBeEnabled();
+  await expect(flow.getByRole('button', { name: 'Update timetable deadlines' })).toBeDisabled();
+  await expect(flow.getByRole('button', { name: 'Fill blank deadlines' })).toBeDisabled();
+
+  async function expectDemoWorkbook(day: string): Promise<void> {
+    const pending = page.waitForEvent('download');
+    await rowsDialog
+      .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
+      .click();
+    const csv = await structuredRowsXlsxToCsv(await downloadWorkbook(await pending));
+    const [header, ...cities] = csv.trimEnd().split('\r\n');
+    expect(header).toBe('\uFEFFشهر,موعد اذان');
+    expect(cities).toHaveLength(31);
+    expect(cities.slice(0, 2)).toEqual([`تبریز,${day}T23:57:37`, `ارومیه,${day}T23:57:37`]);
+    // The exported values are Tehran wall times in an offset-free Excel column.
+    const localStart = Date.parse(`${day}T23:56:37Z`);
+    expect(cities.map((row) => row.split(',')[1])).toEqual(
+      Array.from({ length: 31 }, (_, index) =>
+        new Date(localStart + Math.max(1, index) * 60_000).toISOString().slice(0, 19),
+      ),
+    );
+  }
+
+  await expectDemoWorkbook('2026-12-12');
+  await moveDemo.click();
+  await expect(firstHour).toContainText('From deadline · 2026-12-15 · Demo');
+  await expect(lastHour).toContainText('From deadline · 2026-12-16 · Demo');
+  await expectDemoWorkbook('2026-12-15');
+});
+
 test('B-476 — one Excel date and time supplies both the city deadline and the displayed hour', async ({
   app,
 }) => {
@@ -80,6 +137,17 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(durations).toHaveCount(2);
   await expect(durations.nth(0)).toHaveValue('3');
   await expect(durations.nth(1)).toHaveValue('3');
+  for (const id of ['maghrib-city-name', 'maghrib-city-time']) {
+    const row = steps.locator(`[data-step-element="${id}"]`);
+    await expect(row.getByRole('spinbutton', { name: 'blink period' })).toHaveValue('1000');
+    await expect(row.getByRole('combobox', { name: 'blink effect' })).toHaveValue('color');
+    await expect(row.getByRole('combobox', { name: 'blink color property' })).toHaveValue(
+      'textColor',
+    );
+    await expect(row.getByRole('textbox', { name: 'alternate color hex value' })).toHaveValue(
+      'FFBE43',
+    );
+  }
   await page.keyboard.press('Escape');
   await expect(steps).toBeHidden();
 
@@ -92,17 +160,83 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(dataFlow).toContainText('موعد اذان');
   await expect(dataFlow).toContainText('ساعت اذان');
   await expect(dataFlow).toContainText('UTC+03:30');
-  const date = rowsDialog.getByRole('combobox', { name: 'Default date for blank deadlines' });
-  await expect(date).toHaveValue('2027-02-08');
-  await expect(date.locator('option')).toHaveCount(30);
+  const date = dataFlow.locator('[data-timetable-date]');
+  const chooseDate = dataFlow.getByRole('button', { name: 'Choose date…', exact: true });
+  const picker = page.getByRole('dialog', { name: 'Timetable date', exact: true });
+  const calendar = picker.getByRole('combobox', { name: 'Calendar', exact: true });
+  const grid = picker.getByTestId('datetime-grid');
+  const ninth = grid.locator('[data-datetime-day="9"]');
   const firstHour = rowsDialog.getByRole('group', { name: /item 1 ساعت اذان$/ });
-  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
   const updatePublished = rowsDialog.getByRole('button', { name: 'Update timetable deadlines' });
   const fillBlank = rowsDialog.getByRole('button', { name: 'Fill blank deadlines' });
-  await expect(updatePublished).toBeDisabled();
-  await expect(fillBlank).toBeDisabled();
-  await date.selectOption('2027-02-09');
+  const moveDemo = rowsDialog.getByRole('button', { name: 'Move demo to date', exact: true });
+  async function expectNoDate(): Promise<void> {
+    await expect(chooseDate).toBeVisible();
+    await expect(date).toHaveAttribute('data-timetable-date', '');
+    await expect(updatePublished).toBeDisabled();
+    await expect(fillBlank).toBeDisabled();
+  }
+
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-02-08');
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Demo');
+  await expect(updatePublished).toBeEnabled();
+  await dataFlow.getByRole('button', { name: 'Clear date', exact: true }).click();
+  await expectNoDate();
+  await expect(moveDemo).toBeDisabled();
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Demo');
+  await page.keyboard.press('Escape');
+  await expect(rowsDialog).toBeHidden();
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-02-08');
+  await updatePublished.click();
   await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
+  await expect(firstHour).toContainText('۱۸:۱۵');
+  await rowsDialog.getByRole('button', { name: 'Apply rows', exact: true }).click();
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  await expectNoDate();
+  await chooseDate.click();
+  await expect(calendar).toHaveValue('solar-hijri');
+  await expect(calendar.locator('option')).toHaveText(['Jalali', 'Gregorian', 'Lunar Hijri']);
+  await expect(grid).toHaveAttribute('data-datetime-grid', 'solar-hijri');
+  await expect(grid.locator('[data-datetime-day][aria-pressed="true"]')).toHaveCount(0);
+  await calendar.selectOption('lunar-hijri');
+  await expect(grid).toHaveAttribute('data-datetime-grid', 'lunar-hijri');
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expectNoDate();
+
+  // Both ends of the 30-day timetable are reachable through the shared month grid.
+  await chooseDate.click();
+  await calendar.selectOption('gregorian');
+  await expect(grid).toContainText('February 2027');
+  await expect(grid.locator('[data-datetime-day]')).toHaveCount(28);
+  await grid.getByRole('button', { name: 'Next month' }).click();
+  await expect(grid).toContainText('March 2027');
+  await ninth.click();
+  await expect(picker).toBeHidden();
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-03-09');
+  await expect(date).toContainText('2027/03/09');
+  await expect(updatePublished).toBeEnabled();
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
+  await date.click();
+  await expect(ninth).toHaveAttribute('aria-pressed', 'true');
+  await grid.getByRole('button', { name: 'Previous month' }).click();
+  await expect(grid).toContainText('February 2027');
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-03-09');
+  await page.keyboard.press('Escape');
+  await expect(rowsDialog).toBeHidden();
+  await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  await expectNoDate();
+  await chooseDate.click();
+  await calendar.selectOption('gregorian');
+  await ninth.click();
+  await expect(picker).toBeHidden();
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-02-09');
+  await expect(date).toContainText('2027/02/09');
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
+  await expect(updatePublished).toBeEnabled();
   await updatePublished.click();
   await expect(firstHour).toContainText('From deadline · 2027-02-09 · Timetable');
   const download = page.waitForEvent('download');
@@ -125,8 +259,12 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(rowsDialog.getByRole('textbox', { name: /item 1 ساعت اذان$/ })).toHaveCount(0);
   const importedTime = rowsDialog.getByRole('textbox', { name: /item 1 موعد اذان time$/ });
   await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:32:20');
-  await expect(date).toHaveValue('2027-02-09');
-  await expect(date.locator('option')).toHaveCount(30);
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-02-09');
+  await date.click();
+  await expect(grid).toContainText('February 2027');
+  await expect(ninth).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
   await expect(firstHour).toContainText('۱۷:۳۲');
   await expect(firstHour).toContainText('From deadline · 2027-02-08');
   const secondHour = rowsDialog.getByRole('group', { name: /item 2 ساعت اذان$/ });
@@ -137,8 +275,18 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await importedTime.press('Tab');
   await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:33:20');
   await expect(firstHour).toContainText('۱۷:۳۳');
-  await date.selectOption('2027-02-08');
+  await dataFlow.getByRole('button', { name: 'Clear date', exact: true }).click();
+  await expectNoDate();
+  await expect(firstHour).toContainText('۱۷:۳۳');
   await expect(secondHour).toContainText('No deadline');
+  await chooseDate.click();
+  await calendar.selectOption('gregorian');
+  await grid.locator('[data-datetime-day="8"]').click();
+  await expect(picker).toBeHidden();
+  await expect(date).toHaveAttribute('data-timetable-date', '2027-02-08');
+  await expect(date).toContainText('2027/02/08');
+  await expect(secondHour).toContainText('No deadline');
+  await expect(fillBlank).toBeEnabled();
   await fillBlank.click();
   await expect(secondHour).toContainText('۱۷:۵۸');
   await expect(secondHour).toContainText('From deadline · 2027-02-08 · Timetable');
@@ -169,6 +317,13 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   expect(opacity).toBeGreaterThan(0);
   expect(opacity).toBeLessThan(1);
   await page.clock.runFor(200);
+  await expect(tabriz).toHaveCount(1);
+  const midway = await tabriz
+    .locator('[data-cg-repeater-motion]')
+    .evaluate((node) => Number(getComputedStyle(node).opacity));
+  expect(midway).toBeGreaterThan(0);
+  expect(midway).toBeLessThan(opacity);
+  await page.clock.runFor(300);
   await expect(tabriz).toHaveCount(0);
   await expect(tehran).toHaveCount(1);
 });
@@ -200,6 +355,7 @@ test('a refused browser workbook write downloads a valid sample and connects onl
   });
   await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
   const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
+  await rowsDialog.getByRole('button', { name: 'Update timetable deadlines' }).click();
   const pending = page.waitForEvent('download');
   await rowsDialog
     .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
@@ -245,6 +401,7 @@ test('a writable browser file is connected and reloads the newly saved workbook'
   }, name);
   await app.inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
   const rowsDialog = page.getByRole('dialog', { name: /^Repeater data · / });
+  await rowsDialog.getByRole('button', { name: 'Update timetable deadlines' }).click();
   await rowsDialog
     .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
     .click();
