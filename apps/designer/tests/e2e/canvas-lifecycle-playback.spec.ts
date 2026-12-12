@@ -263,7 +263,13 @@ test.describe('D-199 — main Canvas separates timeline playback from Rehearse p
       'title',
       'Ping-pong',
     );
-    await transport.getByRole('button', { name: 'Rehearse preview' }).click();
+    const rehearse = transport.getByRole('button', { name: 'Rehearse preview' });
+    await expect(rehearse).toHaveAttribute('title', 'Rehearse preview');
+    await expect(rehearse).toHaveAttribute('aria-pressed', 'false');
+    await expect(rehearse).toHaveText('');
+    await rehearse.click();
+    await expect(rehearse).toHaveAttribute('aria-pressed', 'true');
+    await expect(rehearse).toHaveText('');
     for (const name of ['Go to start', 'Step back', 'Step forward', 'Preview loop', 'Ping-pong']) {
       await expect(transport.getByRole('button', { name })).toHaveCount(0);
     }

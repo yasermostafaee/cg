@@ -26,6 +26,7 @@ import {
 import { designerStore, useDesignerSelector } from '../../state/store.js';
 import { cx } from '../../cx.js';
 import { Button } from '../../ui/Button.js';
+import { Control } from '../../ui/Control.js';
 import { Icon } from '../../ui/Icon.js';
 import * as s from './TransportBar.css.js';
 
@@ -530,7 +531,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
           </>
         )}
         <span className={s.groupDivider} aria-hidden />
-        <Button
+        <Control
           variant="bare"
           className={btnClass('playout', playoutPreview)}
           {...hoverProps('playout')}
@@ -545,8 +546,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
           title="Rehearse preview"
         >
           <Icon icon={MonitorPlay} size={17} className={s.icon} />
-          Rehearse
-        </Button>
+        </Control>
         {hasSound && (
           <>
             <span className={s.groupDivider} aria-hidden />

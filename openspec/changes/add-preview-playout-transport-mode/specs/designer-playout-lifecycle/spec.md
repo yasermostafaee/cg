@@ -5,6 +5,12 @@
 Designer Preview SHALL expose an explicit playout-rehearsal mode without changing the meaning of
 ordinary timeline playback or persisting preview-only state into the project.
 
+#### Scenario: Rehearse uses an icon in both transport modes
+
+- **WHEN** Designer shows the Canvas playback transport
+- **THEN** the Rehearse toggle shows its icon in both modes and indicates whether it is pressed
+- **AND** its tooltip and accessible name say Rehearse preview
+
 #### Scenario: Author previews the authored timeline
 
 - **WHEN** Rehearse is inactive and the author presses Play
