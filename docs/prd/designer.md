@@ -7260,18 +7260,31 @@ the same element.
 
 ## [~] D-224 — Remove a shared background from an image sequence ⟨priority: high — owner, 2026-12-12⟩ — `openspec/changes/remove-image-sequence-background/`
 
-**What:** Prepare transparent PNG sequences locally from PNG, JPEG or WebP images through **Project Assets → + → Image sequence… → Remove backgrounds…**.
+**What:** Crop or remove a shared background from PNG, JPEG or WebP images through **Project Assets → + → Image sequence… → Crop or remove backgrounds…**.
 
-**Why:** Several frames often share one solid background, and authors need to key them with a single consistent set of settings.
+**Why:** Authors need consistent removal across frames, even when the background contains several colors or a foreground detail shares one of those colors.
 
 **Acceptance:**
 
-- WHEN the author uses **Choose images…** or **Choose folder…** in **Image sequence**, then selects **Remove backgrounds…**, THEN the picked frames are ready in natural filename order without selecting them again. The active frame shows an original and processed preview that responds to color, tolerance and edge softness. Closing the background editor returns to the selected sequence.
+- WHEN the author uses **Choose images…** or **Choose folder…** in **Image sequence**, then selects **Crop or remove backgrounds…**, THEN the picked frames are ready in natural filename order without selecting them again. The active frame shows an original and processed preview that responds to color, tolerance and edge softness. Closing the editor returns to the selected sequence.
+- WHEN the author selects a filename in **Preview frame** or uses **First frame**, **Previous frame** or **Next frame** THEN the filename, previews and current position agree. The icon buttons have tooltips and stop at each end. Navigation preserves the palette, color areas, crop, zoom and prepared PNGs.
+- WHEN the editor opens or the author removes the last color THEN **Background colour** reads **None**. The preview and prepared PNGs keep the original colors and transparency until a color is sampled or set directly. Cropping works independently.
 - WHEN the selection contains images for background removal without a numbered video sequence THEN the sequence dialog shows a thumbnail of the first and last supported inputs in natural filename order. A single input shows one thumbnail.
 - WHEN the author selects numbered JPEG or WebP frames THEN **Import as video…** uses the same video conversion flow as PNG.
-- WHEN the author samples a color THEN **All matching pixels** is selected initially and an exact match becomes transparent anywhere in the frame. Tolerance bounds all affected colors and edge softness feathers within that range. **Connected to edges** protects matching areas enclosed by other colors.
-- WHEN both **Crop** and **Remove matching colour** are enabled THEN clicking the original image inside the crop samples its color. Dragging the crop or using its handles leaves the sampled color as set.
-- WHEN the author chooses **2×** or **4×** in the Original preview THEN they can scroll and sample from a higher-resolution image. Zoom leaves the selected color, crop and output dimensions as set.
+- WHEN the author samples a color THEN the default **All matching pixels** removes exact matches anywhere in the frame. Tolerance bounds all affected colors and edge softness feathers within that range. The editor identifies the scope and explains when **Connected to edges** protects a sample isolated from the original image border.
+- WHEN the author chooses **Use all matching pixels** beside the enclosed sample notice THEN the editor switches scope and removes the sampled color without another click on the image.
+- WHEN **Remove matching colour** is enabled THEN each click on **Original** with the picker open adds a separate palette entry, including repeated samples of the same color. The **Background colour** swatch and **Eyedropper** both open the picker without covering **Original**. Sampling stops when the picker closes.
+- WHEN the author selects a swatch THEN manual input edits that entry and **Clear background colour** removes only that entry. Manual input at **None** adds the first color.
+- WHEN the author enables **Custom settings** THEN the active entry takes a copy of the current shared tolerance, edge softness and scope for independent adjustment. Disabling it restores the current shared values and preserves that entry's area.
+- WHEN the author selects **Limit to area** THEN they can draw, move and resize a rectangle on **Original** for that color alone. When a rectangle is present, the author can also set X, Y, W and H in pixels during editing. **Done editing area** returns to the ordinary controls. **Edit area** reopens the rectangle and **Entire image** restores the default. Each rectangle uses relative source coordinates across the batch and leaves the crop unchanged.
+- WHEN the author chooses **Connected to edges** THEN every color uses the original image border independently. The rectangle limits where that color affects the result.
+- WHEN several colors match one pixel THEN preview and PNGs apply the strongest removal to its original alpha once, then apply any crop.
+- WHEN the author moves the crop or uses its handles THEN the palette and the open or closed state of the picker stay unchanged.
+- WHEN crop controls are visible THEN **Reset crop** aligns with the X, Y, W and H inputs.
+- WHEN the author dismisses the color picker with the same trigger, Escape or a click outside the picker and **Original** THEN sampling stops and the crop editor stays open with the entire palette.
+- WHEN the author uses the **Zoom in** and **Zoom out** icons in the Original preview THEN the current level is visible as **Fit**, **2×** or **4×**. They can scroll and sample from a higher-resolution image. Zoom preserves the palette, color areas, crop and output dimensions.
+- WHEN the author sets **Preview background colour** in the result caption THEN the color appears behind the result alone, including after changing frames or cropping. **Checkerboard** restores the default. Neither control alters the source, sampled colors, output alpha or previously prepared PNGs.
+- WHEN the author changes magnification THEN the two preview frames remain equal, aligned and fixed in place. Only the original image inside its frame zooms and scrolls.
 - WHEN the author sets a crop in the preview THEN every frame uses the same relative rectangle at the original pixel scale. Background removal uses the full source image before cropping. Turning off **Remove matching colour** keeps the original colors inside the crop.
 - WHEN **Prepare PNGs** finishes THEN **Import images** adds the processed frames directly to Project Assets with ordinary image deduplication, and **Download PNG ZIP** packages those same PNGs. The prepared files preserve the filename stems and numbering, and use the original dimensions when crop is off.
 - WHEN a prepared batch contains a sequence of at least two numbered PNGs THEN **Use for video…** opens the standard sequence review with the prepared files and keeps the selected frame rate.

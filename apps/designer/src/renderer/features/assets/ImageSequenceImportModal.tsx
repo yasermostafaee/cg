@@ -185,7 +185,7 @@ export function ImageSequenceImportModal(props: {
         Cancel
       </ModalButton>
       {backgroundInputs.length > 0 && (
-        <ModalButton onClick={props.onRemoveBackgrounds}>Remove backgrounds…</ModalButton>
+        <ModalButton onClick={props.onRemoveBackgrounds}>Crop or remove backgrounds…</ModalButton>
       )}
       <ModalButton variant="primary" onClick={continueImport} disabled={!ready}>
         Import as video…

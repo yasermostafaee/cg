@@ -1,7 +1,15 @@
 import { latinDigits } from '@cg/text-shaping';
 import { writeZip } from '@cg/vcg-format';
-import { keyBackground, type BackgroundKey } from './background-key.js';
+import {
+  backgroundCropBounds,
+  keyBackground,
+  type BackgroundCrop,
+  type BackgroundKey,
+  type BackgroundPalette,
+} from './background-key.js';
 import { MAX_NORMALIZATION_FRAME_PIXELS } from './image-sequence.js';
+
+export { backgroundCropBounds, type BackgroundCrop };
 
 const IMAGE_EXTENSION = /\.(?:png|jpe?g|webp)$/iu;
 const naturalOrder = new Intl.Collator('en', { numeric: true });
@@ -9,27 +17,6 @@ const naturalOrder = new Intl.Collator('en', { numeric: true });
 // The ZIP writer holds the encoded files and the finished archive in memory.
 // Bound that work using actual PNG sizes, independent of the source compression.
 const MAX_ARCHIVE_PNG_BYTES = 512 * 1024 * 1024;
-
-/** A crop relative to the source frame, so the same selection works at every source size. */
-export interface BackgroundCrop {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-export function backgroundCropBounds(
-  width: number,
-  height: number,
-  crop: BackgroundCrop | null,
-): BackgroundCrop {
-  if (crop === null) return { left: 0, top: 0, width, height };
-  const left = Math.max(0, Math.min(width - 1, Math.round(crop.left * width)));
-  const top = Math.max(0, Math.min(height - 1, Math.round(crop.top * height)));
-  const right = Math.min(width, Math.max(left + 1, Math.round((crop.left + crop.width) * width)));
-  const bottom = Math.min(height, Math.max(top + 1, Math.round((crop.top + crop.height) * height)));
-  return { left, top, width: right - left, height: bottom - top };
-}
 
 export function backgroundFrames(files: readonly File[]): File[] {
   return files
@@ -101,7 +88,7 @@ export interface PreparedBackgroundImages {
 /** Fully prepare the PNGs before offering an import or download. */
 export async function exportBackgroundFrames(
   files: readonly File[],
-  config: BackgroundKey | null,
+  config: BackgroundKey | BackgroundPalette | null,
   onProgress: (completed: number) => void,
   signal: AbortSignal,
   crop: BackgroundCrop | null = null,

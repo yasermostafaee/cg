@@ -5,7 +5,20 @@
 - [x] 1.3 Convert the full-resolution frames to transparent PNGs in a single ZIP with progress, cancellation and actionable errors.
 - [x] Default to all matching pixels and constrain edge softness to the tolerance range.
 - [x] Add a shared crop rectangle with optional color removal.
-- [x] Add Fit, 2× and 4× Original preview zoom with precise color sampling.
+- [x] Align **Reset crop** with the four pixel inputs and measure their centers in Chromium.
+- [x] Verify Escape dismisses the color picker and preserves the editor after entering a color.
+- [x] Show **Crop or remove backgrounds…** in the sequence dialog and use the same title in the editor.
+- [x] Start with **None**, support **Clear background colour** and preserve source colors until a selection is made.
+- [x] Enable repeated sampling only while the picker is open through the **Background colour** swatch or **Eyedropper**. Keep **Original** unobstructed.
+- [x] Append a selectable swatch for each sample, including repeated colors, and edit or clear only the active swatch.
+- [x] Share tolerance, edge softness and scope by default and support **Custom settings**.
+- [x] Allow drawing, moving, resizing and clearing a relative rectangle per swatch independently of crop, with pixel inputs during area editing.
+- [x] Test connectivity on the original frame separately for each color, limit its output to its area and apply the strongest removal once before cropping.
+- [x] Explain the selected scope and offer **Use all matching pixels** when the sampled area is enclosed.
+- [x] Add **First frame**, **Previous frame** and **Next frame** icon buttons with tooltips and a position indicator beside **Preview frame**.
+- [x] Show the Original preview level between **Zoom out** and **Zoom in** icons with a limit at each end.
+- [x] Add **Preview background colour** and **Checkerboard** to the result caption, with the background confined to the result for this editor session.
+- [x] Keep both preview frames stable and verify their geometry across zoom levels, including with crop enabled.
 - [x] Reuse the prepared PNGs for direct Project Assets import and ZIP download.
 - [x] Pass prepared numbered PNGs to the usual video sequence review.
 
@@ -15,8 +28,16 @@
 - [x] Verify enclosed colors are eligible by default, sampled colors are removed and opacity is
       retained beyond tolerance.
 - [x] Verify crop position across different frame sizes and crop-only output.
-- [ ] Verify edge connectivity is based on the full frame when combining keying with crop.
-- [x] Verify exact color sampling after scrolling the magnified Original preview, pointer resize and
+- [x] Verify edge connectivity is based on the full frame when combining keying with crop.
+- [x] Verify the entry label and editor title, default **None**, explicit color selection and clearing, including preview and PNG alpha.
+- [x] Verify both triggers, repeated sampling, closed-picker clicks, crop gestures and retention of all swatches after dismissal by trigger, Escape or an outside click.
+- [x] Verify manual entry at **None**, active swatch editing and deletion, repeated colors and independent areas across frame sizes.
+- [x] Verify custom settings start from the shared values, remain independent and return to current shared values without resetting the area.
+- [x] Verify per-color edge connectivity and the original alpha under overlapping, feathered and duplicate samples in preview and PNGs.
+- [x] Verify frame controls, position, synchronized previews, endpoint and single-frame limits, and preservation of colors, areas, crop, zoom and prepared PNGs during navigation.
+- [x] Verify the result background across frame and crop changes, checkerboard reset and retention of original colors, palette and prepared PNGs with alpha.
+- [x] Verify the enclosed sample notice and that **Use all matching pixels** removes the sample without another selection.
+- [x] Verify the **Fit**, **2×** and **4×** steps and button limits, exact color sampling after scrolling the magnified Original preview, pointer resize and
       movement of the crop, and original export dimensions after returning to Fit.
 - [x] Verify direct import of the cropped PNGs under their frame filenames and that the ZIP preserves
       the original names, dimensions and alpha when no crop is applied.
@@ -27,4 +48,7 @@
 - [x] Verify actual first and last thumbnails, active sequence changes and a single selected frame in Chromium.
 - [x] Verify numbered JPEG and WebP sequences produce playable video assets in Chromium.
       The first focused Chromium run passed all 27 cases, including decoded video frame order and WebP alpha.
+- [x] Check the editor in Chromium with the five 1920 × 1080 Telavat images, the picker open,
+      the area handles over the original and a solid preview background. Verify stable zoom with
+      crop enabled in a 1280 × 720 viewport.
 - [ ] 2.3 Run the full gate and record the carrying Linux Playwright job URL.

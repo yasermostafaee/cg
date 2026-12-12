@@ -1,7 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { Pipette } from 'lucide-react';
 import { cx } from '../../cx.js';
 import { Control } from '../../ui/Control.js';
+import { Icon } from '../../ui/Icon.js';
 import * as s from './ColorPopover.css.js';
 
 /**
@@ -15,7 +24,8 @@ import * as s from './ColorPopover.css.js';
  */
 
 interface ColorPickerProps {
-  value: string;
+  /** null keeps the swatch and hex field empty until the author chooses a colour. */
+  value: string | null;
   onChange: (hex: string) => void;
   ariaLabel: string;
   /** Swatch size in px (default 14). */
@@ -25,12 +35,23 @@ interface ColorPickerProps {
   transparent?: boolean;
   /** `DESIGNER-FIX-0905` — a withheld swatch: still shows its colour, opens nothing. */
   disabled?: boolean;
+  /** Omit alpha for RGB-only operations such as colour matching. */
+  rgbOnly?: boolean;
+  /** While open, keep this sampling surface accessible alongside the picker. */
+  eyedropper?: {
+    source: RefObject<HTMLElement>;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  };
 }
 
 export function ColorPicker(props: ColorPickerProps): JSX.Element {
   const size = props.size ?? 14;
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = props.eyedropper?.open ?? localOpen;
+  const setOpen = props.eyedropper?.onOpenChange ?? setLocalOpen;
   const btnRef = useRef<HTMLButtonElement>(null);
+  const pipette = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Control
@@ -39,17 +60,35 @@ export function ColorPicker(props: ColorPickerProps): JSX.Element {
         title={props.disabled === true ? undefined : 'Pick a colour'}
         aria-label={props.ariaLabel}
         disabled={props.disabled === true}
-        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
         className={cx(s.swatchButton, s.checker)}
         style={{ width: size, height: size }}
       >
-        {props.transparent !== true && (
+        {props.value !== null && props.transparent !== true && (
           <span className={s.swatchFill} style={{ background: props.value }} />
         )}
       </Control>
+      {props.eyedropper !== undefined && (
+        <Control
+          ref={pipette}
+          aria-label="Eyedropper"
+          title="Eyedropper"
+          aria-pressed={open}
+          selected={open}
+          disabled={props.disabled}
+          variant="secondary"
+          onClick={() => setOpen(!open)}
+        >
+          <Icon icon={Pipette} size={16} />
+        </Control>
+      )}
       {open && (
         <Popover
           anchor={btnRef.current}
+          pipette={pipette.current}
+          source={props.eyedropper?.source.current ?? null}
+          rgbOnly={props.rgbOnly === true}
           value={props.value}
           onChange={props.onChange}
           onClose={() => setOpen(false)}
@@ -61,12 +100,18 @@ export function ColorPicker(props: ColorPickerProps): JSX.Element {
 
 function Popover({
   anchor,
+  pipette,
+  source,
+  rgbOnly,
   value,
   onChange,
   onClose,
 }: {
   anchor: HTMLElement | null;
-  value: string;
+  pipette: HTMLElement | null;
+  source: HTMLElement | null;
+  rgbOnly: boolean;
+  value: string | null;
   onChange: (hex: string) => void;
   onClose: () => void;
 }): JSX.Element {
@@ -77,19 +122,37 @@ function Popover({
 
   useLayoutEffect(() => {
     const el = rootRef.current;
-    const rect = anchor?.getBoundingClientRect();
-    if (el === null || rect === undefined) return;
-    const h = el.offsetHeight;
-    const w = el.offsetWidth;
-    const margin = 8;
-    // Prefer below the swatch; flip above if it would run off the bottom and
-    // there's more room above.
-    const belowTop = rect.bottom + 6;
-    const fitsBelow = belowTop + h <= window.innerHeight - margin;
-    const top = fitsBelow ? belowTop : Math.max(margin, rect.top - 6 - h);
-    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - w - margin));
-    setPos({ top, left });
-  }, [anchor]);
+    if (el === null || anchor === null) return;
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const h = el.offsetHeight;
+      const w = el.offsetWidth;
+      const margin = 8;
+      // Prefer below the swatch; flip above if it would run off the bottom and
+      // there's more room above.
+      const belowTop = rect.bottom + 6;
+      const fitsBelow = belowTop + h <= window.innerHeight - margin;
+      let top = fitsBelow ? belowTop : Math.max(margin, rect.top - 6 - h);
+      let left = Math.max(margin, Math.min(rect.left, window.innerWidth - w - margin));
+      if (source !== null) {
+        const box = source.getBoundingClientRect();
+        // Keep the entire sampling surface exposed, including its scrollbars.
+        if (box.left >= w + 2 * margin) left = box.left - w - margin;
+        else if (box.top >= h + 2 * margin) top = box.top - h - margin;
+        else if (box.right + w + 2 * margin <= window.innerWidth) left = box.right + margin;
+        else top = box.bottom + margin;
+      }
+      setPos({ top, left });
+    };
+    position();
+    if (source === null) return;
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    return () => {
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
+  }, [anchor, source]);
 
   // Close on outside click / Escape.
   useEffect(() => {
@@ -97,10 +160,16 @@ function Popover({
       const t = e.target as Node | null;
       if (rootRef.current?.contains(t) === true) return;
       if (anchor?.contains(t) === true) return;
+      if (pipette?.contains(t) === true || source?.contains(t) === true) return;
       onClose();
     }
     function onKey(e: KeyboardEvent): void {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Editing can re-register the parent dialog's listener after this one.
+      // The same Escape must never dismiss both layers.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
     }
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('keydown', onKey, true);
@@ -108,7 +177,7 @@ function Popover({
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [anchor, onClose]);
+  }, [anchor, pipette, source, onClose]);
 
   const popover = (
     <div
@@ -125,7 +194,7 @@ function Popover({
         visibility: pos === null ? 'hidden' : 'visible',
       }}
     >
-      <ColorEditor value={value} onChange={onChange} />
+      <ColorEditor value={value} onChange={onChange} rgbOnly={rgbOnly} />
     </div>
   );
 
@@ -142,17 +211,21 @@ function Popover({
 export function ColorEditor({
   value,
   onChange,
+  rgbOnly = false,
 }: {
-  value: string;
+  value: string | null;
   onChange: (hex: string) => void;
+  rgbOnly?: boolean;
 }): JSX.Element {
-  const [hsva, setHsva] = useState(() => hexToHsva(value));
+  // Only the position of the controls needs a starting point for an unset swatch.
+  const initialColour = value ?? '#FFFFFF';
+  const [hsva, setHsva] = useState(() => hexToHsva(initialColour));
   // Track the gesture so external value syncs don't fight an in-progress drag.
   const dragging = useRef(false);
 
   useEffect(() => {
-    if (!dragging.current) setHsva(hexToHsva(value));
-  }, [value]);
+    if (!dragging.current) setHsva(hexToHsva(initialColour));
+  }, [initialColour]);
 
   function commit(next: Hsva): void {
     setHsva(next);
@@ -161,7 +234,7 @@ export function ColorEditor({
 
   const { r, g, b } = hsvToRgb(hsva.h, hsva.s, hsva.v);
   const pureHue = hsvToRgb(hsva.h, 1, 1);
-  const hexLabel = hsvaToHex(hsva).replace(/^#/, '').toUpperCase();
+  const hexLabel = value === null ? '' : hsvaToHex(hsva).replace(/^#/, '').toUpperCase();
 
   return (
     <>
@@ -208,43 +281,45 @@ export function ColorEditor({
         />
       </DragArea>
 
-      {/* Alpha slider */}
-      <div
-        className={s.checker}
-        style={{ position: 'relative', marginTop: '0.5rem', borderRadius: '999px' }}
-      >
-        <DragArea
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: 12,
-            borderRadius: '999px',
-            cursor: 'ew-resize',
-            background: `linear-gradient(to right, rgba(${r},${g},${b},0), rgb(${r},${g},${b}))`,
-          }}
-          onDragStart={() => (dragging.current = true)}
-          onDragEnd={() => (dragging.current = false)}
-          onMove={(x) => commit({ ...hsva, a: x })}
+      {!rgbOnly && (
+        <div
+          className={s.checker}
+          style={{ position: 'relative', marginTop: '0.5rem', borderRadius: '999px' }}
         >
-          <Knob xPct={hsva.a} yPct={0.5} color={`rgba(${r},${g},${b},${hsva.a})`} />
-        </DragArea>
-      </div>
+          <DragArea
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: 12,
+              borderRadius: '999px',
+              cursor: 'ew-resize',
+              background: `linear-gradient(to right, rgba(${r},${g},${b},0), rgb(${r},${g},${b}))`,
+            }}
+            onDragStart={() => (dragging.current = true)}
+            onDragEnd={() => (dragging.current = false)}
+            onMove={(x) => commit({ ...hsva, a: x })}
+          >
+            <Knob xPct={hsva.a} yPct={0.5} color={`rgba(${r},${g},${b},${hsva.a})`} />
+          </DragArea>
+        </div>
+      )}
 
       {/* Hex (accepts #RRGGBB or #RRGGBBAA) */}
       <input
         type="text"
         defaultValue={hexLabel}
+        placeholder={value === null ? 'None' : undefined}
         key={hexLabel}
         aria-label="Hex colour value"
         onFocus={(e) => e.currentTarget.select()}
         onBlur={(e) => {
           const v = e.target.value.trim();
           const hex = v.startsWith('#') ? v : `#${v}`;
-          if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) {
+          if ((!rgbOnly || hex.length === 7) && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) {
             const next = hexToHsva(hex);
             setHsva(next);
             onChange(hex.toUpperCase());
-          }
+          } else if (rgbOnly) e.currentTarget.value = hexLabel;
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();

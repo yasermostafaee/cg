@@ -1,7 +1,30 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Download } from 'lucide-react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
+import {
+  Download,
+  Scan,
+  SkipBack,
+  Square,
+  SquareCheck,
+  StepBack,
+  StepForward,
+  X,
+  ZoomIn,
+  ZoomOut,
+  Grid2X2,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Button } from '../../ui/Button.js';
 import { Callout } from '../../ui/Callout.js';
+import { Control } from '../../ui/Control.js';
 import { Icon } from '../../ui/Icon.js';
 import { Select } from '../../ui/Select.js';
 import { ColorPicker } from '../inspector/ColorPopover.js';
@@ -15,7 +38,7 @@ import {
   type BackgroundCrop,
   type PreparedBackgroundImages,
 } from './background-frames.js';
-import { keyBackground, type BackgroundKey } from './background-key.js';
+import { keyBackground, type BackgroundKey, type BackgroundPalette } from './background-key.js';
 import { findImageSequences } from './image-sequence.js';
 import { clampCrop, type CropRect } from './video-convert-args.js';
 import { cropHandle, cropRect } from './VideoImportModal.css.js';
@@ -25,7 +48,30 @@ const PREVIEW_SIZE = 640;
 const FULL_CROP: BackgroundCrop = { left: 0, top: 0, width: 1, height: 1 };
 const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
 type CropDragMode = 'move' | (typeof CROP_CORNERS)[number];
-type BackgroundPreview = Awaited<ReturnType<typeof readBackgroundPreview>>;
+type KeyOptions = Omit<BackgroundKey, 'color'>;
+interface Swatch {
+  id: number;
+  hex: string;
+  region: BackgroundCrop | null;
+  settings: KeyOptions | null;
+}
+
+function colourKey({ hex, region, settings }: Swatch): BackgroundPalette['colors'][number] {
+  return {
+    color: [
+      Number.parseInt(hex.slice(1, 3), 16),
+      Number.parseInt(hex.slice(3, 5), 16),
+      Number.parseInt(hex.slice(5, 7), 16),
+    ],
+    region,
+    ...(settings === null ? {} : { settings }),
+  };
+}
+
+type BackgroundPreview = Awaited<ReturnType<typeof readBackgroundPreview>> & {
+  file: File;
+  zoom: number;
+};
 
 function paint(canvas: HTMLCanvasElement | null, frame: ImageData): void {
   if (canvas === null) return;
@@ -72,10 +118,26 @@ export function RemoveBackgroundsModal({
   const [preview, setPreview] = useState<BackgroundPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hex, setHex] = useState('#FFFFFF');
-  const [tolerance, setTolerance] = useState(18);
-  const [softness, setSoftness] = useState(12);
-  const [connectedToEdges, setConnectedToEdges] = useState(false);
+  const [colours, setColours] = useState<Swatch[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const nextId = useRef(0);
+  const activeChip = useRef<HTMLButtonElement>(null);
+  const colour = colours[activeIndex];
+  const hex = colour?.hex ?? null;
+  const region = colour?.region ?? null;
+  const [editingArea, setEditingArea] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [backdrop, setBackdrop] = useState<string | null>(null);
+  const originalFrame = useRef<HTMLDivElement>(null);
+  const [sampleOffset, setSampleOffset] = useState<number | null>(null);
+  const scopeHintId = useId();
+  const [shared, setShared] = useState<KeyOptions>({
+    tolerance: 18,
+    softness: 12,
+    connectedToEdges: false,
+  });
+  const options = colour?.settings ?? shared;
+  const { tolerance, softness, connectedToEdges } = options;
   const [removeMatchingColour, setRemoveMatchingColour] = useState(true);
   const [crop, setCrop] = useState<BackgroundCrop | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -88,7 +150,7 @@ export function RemoveBackgroundsModal({
   const operation = useRef<AbortController | null>(null);
   const cropDrag = useRef<{
     pointerId: number;
-    mode: CropDragMode;
+    mode: CropDragMode | 'draw';
     clientX: number;
     clientY: number;
     scaleX: number;
@@ -98,41 +160,66 @@ export function RemoveBackgroundsModal({
   } | null>(null);
   const samplingPointer = useRef<number | null>(null);
   const selected = files[index];
+  const previewPending = preview?.file !== selected || preview?.zoom !== zoom;
   const converting = progress !== null;
   const busy = converting || saving || importing;
+  const sampling = pickerOpen && !editingArea && removeMatchingColour && !busy && !previewPending;
   const canUseForVideo = useMemo(
     () =>
       prepared !== null &&
       findImageSequences(prepared.images).sequences.some((seq) => seq.frames.length >= 2),
     [prepared],
   );
-  const sourceCrop =
-    preview !== null && crop !== null
-      ? backgroundCropBounds(preview.width, preview.height, crop)
+  const selection = editingArea ? region : crop;
+  const sourceRect =
+    preview !== null && (selection !== null || editingArea)
+      ? backgroundCropBounds(preview.width, preview.height, selection)
       : null;
-  const settings = useMemo<BackgroundKey>(
-    () => ({
-      color: [
-        Number.parseInt(hex.slice(1, 3), 16),
-        Number.parseInt(hex.slice(3, 5), 16),
-        Number.parseInt(hex.slice(5, 7), 16),
-      ],
-      tolerance,
-      softness,
-      connectedToEdges,
-    }),
-    [hex, tolerance, softness, connectedToEdges],
-  );
+  const settings = useMemo<BackgroundPalette | null>(() => {
+    if (!removeMatchingColour || colours.length === 0) return null;
+    return { ...shared, colors: colours.map(colourKey) };
+  }, [removeMatchingColour, colours, shared]);
+
+  useLayoutEffect(() => {
+    const chip = activeChip.current;
+    const strip = chip?.parentElement;
+    if (!chip || !strip) return;
+    // Keep the new swatch visible without scrolling the preview out of view.
+    const { left, right } = chip.getBoundingClientRect();
+    const box = strip.getBoundingClientRect();
+    if (left < box.left) strip.scrollLeft += left - box.left;
+    else if (right > box.right) strip.scrollLeft += right - box.right;
+  }, [colour?.id, removeMatchingColour]);
+
+  // The key operates on the original perimeter. Moving the crop only changes
+  // the portion we paint, so it needn't repeat the flood fill.
+  const processed = useMemo(() => {
+    if (preview === null) return null;
+    const { frame } = preview;
+    if (settings === null) return frame;
+    const keyed = new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height);
+    keyBackground(keyed.data, keyed.width, keyed.height, settings);
+    return keyed;
+  }, [preview, settings]);
+  // An exact, non-transparent sample can only survive the key if it is enclosed.
+  const enclosed =
+    removeMatchingColour &&
+    connectedToEdges &&
+    sampleOffset !== null &&
+    processed !== null &&
+    processed.data[sampleOffset + 3] !== 0;
 
   useEffect(() => {
     if (selected === undefined) return;
     let active = true;
     void readBackgroundPreview(selected, PREVIEW_SIZE * zoom).then(
       (frame) => {
-        if (active) setPreview(frame);
+        if (active) setPreview({ ...frame, file: selected, zoom });
       },
       (failure: unknown) => {
-        if (active) setPreviewError(failure instanceof Error ? failure.message : String(failure));
+        if (!active) return;
+        setPreview(null);
+        setPreviewError(failure instanceof Error ? failure.message : String(failure));
       },
     );
     return () => {
@@ -146,15 +233,8 @@ export function RemoveBackgroundsModal({
 
   useLayoutEffect(() => {
     const canvas = result.current;
-    if (preview === null || canvas === null) return;
-    const { frame } = preview;
-    const processed = removeMatchingColour
-      ? new ImageData(new Uint8ClampedArray(frame.data), frame.width, frame.height)
-      : frame;
-    if (removeMatchingColour) {
-      keyBackground(processed.data, processed.width, processed.height, settings);
-    }
-    const bounds = backgroundCropBounds(frame.width, frame.height, crop);
+    if (processed === null || canvas === null) return;
+    const bounds = backgroundCropBounds(processed.width, processed.height, crop);
     canvas.width = bounds.width;
     canvas.height = bounds.height;
     canvas
@@ -168,7 +248,7 @@ export function RemoveBackgroundsModal({
         bounds.width,
         bounds.height,
       );
-  }, [preview, settings, crop, removeMatchingColour]);
+  }, [processed, crop]);
 
   useEffect(() => () => operation.current?.abort(), []);
 
@@ -179,15 +259,15 @@ export function RemoveBackgroundsModal({
   }
 
   function selectFrame(next: number): void {
-    if (next === index) return;
-    setPreview(null);
+    if (next === index || next < 0 || next >= files.length) return;
+    setSampleOffset(null);
     setPreviewError(null);
     setIndex(next);
   }
 
   function changeZoom(next: number): void {
     if (next === zoom) return;
-    setPreview(null);
+    setSampleOffset(null);
     setPreviewError(null);
     setZoom(next);
   }
@@ -197,33 +277,69 @@ export function RemoveBackgroundsModal({
     setCrop(next);
   }
 
-  function commitPixelCrop(next: Partial<CropRect>): void {
-    if (preview === null || sourceCrop === null) return;
+  function chooseColour(index: number): void {
+    setSampleOffset(null);
+    setEditingArea(false);
+    setPickerOpen(false);
+    setActiveIndex(index);
+  }
+
+  function updateColour(patch: Partial<Pick<Swatch, 'settings' | 'region' | 'hex'>>): void {
+    invalidateOutput();
+    setColours((all) =>
+      all.map((entry, i) => (i === activeIndex ? { ...entry, ...patch } : entry)),
+    );
+  }
+
+  function clearColour(): void {
+    invalidateOutput();
+    setColours(colours.filter((_, i) => i !== activeIndex));
+    chooseColour(Math.max(0, Math.min(activeIndex, colours.length - 2)));
+  }
+
+  function changeOptions(patch: Partial<KeyOptions>): void {
+    const next = { ...options, ...patch };
+    if (options === shared) {
+      invalidateOutput();
+      setShared(next);
+    } else updateColour({ settings: next });
+  }
+
+  function changeArea(next: BackgroundCrop | null): void {
+    setSampleOffset(null);
+    updateColour({ region: next });
+  }
+
+  function commitPixelRect(next: Partial<CropRect>): void {
+    if (previewPending || preview === null || sourceRect === null) return;
     const nextCrop = clampCrop(
       {
-        x: sourceCrop.left,
-        y: sourceCrop.top,
-        width: sourceCrop.width,
-        height: sourceCrop.height,
+        x: sourceRect.left,
+        y: sourceRect.top,
+        width: sourceRect.width,
+        height: sourceRect.height,
         ...next,
       },
       preview.width,
       preview.height,
     );
-    applyCrop({
+    const normalized = {
       left: nextCrop.x / preview.width,
       top: nextCrop.y / preview.height,
       width: nextCrop.width / preview.width,
       height: nextCrop.height / preview.height,
-    });
+    };
+    if (editingArea) changeArea(normalized);
+    else applyCrop(normalized);
   }
 
-  function beginCropDrag(event: PointerEvent<HTMLSpanElement>, mode: CropDragMode): void {
+  function beginDrag(event: PointerEvent<HTMLSpanElement>, mode: CropDragMode | 'draw'): void {
     const box = original.current?.getBoundingClientRect();
     if (
       busy ||
+      previewPending ||
       preview === null ||
-      sourceCrop === null ||
+      sourceRect === null ||
       box === undefined ||
       box.width === 0 ||
       box.height === 0 ||
@@ -243,22 +359,40 @@ export function RemoveBackgroundsModal({
       scaleY: preview.height / box.height,
       moved: false,
       rect: {
-        x: sourceCrop.left,
-        y: sourceCrop.top,
-        width: sourceCrop.width,
-        height: sourceCrop.height,
+        x:
+          mode === 'draw'
+            ? ((event.clientX - box.left) * preview.width) / box.width
+            : sourceRect.left,
+        y:
+          mode === 'draw'
+            ? ((event.clientY - box.top) * preview.height) / box.height
+            : sourceRect.top,
+        width: sourceRect.width,
+        height: sourceRect.height,
       },
     };
   }
 
-  function dragCrop(event: PointerEvent<HTMLSpanElement>): void {
+  function dragSelection(event: PointerEvent<HTMLSpanElement>): void {
     const drag = cropDrag.current;
     if (busy || preview === null || drag === null || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.clientX;
     const dy = event.clientY - drag.clientY;
     if (!drag.moved && Math.hypot(dx, dy) < 2) return;
     drag.moved = true;
-    commitPixelCrop(
+    if (drag.mode === 'draw') {
+      const { x, y } = drag.rect;
+      const endX = Math.min(preview.width, Math.max(0, x + dx * drag.scaleX));
+      const endY = Math.min(preview.height, Math.max(0, y + dy * drag.scaleY));
+      commitPixelRect({
+        x: Math.min(x, endX),
+        y: Math.min(y, endY),
+        width: Math.abs(x - endX),
+        height: Math.abs(y - endY),
+      });
+      return;
+    }
+    commitPixelRect(
       moveCrop(
         drag.rect,
         drag.mode,
@@ -275,12 +409,19 @@ export function RemoveBackgroundsModal({
     if (samplingPointer.current === event.pointerId) samplingPointer.current = null;
   }
 
-  function changeHex(next: string): void {
+  function changeHex(next: string, offset: number | null = null): void {
     if (busy || !removeMatchingColour) return;
-    const opaque = next.slice(0, 7);
-    if (opaque === hex) return;
+    setSampleOffset(offset);
+    const opaque = next.slice(0, 7).toUpperCase();
+    // Dragging a picker slider edits the active colour. Only the eyedropper
+    // appends samples, even if a matching colour already has its own area.
+    if (offset === null && colour !== undefined) {
+      if (opaque !== hex) updateColour({ hex: opaque });
+      return;
+    }
     invalidateOutput();
-    setHex(opaque);
+    setActiveIndex(colours.length);
+    setColours([...colours, { id: nextId.current++, hex: opaque, region: null, settings: null }]);
   }
 
   function sampleOnPointerUp(event: PointerEvent<HTMLButtonElement>): void {
@@ -295,12 +436,15 @@ export function RemoveBackgroundsModal({
   }
 
   function sampleAt(x: number, y: number): void {
-    if (!removeMatchingColour || preview === null || x < 0 || x >= 1 || y < 0 || y >= 1) return;
+    if (!sampling || preview === null || x < 0 || x >= 1 || y < 0 || y >= 1) return;
     const { frame } = preview;
     const offset = (Math.floor(y * frame.height) * frame.width + Math.floor(x * frame.width)) * 4;
     if (frame.data[offset + 3] === 0) return;
     const rgb = frame.data.slice(offset, offset + 3);
-    changeHex('#' + Array.from(rgb, (channel) => channel.toString(16).padStart(2, '0')).join(''));
+    changeHex(
+      '#' + Array.from(rgb, (channel) => channel.toString(16).padStart(2, '0')).join(''),
+      offset,
+    );
   }
 
   async function prepare(): Promise<void> {
@@ -312,13 +456,15 @@ export function RemoveBackgroundsModal({
       return;
     }
     const controller = new AbortController();
+    setPickerOpen(false);
+    setEditingArea(false);
     operation.current = controller;
     invalidateOutput();
     setProgress(0);
     try {
       const output = await exportBackgroundFrames(
         files,
-        removeMatchingColour ? settings : null,
+        settings,
         setProgress,
         controller.signal,
         crop,
@@ -401,7 +547,7 @@ export function RemoveBackgroundsModal({
       {prepared === null ? (
         <ModalButton
           variant="primary"
-          disabled={preview === null || converting || (!removeMatchingColour && crop === null)}
+          disabled={previewPending || converting || (!removeMatchingColour && crop === null)}
           onClick={() => void prepare()}
         >
           Prepare PNGs
@@ -426,20 +572,18 @@ export function RemoveBackgroundsModal({
 
   return (
     <Modal
-      title="Remove image backgrounds"
+      title="Crop or remove backgrounds"
       width="min(900px, 94vw)"
+      maxHeight="96vh"
       onClose={close}
       footer={footer}
     >
       <div className={s.body}>
-        <span className={s.meta}>
-          {String(files.length)} images
-          {skipped > 0 && ` · ${String(skipped)} unsupported files skipped`}
-        </span>
+        {skipped > 0 && <span className={s.meta}>{String(skipped)} unsupported files skipped</span>}
         {selected !== undefined && (
           <>
             <div className={s.framePicker}>
-              <label className={s.field}>
+              <label className={s.frameSelect}>
                 <span className={s.meta}>Preview frame</span>
                 <Select
                   value={index}
@@ -454,17 +598,55 @@ export function RemoveBackgroundsModal({
                 </Select>
               </label>
               <div className={s.field}>
-                <span className={s.meta}>Zoom</span>
-                <Select
-                  aria-label="Zoom"
-                  value={zoom}
-                  disabled={busy}
-                  onChange={(event) => changeZoom(Number(event.target.value))}
-                >
-                  <option value="1">Fit</option>
-                  <option value="2">2×</option>
-                  <option value="4">4×</option>
-                </Select>
+                <span className={s.position} aria-live="polite">
+                  {index + 1} / {files.length}
+                </span>
+                <div className={s.actions} role="group" aria-label="Frame navigation">
+                  {(
+                    [
+                      ['First frame', SkipBack, 0],
+                      ['Previous frame', StepBack, index - 1],
+                      ['Next frame', StepForward, index + 1],
+                    ] as const
+                  ).map(([label, icon, target]) => (
+                    <Control
+                      key={label}
+                      variant="secondary"
+                      aria-label={label}
+                      title={label}
+                      disabled={busy || target === index || target < 0 || target >= files.length}
+                      onClick={() => selectFrame(target)}
+                    >
+                      <Icon icon={icon} size={16} />
+                    </Control>
+                  ))}
+                </div>
+              </div>
+              <div className={s.field}>
+                <span className={s.meta}>Original zoom</span>
+                <div className={s.actions} role="group" aria-label="Zoom">
+                  <Control
+                    variant="secondary"
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                    disabled={busy || zoom === 1}
+                    onClick={() => changeZoom(zoom / 2)}
+                  >
+                    <Icon icon={ZoomOut} size={16} />
+                  </Control>
+                  <span className={s.zoomLevel} aria-live="polite">
+                    {zoom === 1 ? 'Fit' : String(zoom) + '×'}
+                  </span>
+                  <Control
+                    variant="secondary"
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                    disabled={busy || zoom === 4}
+                    onClick={() => changeZoom(zoom * 2)}
+                  >
+                    <Icon icon={ZoomIn} size={16} />
+                  </Control>
+                </div>
               </div>
             </div>
             <div className={s.actions}>
@@ -475,6 +657,8 @@ export function RemoveBackgroundsModal({
                   disabled={busy}
                   onChange={(event) => {
                     invalidateOutput();
+                    setPickerOpen(false);
+                    setEditingArea(false);
                     setRemoveMatchingColour(event.target.checked);
                   }}
                 />
@@ -484,29 +668,38 @@ export function RemoveBackgroundsModal({
                 <input
                   type="checkbox"
                   checked={crop !== null}
-                  disabled={busy || preview === null}
-                  onChange={(event) => applyCrop(event.target.checked ? FULL_CROP : null)}
+                  disabled={busy || previewPending}
+                  onChange={(event) => {
+                    setEditingArea(false);
+                    applyCrop(event.target.checked ? FULL_CROP : null);
+                  }}
                 />
                 Crop
               </label>
             </div>
             {preview !== null && (
-              <div className={s.comparison}>
+              <div className={s.comparison} aria-busy={previewPending}>
                 <figure className={s.figure}>
-                  <figcaption className={s.meta}>
-                    {removeMatchingColour
-                      ? 'Original · click to sample the background'
-                      : 'Original'}
+                  <figcaption className={s.caption}>
+                    {editingArea
+                      ? 'Original · drag to mark the colour area'
+                      : sampling
+                        ? 'Original · click to add colours'
+                        : 'Original'}
                   </figcaption>
-                  <div className={s.frame}>
+                  <div className={s.frame} data-testid="original-preview-frame" ref={originalFrame}>
                     <div className={s.sourceScroll}>
                       <Button
                         variant="bare"
-                        className={zoom === 1 ? s.original : s.zoomedOriginal}
-                        disabled={busy || (!removeMatchingColour && crop === null)}
-                        aria-label="Sample colour from original"
+                        className={preview.zoom === 1 ? s.original : s.zoomedOriginal}
+                        disabled={
+                          busy || previewPending || (!removeMatchingColour && crop === null)
+                        }
+                        aria-label="Original image"
+                        data-sampling={sampling || editingArea || undefined}
+                        tabIndex={sampling ? 0 : -1}
                         onPointerDownCapture={(event) => {
-                          if (event.isPrimary && event.button === 0) {
+                          if (sampling && event.isPrimary && event.button === 0) {
                             samplingPointer.current = event.pointerId;
                           }
                         }}
@@ -522,36 +715,54 @@ export function RemoveBackgroundsModal({
                       >
                         <span
                           className={s.cropImage}
+                          onPointerDown={
+                            editingArea ? (event) => beginDrag(event, 'draw') : undefined
+                          }
+                          onPointerMove={dragSelection}
                           style={{
                             width:
                               'min(' +
-                              String(100 * zoom) +
+                              String(100 * preview.zoom) +
                               'cqw, ' +
-                              String(Math.min(PREVIEW_SIZE, preview.width) * zoom) +
+                              String(Math.min(PREVIEW_SIZE, preview.width) * preview.zoom) +
                               'px, ' +
-                              String((40 * zoom * preview.width) / preview.height) +
-                              'vh)',
+                              String((100 * preview.zoom * preview.width) / preview.height) +
+                              'cqh)',
                           }}
                         >
                           <canvas className={s.originalCanvas} ref={original} />
-                          {crop !== null && (
+                          {removeMatchingColour && !editingArea && region !== null && (
                             <span
-                              className={cropRect}
-                              data-testid="image-crop-rect"
+                              className={s.areaOutline}
                               style={{
-                                left: String(crop.left * 100) + '%',
-                                top: String(crop.top * 100) + '%',
-                                width: String(crop.width * 100) + '%',
-                                height: String(crop.height * 100) + '%',
+                                left: String(region.left * 100) + '%',
+                                top: String(region.top * 100) + '%',
+                                width: String(region.width * 100) + '%',
+                                height: String(region.height * 100) + '%',
                               }}
-                              onPointerDown={(event) => beginCropDrag(event, 'move')}
-                              onPointerMove={dragCrop}
+                            />
+                          )}
+                          {selection !== null && (
+                            <span
+                              className={editingArea ? s.areaRect : cropRect}
+                              data-testid={editingArea ? 'colour-area-rect' : 'image-crop-rect'}
+                              style={{
+                                cursor: sampling ? 'crosshair' : undefined,
+                                left: String(selection.left * 100) + '%',
+                                top: String(selection.top * 100) + '%',
+                                width: String(selection.width * 100) + '%',
+                                height: String(selection.height * 100) + '%',
+                              }}
+                              onPointerDown={(event) => beginDrag(event, 'move')}
                             >
                               {CROP_CORNERS.map((corner) => (
                                 <span
                                   key={corner}
-                                  className={cropHandle}
-                                  data-testid={'image-crop-handle-' + corner}
+                                  className={editingArea ? s.areaHandle : cropHandle}
+                                  data-testid={
+                                    (editingArea ? 'colour-area-handle-' : 'image-crop-handle-') +
+                                    corner
+                                  }
                                   style={{
                                     left: corner.includes('w') ? 0 : '100%',
                                     top: corner.includes('n') ? 0 : '100%',
@@ -560,7 +771,7 @@ export function RemoveBackgroundsModal({
                                         ? 'nwse-resize'
                                         : 'nesw-resize',
                                   }}
-                                  onPointerDown={(event) => beginCropDrag(event, corner)}
+                                  onPointerDown={(event) => beginDrag(event, corner)}
                                 />
                               ))}
                             </span>
@@ -571,10 +782,38 @@ export function RemoveBackgroundsModal({
                   </div>
                 </figure>
                 <figure className={s.figure}>
-                  <figcaption className={s.meta}>
+                  <figcaption className={s.caption}>
                     {removeMatchingColour ? 'Transparent preview' : 'Cropped preview'}
+                    <div className={s.actions}>
+                      <span>Background</span>
+                      <ColorPicker
+                        ariaLabel="Preview background colour"
+                        rgbOnly
+                        value={backdrop}
+                        size={18}
+                        onChange={setBackdrop}
+                      />
+                      <Control
+                        size="sm"
+                        title="Checkerboard"
+                        aria-label="Checkerboard"
+                        aria-pressed={backdrop === null}
+                        selected={backdrop === null}
+                        onClick={() => setBackdrop(null)}
+                      >
+                        <Icon icon={Grid2X2} size={15} />
+                      </Control>
+                    </div>
                   </figcaption>
-                  <div className={s.frame}>
+                  <div
+                    className={s.frame}
+                    data-testid="result-preview-frame"
+                    style={
+                      backdrop === null
+                        ? undefined
+                        : { backgroundImage: 'none', backgroundColor: backdrop }
+                    }
+                  >
                     <canvas
                       role="img"
                       aria-label={removeMatchingColour ? 'Transparent preview' : 'Cropped preview'}
@@ -588,95 +827,216 @@ export function RemoveBackgroundsModal({
             {preview === null && previewError === null && (
               <span role="status">Reading preview…</span>
             )}
-            {preview !== null && sourceCrop !== null && (
-              <div className={s.fields}>
+            {preview !== null && sourceRect !== null && (
+              <div className={s.cropFields}>
                 {(
                   [
-                    ['X', 'x', sourceCrop.left, 0, preview.width - 1],
-                    ['Y', 'y', sourceCrop.top, 0, preview.height - 1],
-                    ['W', 'width', sourceCrop.width, 1, preview.width],
-                    ['H', 'height', sourceCrop.height, 1, preview.height],
+                    ['X', 'x', sourceRect.left, 0, preview.width - 1],
+                    ['Y', 'y', sourceRect.top, 0, preview.height - 1],
+                    ['W', 'width', sourceRect.width, 1, preview.width],
+                    ['H', 'height', sourceRect.height, 1, preview.height],
                   ] as const
                 ).map(([label, key, value, min, max]) => (
-                  <div key={key} className={s.field}>
-                    <span className={s.meta}>{label} · px</span>
+                  <Fragment key={key}>
+                    <span className={editingArea ? s.enclosed : s.meta}>
+                      {editingArea ? 'Area ' : ''}
+                      {label} · px
+                    </span>
                     <RealtimeNumberInput
-                      ariaLabel={'Crop ' + label}
+                      ariaLabel={(editingArea ? 'Area ' : 'Crop ') + label}
                       value={value}
                       min={min}
                       max={max}
                       step={1}
-                      disabled={busy}
-                      onCommit={(next) => commitPixelCrop({ [key]: next })}
+                      disabled={busy || previewPending}
+                      onCommit={(next) => commitPixelRect({ [key]: next })}
                     />
-                  </div>
+                  </Fragment>
                 ))}
-                <div className={s.actions}>
-                  <Button disabled={busy} onClick={() => applyCrop(FULL_CROP)}>
-                    Reset crop
-                  </Button>
+                <div className={s.resetCrop}>
+                  {editingArea ? (
+                    <Button disabled={busy} onClick={() => changeArea(null)}>
+                      Reset area
+                    </Button>
+                  ) : (
+                    <Button disabled={busy} onClick={() => applyCrop(FULL_CROP)}>
+                      Reset crop
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
             {removeMatchingColour && (
-              <div className={s.fields}>
-                <div className={s.field}>
-                  <span className={s.meta}>Background colour</span>
+              <div className={s.colourSettings}>
+                <div className={s.paletteRow}>
+                  <div className={s.swatches} role="group" aria-label="Selected colours">
+                    {colours.length === 0 && (
+                      <span className={s.meta}>Pick colours with the eyedropper</span>
+                    )}
+                    {colours.map((entry, i) => {
+                      const label = 'Colour ' + String(i + 1) + ' ' + entry.hex;
+                      return (
+                        <Button
+                          key={entry.id}
+                          ref={activeIndex === i ? activeChip : undefined}
+                          size="sm"
+                          aria-label={label}
+                          aria-pressed={i === activeIndex}
+                          selected={i === activeIndex}
+                          title={
+                            label +
+                            (entry.region ? ' · Limited area' : ' · Entire image') +
+                            (entry.settings ? ' · Custom settings' : ' · Shared settings')
+                          }
+                          disabled={busy}
+                          onClick={() => chooseColour(i)}
+                        >
+                          <span className={s.colourDot} style={{ backgroundColor: entry.hex }} />
+                          {i + 1}
+                          {entry.region && <Icon icon={Scan} size={12} />}
+                          {entry.settings && <Icon icon={SlidersHorizontal} size={12} />}
+                        </Button>
+                      );
+                    })}
+                  </div>
                   <div className={s.actions}>
-                    <ColorPicker
-                      value={hex}
-                      disabled={busy}
-                      ariaLabel="Background colour"
-                      size={24}
-                      onChange={changeHex}
-                    />
-                    <bdi>{hex.toUpperCase()}</bdi>
+                    <Button
+                      size="sm"
+                      disabled={busy || previewPending || colour === undefined}
+                      selected={editingArea}
+                      aria-pressed={editingArea}
+                      onClick={() => {
+                        setPickerOpen(false);
+                        setEditingArea(!editingArea);
+                      }}
+                    >
+                      <Icon icon={Scan} size={14} />
+                      {editingArea
+                        ? 'Done editing area'
+                        : region === null
+                          ? 'Limit to area'
+                          : 'Edit area'}
+                    </Button>
+                    {region !== null && !editingArea && (
+                      <Button size="sm" disabled={busy} onClick={() => changeArea(null)}>
+                        Entire image
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      role="checkbox"
+                      aria-checked={options !== shared}
+                      selected={options !== shared}
+                      disabled={busy || colour === undefined}
+                      title="Use separate tolerance, edge softness and removal scope for this colour"
+                      onClick={() =>
+                        updateColour({ settings: options === shared ? { ...shared } : null })
+                      }
+                    >
+                      <Icon icon={options === shared ? Square : SquareCheck} size={14} />
+                      Custom settings
+                    </Button>
                   </div>
                 </div>
-                <div className={s.field}>
-                  <span className={s.meta}>Tolerance</span>
-                  <RealtimeNumberInput
-                    ariaLabel="Tolerance"
-                    value={tolerance}
-                    min={0}
-                    max={255}
-                    step={1}
-                    disabled={busy}
-                    onCommit={(value) => {
-                      invalidateOutput();
-                      setTolerance(value);
-                    }}
-                  />
+                <div className={s.fields}>
+                  <div className={s.field}>
+                    <span className={s.meta}>Background colour</span>
+                    <div className={s.actions}>
+                      <ColorPicker
+                        value={hex}
+                        rgbOnly
+                        disabled={busy || previewPending}
+                        eyedropper={{
+                          source: originalFrame,
+                          open: pickerOpen,
+                          onOpenChange: (open) => {
+                            if (open) setEditingArea(false);
+                            setPickerOpen(open);
+                          },
+                        }}
+                        ariaLabel="Background colour"
+                        size={24}
+                        onChange={changeHex}
+                      />
+                      <bdi>{hex ?? 'None'}</bdi>
+                      {hex !== null && (
+                        <Control
+                          size="sm"
+                          aria-label="Clear background colour"
+                          title="Clear background colour"
+                          disabled={busy}
+                          onClick={clearColour}
+                        >
+                          <Icon icon={X} size={14} />
+                        </Control>
+                      )}
+                    </div>
+                  </div>
+                  <div className={s.field}>
+                    <span className={s.meta}>Tolerance</span>
+                    <RealtimeNumberInput
+                      ariaLabel="Tolerance"
+                      value={tolerance}
+                      min={0}
+                      max={255}
+                      step={1}
+                      disabled={busy}
+                      onCommit={(value) => changeOptions({ tolerance: value })}
+                    />
+                  </div>
+                  <div className={s.field}>
+                    <span className={s.meta}>Edge softness</span>
+                    <RealtimeNumberInput
+                      ariaLabel="Edge softness"
+                      value={softness}
+                      min={0}
+                      max={255}
+                      step={1}
+                      disabled={busy}
+                      onCommit={(value) => changeOptions({ softness: value })}
+                    />
+                  </div>
+                  <div className={s.field}>
+                    <span className={s.meta}>Remove from</span>
+                    <Select
+                      aria-label="Remove from"
+                      aria-describedby={scopeHintId}
+                      value={connectedToEdges ? 'edges' : 'all'}
+                      disabled={busy}
+                      onChange={(event) =>
+                        changeOptions({ connectedToEdges: event.target.value === 'edges' })
+                      }
+                    >
+                      <option value="edges">Connected to edges</option>
+                      <option value="all">All matching pixels</option>
+                    </Select>
+                  </div>
                 </div>
-                <div className={s.field}>
-                  <span className={s.meta}>Edge softness</span>
-                  <RealtimeNumberInput
-                    ariaLabel="Edge softness"
-                    value={softness}
-                    min={0}
-                    max={255}
-                    step={1}
-                    disabled={busy}
-                    onCommit={(value) => {
-                      invalidateOutput();
-                      setSoftness(value);
-                    }}
-                  />
-                </div>
-                <div className={s.field}>
-                  <span className={s.meta}>Remove from</span>
-                  <Select
-                    aria-label="Remove from"
-                    value={connectedToEdges ? 'edges' : 'all'}
-                    disabled={busy}
-                    onChange={(event) => {
-                      invalidateOutput();
-                      setConnectedToEdges(event.target.value === 'edges');
-                    }}
+                <div className={s.scopeHint}>
+                  <span
+                    id={scopeHintId}
+                    aria-live="polite"
+                    className={enclosed ? s.enclosed : s.meta}
                   >
-                    <option value="edges">Connected to edges</option>
-                    <option value="all">All matching pixels</option>
-                  </Select>
+                    {enclosed
+                      ? 'This sample is enclosed and will stay visible.'
+                      : region !== null
+                        ? connectedToEdges
+                          ? 'Within the marked area, only matches connected to the original image edges.'
+                          : 'All matching pixels within the marked area.'
+                        : connectedToEdges
+                          ? 'Only matching areas connected to the original image edges.'
+                          : 'Matching colours anywhere in the image, including enclosed areas.'}
+                  </span>
+                  {enclosed && (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => changeOptions({ connectedToEdges: false })}
+                    >
+                      Use all matching pixels
+                    </Button>
+                  )}
                 </div>
               </div>
             )}

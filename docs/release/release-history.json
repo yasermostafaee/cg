@@ -688,9 +688,34 @@
           },
           "items": [
             {
-              "fa": "در Project Assets، رنگ پس‌زمینه را از پیش‌نمایش انتخاب کنید و در صورت نیاز همهٔ فریم‌ها را با یک کادر مشترک برش بزنید. PNGهای پردازش‌شده با شماره‌های اصلی مستقیماً وارد پروژه می‌شوند یا در یک فایل ZIP ذخیره می‌شوند.",
-              "en": "In Project Assets, sample a background color from the preview and optionally apply one crop to every frame. Import the resulting PNGs into the project or download a ZIP, keeping the original frame numbers.",
-              "ar": "في Project Assets، التقط لون الخلفية من المعاينة واقتصّ جميع الإطارات بالمستطيل نفسه عند الحاجة. استورد صور PNG الناتجة إلى المشروع أو نزّلها في ملف ZIP مع ترقيم الإطارات الأصلي."
+              "fa": "در Project Assets با گزینهٔ Crop or remove backgrounds… همهٔ فریم‌ها را با یک کادر مشترک برش بزنید. تا وقتی رنگی انتخاب نکرده‌اید، همهٔ رنگ‌ها حفظ می‌شوند. فایل‌های PNG را با شماره‌های اصلی وارد پروژه کنید یا در یک فایل ZIP ذخیره کنید.",
+              "en": "In Project Assets, use Crop or remove backgrounds… to apply one crop to every frame. All colors stay intact until you select one to remove. Import the resulting PNGs into the project or download a ZIP, keeping the original frame numbers.",
+              "ar": "في Project Assets، استخدم Crop or remove backgrounds… لاقتصاص كل الإطارات بالمستطيل نفسه. تبقى الألوان كما هي حتى تحدّد لونًا لإزالته. استورد صور PNG الناتجة إلى المشروع أو نزّلها في ملف ZIP مع ترقيم الإطارات الأصلي."
+            },
+            {
+              "fa": "کنار فهرست Preview frame، شمارهٔ فریم فعلی و تعداد کل فریم‌ها را ببینید. با آیکون‌ها به فریم اول، قبلی یا بعدی بروید. تنظیمات و فایل‌های PNG آماده حفظ می‌شوند.",
+              "en": "The Preview frame selector now shows your position in the batch. Jump to the first, previous or next frame while keeping your settings and prepared PNGs.",
+              "ar": "يعرض العدّاد بجانب قائمة Preview frame رقم الإطار الحالي والعدد الإجمالي. انتقل إلى الإطار الأول أو السابق أو التالي مع الاحتفاظ بالإعدادات وصور PNG الجاهزة."
+            },
+            {
+              "fa": "با قطره‌چکان چند رنگ را به پالت اضافه کنید. با بستن پنجره، نمونه‌گیری متوقف می‌شود و همهٔ رنگ‌ها می‌مانند. هر رنگ را جداگانه ویرایش یا حذف کنید. با Custom settings حساسیت، نرمی لبه و شیوهٔ حذف را برای همان رنگ تنظیم کنید.",
+              "en": "Use the eyedropper to add multiple colors to a palette. Closing the picker stops sampling and keeps all colors. Edit or remove individual swatches. Custom settings lets you adjust tolerance, edge softness and removal scope for one color.",
+              "ar": "استخدم القطّارة لإضافة عدّة ألوان إلى اللوحة. يتوقّف أخذ العيّنات عند إغلاق المنتقي وتبقى جميع الألوان. يمكنك تعديل كل لون أو حذفه على حدة. يتيح لك Custom settings ضبط التفاوت ونعومة الحواف ونطاق الإزالة لكل لون."
+            },
+            {
+              "fa": "با Limit to area حذف هر رنگ را به یک مستطیل محدود کنید. برای حذف همان رنگ از چند قسمت، چند بار از آن نمونه بگیرید. این محدوده‌ها روی همهٔ فریم‌ها اعمال می‌شوند و کادر برش را تغییر نمی‌دهند.",
+              "en": "Use Limit to area to restrict each color to a rectangle. Sample the same color more than once to remove it in several places. These areas apply to all frames and keep the crop unchanged.",
+              "ar": "استخدم Limit to area لحصر إزالة كل لون في مستطيل. خذ عدّة عيّنات من اللون نفسه لإزالته من مواضع مختلفة. تنطبق المناطق على جميع الإطارات ويبقى الاقتصاص كما هو."
+            },
+            {
+              "fa": "برای بررسی شفافیت، پس‌زمینهٔ پیش‌نمایش نتیجه را بین رنگ دلخواه و حالت شطرنجی تغییر دهید. فایل‌های PNG آماده و شفافیت آن‌ها حفظ می‌شوند.",
+              "en": "Inspect transparency against a solid color or a checkerboard behind the result. Prepared PNGs retain their original transparency.",
+              "ar": "افحص الشفافية بعرض النتيجة فوق لون موحّد أو خلفية مربّعة. تحتفظ صور PNG الجاهزة بشفافيتها الأصلية."
+            },
+            {
+              "fa": "با آیکون‌های زوم، تصویر اصلی را تا چهار برابر بزرگ کنید. اندازهٔ هر دو قاب ثابت می‌ماند و Reset crop با کادرهای برش هم‌تراز است. اگر در حالت Connected to edges رنگ انتخابی به لبهٔ تصویر راه نداشته باشد، می‌توانید با یک کلیک آن رنگ را در محدودهٔ تعیین‌شده حذف کنید.",
+              "en": "Zoom the original image up to 4× while both preview frames stay fixed. Reset crop aligns with the crop inputs. If Connected to edges protects the sampled area, one click removes matching pixels within the chosen area.",
+              "ar": "كبّر الصورة الأصلية حتى 4× مع ثبات إطارَي المعاينة. يظهر زر Reset crop بمحاذاة حقول الاقتصاص. إذا أبقى وضع Connected to edges المنطقة المختارة، يمكنك إزالة اللون المطابق داخل المنطقة المحدّدة بنقرة واحدة."
             }
           ]
         },
