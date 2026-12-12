@@ -5045,6 +5045,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Fit the frame over a transparency grid in both grid and list. If the midpoint is transparent, try visible alternatives without changing the Inspector or playback. Check actual poster pixels at both edges.
 
+## [~] B-483 — Give each Playback mode its own help line ⟨priority: medium⟩ — `openspec/changes/separate-playback-mode-help/`
+
+**Repro / Actual:** Open the Info dialog next to Playback mode. The descriptions run together in pairs.
+
+**Expected / regression:** Each existing mode has its own short line in selector order. Check actual layout at the reported window width.
+
 ## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
 
 **Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.

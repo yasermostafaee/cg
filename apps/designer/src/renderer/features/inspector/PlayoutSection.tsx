@@ -994,12 +994,16 @@ export function PlayoutSection({ scene }: { scene: Scene }): JSX.Element {
         </Select>
         <InfoTip title="Playback mode">
           <p>
-            <strong>Static</strong> holds its last frame and cuts on Stop. <strong>Manual</strong>{' '}
-            waits for Stop, then plays the Outro.
+            <strong>Static</strong> holds its last frame and cuts on Stop.
           </p>
           <p>
-            <strong>Auto-out</strong> plays the Outro after Hold. <strong>Loop cycle</strong>{' '}
-            repeats the complete Intro, Hold and Outro cycle.
+            <strong>Manual</strong> waits for Stop, then plays the Outro.
+          </p>
+          <p>
+            <strong>Auto-out</strong> plays the Outro after Hold.
+          </p>
+          <p>
+            <strong>Loop cycle</strong> repeats the Intro, Hold and Outro.
           </p>
         </InfoTip>
       </div>
