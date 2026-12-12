@@ -132,7 +132,9 @@ RENDERED local box from the preview iframe (`measure-element.ts` →
 `offsetWidth/Height`, unaffected by zoom or the element's own scale/rotate) and
 feeds that as the box `w × h` (for RTL, the rendered left edge is
 `position.x − width`); the `Scale·Rotate`-about-anchor projection (B-022) is
-otherwise unchanged. Its **resize handles are inert** (the box is content-driven —
+otherwise unchanged. Selection, inline editing and binding use the same local box
+at pointer time so they follow an edit even after deselection (B-485).
+Its **resize handles are inert** (the box is content-driven —
 move + rotate still work). `CanvasArea` registers the preview document and bumps a
 measure version after each scene stream + on `document.fonts.ready` so the gizmo
 re-measures and stays glued. The auto→fixed toggle commits the measured size into

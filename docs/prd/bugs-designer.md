@@ -5057,6 +5057,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** The current frame and total remain together and readable alongside the elapsed time and playback controls at narrow widths.
 
+## [~] B-485 — Select Auto text across its full rendered width ⟨priority: medium⟩ — `openspec/changes/pick-autosized-text-at-rendered-bounds/`
+
+**Repro / Actual:** Set text to Auto and lengthen the Persian line. The visible right edge cannot be selected until the author switches to Fixed and back. A short line can also leave an invisible target.
+
+**Expected / regression:** Use the current measured box for selection, inline editing and binding, with the same position, direction and zoom as the outline. Check both edits without toggling Sizing.
+
 ## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
 
 **Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.

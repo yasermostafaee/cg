@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { noiseFloor, type Element } from '@cg/shared-schema';
 import { designerStore, editSceneOf } from '../../state/store.js';
 import { effectivePathLocalRect } from '../timeline/keyframe-helpers.js';
-import { measureElementSceneSize, subscribeMeasure, getMeasureVersion } from './measure-element.js';
+import { withAutoTextBox, subscribeMeasure, getMeasureVersion } from './measure-element.js';
 import { cx } from '../../cx.js';
 import {
   boxRect,
@@ -168,24 +168,13 @@ export function Gizmo({ element, scale, currentFrame = 0, frameForElement }: Pro
   // function with rather than a convention.
   const resolveFrame: ElementFrameResolver = frameForElement ?? (() => currentFrame);
   const elementFrame = resolveFrame(element.id);
-  let t = renderedTransformAt(element, elementFrame);
-  // D-060 §C — an auto-sized text box is content-driven, so `transform.size` is not
-  // authoritative. Trace the RENDERED box (the element's local content size measured
-  // from the iframe — `offsetWidth/Height`, unaffected by zoom or scale/rotate), and
-  // its resize handles are INERT (the box can't be drag-resized). RTL pins the RIGHT
-  // edge, so the rendered left edge is `position.x − width`.
+  const t = withAutoTextBox(element, renderedTransformAt(element, elementFrame));
+  // D-060 §C — resize handles stay inert on content-sized text.
   const isAutoText = element.type === 'text' && element.fitMode === 'autosize';
   // B-362 — Live Sources are axis-aligned broadcast plates. Their Inspector deliberately
   // withholds Rotation because the playout contract cannot honour a rotated plate; the canvas
   // must not expose a second route that bypasses that guard.
   const canRotate = element.type !== 'video-placeholder';
-  if (element.type === 'text' && element.fitMode === 'autosize') {
-    const m = measureElementSceneSize(element.id);
-    if (m !== null) {
-      const leftX = element.direction === 'rtl' ? t.position.x - m.w : t.position.x;
-      t = { ...t, size: { w: m.w, h: m.h }, position: { ...t.position, x: leftX } };
-    }
-  }
   // B-059/B-062 — a STATIC path needs no display override: under the owner model the
   // stored `transform.size` IS the visual (curve-aware) bbox. D-110 (owner decision
   // 2026-07-11) — a KEYFRAMED path's box is LIVE: the morph bounds at the playhead

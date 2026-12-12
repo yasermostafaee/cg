@@ -51,6 +51,7 @@ import * as lottieAssetCache from '../assets/lottieAssetCache.js';
 import { probeStoredVideo } from '../assets/video-asset-probe.js';
 import { effectivePathBoxPoints, effectivePathLocalRect } from '../timeline/keyframe-helpers.js';
 import { topmostHit } from './hit-test.js';
+import { withAutoTextBox } from './measure-element.js';
 import {
   PEN_CLOSE_PX,
   cancelPen,
@@ -416,7 +417,7 @@ export function CanvasOverlay({
   // viewBox while the morph overflows it), so EVERY spatial target —
   // single-click select, double-click-to-edit — follows the morphed outline,
   // including regions grown beyond the static base shape.
-  const allElementsAtFrame: Element[] = allElements.map((el) => {
+  function elementAtFrame(el: Element): Element {
     const elementFrame = frameForElement(el.id);
     const boxPoints = el.type === 'path' ? effectivePathBoxPoints(el, elementFrame) : null;
     return {
@@ -425,10 +426,17 @@ export function CanvasOverlay({
       // B-175 — through the ONE read side, the same one the gizmo draws and the gestures
       // compute from. `drillTarget` reads its instance out of THIS list, which is why the
       // double-click drill was already correct while the gestures were not.
-      transform: renderedTransformAt(el, elementFrame),
+      transform: withAutoTextBox(el, renderedTransformAt(el, elementFrame)),
       ...(boxPoints !== null ? { points: boxPoints } : {}),
     };
-  });
+  }
+
+  function hitAt(scenePoint: { x: number; y: number }): Element | null {
+    // B-485 — the preview lays out text after React renders. Read its current
+    // box at the pointer event, even when no selected gizmo is subscribed.
+    return topmostHit(allElements.map(elementAtFrame), scenePoint);
+  }
+
   const selectedEl =
     selection.size === 1 ? (allElements.find((e) => selection.has(e.id)) ?? null) : null;
   const defaultMaskPlate =
@@ -492,9 +500,8 @@ export function CanvasOverlay({
   // D-041 — the selected elements for the multi-selection gizmo (size > 1).
   const selectedEls = selection.size > 1 ? allElements.filter((e) => selection.has(e.id)) : [];
   // Inline editing follows the same painted pose as the double-click target.
-  const editingEl = editingTextId
-    ? (allElementsAtFrame.find((e) => e.id === editingTextId) ?? null)
-    : null;
+  const editingSource = editingTextId ? allElements.find((e) => e.id === editingTextId) : undefined;
+  const editingEl = editingSource === undefined ? null : elementAtFrame(editingSource);
 
   useEffect(() => {
     if (bindModeFieldId === null) return;
@@ -717,7 +724,7 @@ export function CanvasOverlay({
     }
     const scenePoint = viewportToScene(e.clientX, e.clientY);
     if (bindModeFieldId !== null) {
-      const hit = topmostHit(allElementsAtFrame, scenePoint);
+      const hit = hitAt(scenePoint);
       if (hit !== null) {
         // D-125 Phase 3c — bindingForHit supplies a Lottie's parsed layer names;
         // every other element resolves from the field/element pair alone.
@@ -742,7 +749,7 @@ export function CanvasOverlay({
     if (tool === 'cursor' || tool === 'live-mask-edit') {
       // D-041 — shift / ctrl(+meta) build a multi-selection.
       const modifier = e.shiftKey || e.ctrlKey || e.metaKey;
-      const hit = topmostHit(allElementsAtFrame, scenePoint);
+      const hit = hitAt(scenePoint);
       if (hit === null) {
         // A plain click on empty space clears; a modifier-click on empty space
         // is a no-op (it must not wipe an in-progress multi-selection). D-124 —
@@ -909,7 +916,7 @@ export function CanvasOverlay({
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>): void {
     if (bindModeFieldId !== null) {
-      const hit = topmostHit(allElementsAtFrame, viewportToScene(e.clientX, e.clientY));
+      const hit = hitAt(viewportToScene(e.clientX, e.clientY));
       const compatible = hit !== null && bindingForHit(bindModeFieldId, hit) !== null ? hit : null;
       setBindHoverId((current) =>
         current === compatible?.id ? current : (compatible?.id ?? null),
@@ -935,7 +942,7 @@ export function CanvasOverlay({
       return;
     }
     const scenePoint = viewportToScene(e.clientX, e.clientY);
-    const hit = topmostHit(allElementsAtFrame, scenePoint);
+    const hit = hitAt(scenePoint);
     if (hit === null) return;
     if (hit.type === 'text') {
       designerStore.setSelection([hit.id]);
@@ -1185,7 +1192,7 @@ function BindTargetOutline({
   elementFrame: number;
 }): JSX.Element | null {
   if (element === null) return null;
-  const transform = renderedTransformAt(element, elementFrame);
+  const transform = withAutoTextBox(element, renderedTransformAt(element, elementFrame));
   const liveRect = effectivePathLocalRect(element, elementFrame);
   const corners =
     liveRect === null

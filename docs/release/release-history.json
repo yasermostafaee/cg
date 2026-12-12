@@ -698,6 +698,11 @@
               "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
             },
             {
+              "fa": "در حالت Auto با کلیک روی هر قسمت کادر متن، حتی بعد از بلند یا کوتاه شدن آن، متن انتخاب می‌شود.",
+              "en": "You can select Auto text across its full visible box as the text grows or shrinks.",
+              "ar": "يمكن تحديد النص التلقائي من أي موضع داخل إطاره الظاهر عند تغيّر طوله."
+            },
+            {
               "fa": "در Playback می‌توانید شروع زمان Hold را روی Hold start یا Outro start بگذارید. در Loop middle، با تمام شدن زمان، دور جاری تا انتها پخش می‌شود و خروج بدون پرش ادامه پیدا می‌کند.",
               "en": "Choose when the Hold timer starts in Playback. Loop middle finishes its current pass before playing the Outro.",
               "ar": "اختر بداية مؤقت التثبيت من إعدادات التشغيل. تكتمل دورة التكرار الحالية قبل بدء الخروج دون قفزة."

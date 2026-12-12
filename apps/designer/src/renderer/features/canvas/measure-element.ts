@@ -1,3 +1,5 @@
+import type { Element, Transform } from '@cg/shared-schema';
+
 /**
  * D-060 — measure an auto-sized text element's RENDERED box in scene px.
  *
@@ -41,6 +43,22 @@ export function measureElementSceneSize(elementId: string): SceneSize | null {
   const h = node.offsetHeight;
   if (w === 0 && h === 0) return null;
   return { w, h };
+}
+
+/**
+ * D-060 / B-485 — use the same local Auto box for the gizmo and pointer targets.
+ * Only explicit RTL pins the right edge. The authored pose remains untouched.
+ */
+export function withAutoTextBox(element: Element, transform: Transform): Transform {
+  if (element.type !== 'text' || element.fitMode !== 'autosize') return transform;
+  const size = measureElementSceneSize(element.id);
+  if (size === null) return transform;
+  const { position } = transform;
+  return {
+    ...transform,
+    size,
+    position: element.direction === 'rtl' ? { ...position, x: position.x - size.w } : position,
+  };
 }
 
 // A tiny version pub/sub so the gizmo RE-MEASURES after the iframe re-lays-out (a
