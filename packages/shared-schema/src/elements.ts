@@ -1993,7 +1993,9 @@ export const VideoPhasesSchema = z
     introEnd: z.number().nonnegative().optional(),
     /** Start of the manual OUT phase (ms). Ignored under composition-owned Follow. */
     outroStart: z.number().nonnegative().optional(),
-    /** Optional delay from the composition Out point, in composition frames (Follow only). */
+    /** D-228 — delay after the composition's Outro start, in whole milliseconds (Follow only). */
+    outroDelayMs: z.number().int().nonnegative().optional(),
+    /** Legacy composition-frame delay, read only in the absence of an authored millisecond value. */
     outroDelayFrames: z.number().int().nonnegative().optional(),
     /** Optional manual hold segment. Ignored under Follow. */
     idle: z

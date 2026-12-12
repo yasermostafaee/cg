@@ -32,6 +32,7 @@ import type {
   DynamicField,
   FieldDigits,
   FollowAnchors,
+  FollowWindow,
   HoldBehavior,
   LiveRevealRect,
 } from '@cg/shared-schema';
@@ -2113,39 +2114,28 @@ function LottieSections({
 function VideoFollowPanel({
   element,
   anchors,
-  compositionFps,
+  timing: w,
   holdBehavior,
 }: {
   element: VideoElement;
   anchors: FollowAnchors | null;
-  compositionFps: number | null;
+  timing: FollowWindow | null;
   holdBehavior: ElementHoldBehavior;
 }): JSX.Element | null {
   const id = element.id;
   const phases = element.phases;
   if (phases === undefined) return null;
-  if (anchors === null) return <FollowNoAnchors elementId={id} phases={phases} />;
-  const duration = element.durationMs;
-  const w = followWindowMs(anchors, {
-    durationMs: duration,
-    outroDelayFrames: holdBehavior === 'continue' ? undefined : phases.outroDelayFrames,
-  });
+  if (anchors === null || w === null) return <FollowNoAnchors elementId={id} phases={phases} />;
+  const delayMs = Math.min(w.maxOutroDelayMs, Math.round(w.outroDelayMs));
   const s = (ms: number): string => `${(ms / 1000).toFixed(2)} s`;
   const entranceFrames = Math.round(anchors.contentStart - anchors.activeIn);
   const outFrames = Math.round(anchors.activeOut - anchors.outPoint);
-  const derivedFrameCount =
-    compositionFps === null
-      ? undefined
-      : Math.max(1, Math.ceil((duration * compositionFps) / 1000));
-  const maxConformedFrame = Math.max(0, (derivedFrameCount ?? 1) - 1);
+  const maxConformedFrame = Math.max(0, Math.ceil((element.durationMs * anchors.fps) / 1000) - 1);
   const effectiveHoldMs = holdBehavior === 'freeze' ? w.outroStartMs : w.holdMs;
-  const holdFrame =
-    compositionFps === null
-      ? null
-      : Math.min(
-          maxConformedFrame,
-          Math.max(0, Math.floor((effectiveHoldMs * compositionFps) / 1000)),
-        );
+  const holdFrame = Math.min(
+    maxConformedFrame,
+    Math.max(0, Math.floor((effectiveHoldMs * anchors.fps) / 1000)),
+  );
   const loopsMiddle = w.outroStartMs > w.holdMs && holdBehavior === 'loop';
   const holdLabel = loopsMiddle
     ? 'loops middle'
@@ -2171,26 +2161,29 @@ function VideoFollowPanel({
                   : `Freeze holds at the derived Outro start, ${s(effectiveHoldMs)}, then exit continues forward from the same frame.`}
             </p>
             <p>
-              Outro waits {s(w.outroDelayMs)} from the composition Out point, then plays clip [
-              {s(w.outroStartMs)} → {s(w.outroEndMs)}]. Internal media markers are ignored while
-              Follow composition is active.
+              Video waits {delayMs} ms from Outro start, then plays clip [{s(w.outroStartMs)} →{' '}
+              {s(w.outroEndMs)}]. Internal media markers are ignored while Follow composition is
+              active.
             </p>
           </InfoTip>
         }
       >
-        Hold {s(effectiveHoldMs)}
-        {holdFrame === null ? '' : ` · frame ${String(holdFrame)}`} · {holdLabel}
+        Hold {s(effectiveHoldMs)} · frame {holdFrame} · {holdLabel}
       </StateLine>
       {holdBehavior !== 'continue' && outFrames > 1 && (
         <NumberField
           label="outro delay"
-          value={Math.round((w.outroDelayMs * anchors.fps) / 1000)}
+          value={delayMs}
           min={0}
-          max={outFrames - 1}
-          suffix="fr"
-          onCommit={(frames) =>
+          max={w.maxOutroDelayMs}
+          suffix="ms"
+          onCommit={(ms) =>
             designerStore.updateElement(id, {
-              phases: { ...phases, outroDelayFrames: Math.round(frames) || undefined },
+              phases: {
+                ...phases,
+                outroDelayMs: Math.round(ms) || undefined,
+                outroDelayFrames: undefined,
+              },
             } as Partial<Element>)
           }
         />
@@ -2204,6 +2197,7 @@ function VideoFollowPanel({
             ...phases,
             introEnd: Math.round(w.holdMs),
             outroStart: Math.round(w.outroStartMs),
+            outroDelayMs: undefined,
             outroDelayFrames: undefined,
             source: 'manual' as const,
           };
@@ -2387,12 +2381,10 @@ function VideoSections({
     follows && anchors !== null
       ? followWindowMs(anchors, {
           durationMs: duration,
+          outroDelayMs: holdBehavior === 'continue' ? undefined : phases?.outroDelayMs,
           outroDelayFrames: holdBehavior === 'continue' ? undefined : phases?.outroDelayFrames,
         })
       : null;
-  // Imported Video is conformed to the project channel rate, so the derived held source-time can
-  // be shown as a composition-rate frame without consulting the picked file's native rate.
-  const compositionFps = anchors?.fps ?? null;
   // A follower's stored media phases are ignored. Freeze shows the same derived Outro-start frame
   // from which exit continues; Loop/Continue show the derived Hold entry. The neutral midpoint
   // remains the pre-anchor fallback.
@@ -2482,7 +2474,7 @@ function VideoSections({
           <VideoFollowPanel
             element={element}
             anchors={anchors}
-            compositionFps={compositionFps}
+            timing={followTiming}
             holdBehavior={holdBehavior}
           />
         ) : (

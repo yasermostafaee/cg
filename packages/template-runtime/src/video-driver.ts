@@ -151,6 +151,8 @@ export interface VideoDriverOptions {
   outroStartMs: number;
   /** Composition-side delay before a Follow clip's Outro begins. Used by authoring positioning. */
   outroDelayMs?: number | undefined;
+  /** Sub-frame part of a Follow outro already elapsed at the first eligible frame. */
+  outroFirstFrameOffsetMs?: number | undefined;
   /**
    * media-phases-follow-composition — where the OUTRO WINDOW ends (ms). Defaults to
    * `durationMs` (the shipped behaviour). A FOLLOW-source clip's outro is
@@ -235,6 +237,7 @@ export class VideoDriver implements ElementOutroDriver {
     freezeTargetMs: number;
     outroStartMs: number;
     outroDelayMs: number;
+    outroFirstFrameOffsetMs: number;
     outroEndMs: number;
     loopStartMs: number;
     loopEndMs: number;
@@ -285,6 +288,7 @@ export class VideoDriver implements ElementOutroDriver {
       freezeTargetMs: options.freezeTargetMs ?? options.introEndMs,
       outroStartMs: options.outroStartMs,
       outroDelayMs: options.outroDelayMs ?? 0,
+      outroFirstFrameOffsetMs: options.outroFirstFrameOffsetMs ?? 0,
       outroEndMs: options.outroEndMs ?? options.durationMs,
       loopStartMs: options.loopStartMs,
       loopEndMs: options.loopEndMs,
@@ -468,13 +472,14 @@ export class VideoDriver implements ElementOutroDriver {
     this.mode = 'outro';
     this.settledHold = false;
     this.running = true;
-    this.startedAt = this.now();
+    // Start at the same clip time a scrub would show on this frame. For legacy
+    // frame delays and manual video the initial offset is always zero.
+    const offset = this.o.outroFirstFrameOffsetMs;
+    const entryMs = this.expectedClipMs(offset, 'outro');
+    this.startedAt = this.now() - offset;
     this.lastTickNow = this.now();
-    if (
-      this.timedLoopPasses === null ||
-      Math.abs(this.handle.currentTime() * 1000 - this.o.outroStartMs) > 1
-    ) {
-      this.handle.seek(this.o.outroStartMs / 1000);
+    if (this.timedLoopPasses === null || Math.abs(this.handle.currentTime() * 1000 - entryMs) > 1) {
+      this.handle.seek(entryMs / 1000);
     }
     this.handle.play();
     const done = new Promise<void>((res) => {
@@ -485,7 +490,7 @@ export class VideoDriver implements ElementOutroDriver {
     // resolves wedges the whole exit permanently (the freeze). The wall-clock backstop
     // guarantees resolution even if the rAF is throttled/paused mid-outro. Generous
     // (the outro's own length + a margin), so a normal outro finishes on its own first.
-    const outroMs = Math.max(0, this.o.outroEndMs - this.o.outroStartMs);
+    const outroMs = Math.max(0, this.o.outroEndMs - entryMs);
     this.outroBackstop = this.setTimer(
       () => this.settleOutro(),
       outroMs + OUTRO_BACKSTOP_MARGIN_MS,

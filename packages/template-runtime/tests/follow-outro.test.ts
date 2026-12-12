@@ -259,6 +259,39 @@ describe('B-431 — plain text and a Follow video share the authored Outro', () 
     runtime.remove();
   });
 
+  it('D-228 — a 607 ms delay waits through frame 540 and enters on the same frame as scrub', async () => {
+    const video = followVideo('background');
+    if (video.type !== 'video') throw new Error('Expected video fixture');
+    video.durationMs = 14_320;
+    video.phases = { source: 'composition', outroDelayMs: 607 };
+    const clock = makeClock();
+    const runtime = createRuntime(
+      scene([ownerText(), video], {
+        frameRange: { in: 0, out: 716 },
+        activeRange: { in: 0, out: 716 },
+        lifecycle: { outPoint: 510, contentStart: 261 },
+      }),
+      { skipFontLoad: true, installGlobals: false, clock },
+    );
+    const time = spyVideoTimes(clock).get('background')!;
+    runtime.tick(540);
+    expect(time()).toBeCloseTo(10.807, 4);
+    runtime.tick(541);
+    expect(time()).toBeCloseTo(10.82, 4);
+    await runtime.play({});
+    await run(clock, 10_400);
+    const stopping = runtime.stop();
+    await run(clock, 600);
+    expect(time()).toBeCloseTo(10.807, 4);
+    await run(clock, 20);
+    expect(time()).toBeCloseTo(10.82, 4);
+    await run(clock, 3_540);
+    await stopping;
+    expect(time()).toBeCloseTo(14.32, 4);
+    expect(onAir()).toBe(false);
+    runtime.remove();
+  });
+
   it.each([0, 30])('honors the 510–539 fade with a %i-frame video delay', async (delay) => {
     const video = {
       ...followVideo('background'),

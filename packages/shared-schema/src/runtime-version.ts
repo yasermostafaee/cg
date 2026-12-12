@@ -71,8 +71,10 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.10 starts internal keyframes at the instance layer's left edge when enabled.
  * 1.3.11 counts implicit timed Loop middle holds from Outro start.
  * 1.3.12 supports choosing the fixed edge or centre of an Auto text box.
+ * 1.3.13 supports millisecond delays on a Follow video's Outro.
  */
-export const CG_RUNTIME_VERSION = '1.3.12';
+export const CG_RUNTIME_VERSION = '1.3.13';
+const VIDEO_OUTRO_MS_RUNTIME_VERSION = '1.3.13';
 const AUTO_TEXT_ANCHOR_RUNTIME_VERSION = '1.3.12';
 const DEFAULT_OUTRO_TIMER_RUNTIME_VERSION = '1.3.11';
 const LAYER_START_KEYFRAMES_RUNTIME_VERSION = '1.3.10';
@@ -113,6 +115,17 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'video' &&
+        element.phases?.source === 'composition' &&
+        element.phases.outroDelayMs !== undefined &&
+        (element.phases.outroDelayMs > 0 || (element.phases.outroDelayFrames ?? 0) > 0),
+    )
+  ) {
+    return VIDEO_OUTRO_MS_RUNTIME_VERSION;
+  }
   if (
     hasElement(
       (element) =>

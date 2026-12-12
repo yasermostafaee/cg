@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locator } from '@playwright/test';
+import { unpack } from '@cg/vcg-format';
 import { expect, test, type DesignerApp } from './fixtures/designer.js';
 
 /**
@@ -282,9 +283,11 @@ test('B-431 — a Follow video holds its closing frame while plain text finishes
   await importAndPlaceVideo(app);
   await app.inspector.getByRole('button', { name: 'Follow composition' }).click();
   const delay = app.inspector.getByRole('spinbutton', { name: 'outro delay' });
-  await delay.fill('30');
+  // D-228 — the same 30 project frames at 50 fps, now authored in ms.
+  await expect(delay.locator('..').locator('.cg-unit')).toHaveText('ms');
+  await delay.fill('600');
   await delay.press('Enter');
-  await expect(delay).toHaveValue('30');
+  await expect(delay).toHaveValue('600');
   const transport = app.page.getByLabel('Playback transport');
   await transport.getByRole('button', { name: 'Rehearse preview' }).click();
   await transport.getByRole('button', { name: 'Play', exact: true }).click();
@@ -331,6 +334,32 @@ test('B-431 — a Follow video holds its closing frame while plain text finishes
   expect(textGone).toBeGreaterThan(0);
   expect(videoMoves).toBeGreaterThan(textGone);
   expect(samples[videoMoves]?.opacity).toBe(0);
+});
+
+test('D-228 — a Follow video retains a non-frame millisecond value in its package', async ({
+  app,
+  page,
+}) => {
+  test.setTimeout(55_000);
+  await createFollowProject(app, 'MillisecondVideoOutro');
+  await app.setPlayoutTiming('manual');
+  await importAndPlaceVideo(app);
+  await app.inspector.getByRole('button', { name: 'Follow composition' }).click();
+  const delay = app.inspector.getByRole('spinbutton', { name: 'outro delay' });
+  await expect(delay).toHaveValue('0');
+  await delay.fill('307');
+  await delay.press('Enter');
+  await expect(delay).toHaveValue('307');
+  const download = page.waitForEvent('download');
+  await app.compositionActionBar.getByRole('button', { name: 'Export .vcg' }).click();
+  const { scene, manifest } = await unpack(readFileSync(await (await download).path()));
+  expect(scene.frameRate).toBe(50);
+  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.13');
+  const video = scene.layers
+    .flatMap((layer) => layer.children)
+    .find((element) => element.type === 'video');
+  expect(video?.phases).toMatchObject({ source: 'composition', outroDelayMs: 307 });
+  expect(video?.phases).not.toHaveProperty('outroDelayFrames');
 });
 
 test.describe('D-176 — one clear Follow composition path', () => {

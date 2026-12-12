@@ -7337,3 +7337,9 @@ the same element.
 **What:** When an author shortens or lengthens a field, keep a clearly chosen point of the Auto box in place, independently of text direction and line alignment.
 
 **Acceptance:** Preserve the visible pose on anchor changes. Keep legacy direction defaults. Verify the same point during Persian field updates in Designer and Preview, selection at the new edge and versioned runtime output.
+
+## [~] D-228 — Enter Follow video Outro delay in milliseconds ⟨priority: medium — owner, 2026-12-12⟩ — `openspec/changes/edit-follow-video-delay-in-milliseconds/`
+
+**What:** Set the delay in the Video Inspector in whole milliseconds. Preserve the playback timing of projects that stored a frame count.
+
+**Acceptance:** Keep one frame for the video tail. Preserve authored millisecond delays in saved projects and exports, including values between frame boundaries. Match B-431 for old and new scenes, with text starting immediately and video at the authored delay.

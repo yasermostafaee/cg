@@ -39,7 +39,9 @@ export interface FollowAnchors {
 export interface FollowClip {
   /** Clip length in ms (video `durationMs`; Lottie `(op − ip) / (fr × speed) × 1000`). */
   durationMs: number;
-  /** Composition-relative delay for a Follow video, before its tail starts. */
+  /** D-228 — delay for a Follow video, before its tail starts. Zero overrides legacy frames. */
+  outroDelayMs?: number | undefined;
+  /** Legacy composition-frame delay. */
   outroDelayFrames?: number | undefined;
 }
 
@@ -57,6 +59,12 @@ export interface FollowWindow {
    * Compatibility field. Composition-owned Follow starts the intro at `active.in`, so this is 0.
    */
   introDelayMs: number;
+  /** Last whole millisecond that leaves one composition frame for the video tail. */
+  maxOutroDelayMs: number;
+  /** First composition frame offset at or after the configured delay. */
+  outroDelayFrames: number;
+  /** Time already elapsed in the tail at that frame. */
+  outroFirstFrameOffsetMs: number;
   /** Offset from the composition's OUT point before the clip starts moving. */
   outroDelayMs: number;
   /** Where the outro begins in the clip, anchored to its end. */
@@ -111,10 +119,19 @@ export function followWindowMs(anchors: FollowAnchors, clip: FollowClip): Follow
   const introDelayMs = 0;
 
   // THE OUTRO — the clip's own ending, end-anchored to the composition OUT span.
+  const delayLimitMs = Math.max(0, outSpanMs - frameMs);
+  const maxOutroDelayMs = Math.floor(delayLimitMs + 1e-8);
   const outroDelayMs = Math.min(
-    Math.max(0, outSpanMs - frameMs),
-    Math.max(0, clip.outroDelayFrames ?? 0) * frameMs,
+    delayLimitMs,
+    Math.max(0, clip.outroDelayMs ?? (clip.outroDelayFrames ?? 0) * frameMs),
   );
+  // A delay can fall between composition frames. Enter on the next one, already
+  // that far into the tail, so scrub and playback agree without extending the end.
+  // Ignore conversion noise on frame boundaries, especially at fractional rates.
+  const delayFrames = frameMs === 0 ? 0 : outroDelayMs / frameMs;
+  const aligned = Math.abs(delayFrames - Math.round(delayFrames)) < 1e-8;
+  const outroDelayFrames = aligned ? Math.round(delayFrames) : Math.ceil(delayFrames);
+  const outroFirstFrameOffsetMs = aligned ? 0 : (outroDelayFrames - delayFrames) * frameMs;
   const tailSpanMs = outSpanMs - outroDelayMs;
   const outroStartMs = Math.max(0, durationMs - tailSpanMs);
   const outroEndMs = durationMs;
@@ -126,7 +143,10 @@ export function followWindowMs(anchors: FollowAnchors, clip: FollowClip): Follow
     holdMs,
     introStartMs,
     introDelayMs,
+    maxOutroDelayMs,
     outroDelayMs,
+    outroDelayFrames,
+    outroFirstFrameOffsetMs,
     outroStartMs,
     outroEndMs,
     hasOutro,

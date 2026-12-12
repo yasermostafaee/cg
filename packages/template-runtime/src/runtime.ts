@@ -2082,6 +2082,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           followsV && followAnchors !== null
             ? followWindowMs(followAnchors, {
                 durationMs,
+                outroDelayMs: followsScopeOutro ? el.phases?.outroDelayMs : undefined,
                 outroDelayFrames: followsScopeOutro ? el.phases?.outroDelayFrames : undefined,
               })
             : null;
@@ -2272,6 +2273,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           outroStartMs,
           outroEndMs,
           outroDelayMs: vw?.outroDelayMs,
+          outroFirstFrameOffsetMs: vw?.outroFirstFrameOffsetMs,
           loopStartMs,
           loopEndMs,
           holdBehavior: holdBehaviorEff,
@@ -2339,7 +2341,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           if (followsOutro) {
             scopeFollowVideoOutros.push({
               driver,
-              startFrame: outPoint + Math.round((vw.outroDelayMs * scene.frameRate) / 1000),
+              startFrame: outPoint + vw.outroDelayFrames,
               delayed: vw.outroDelayMs > 0,
             });
           } else if (hasOutro) {

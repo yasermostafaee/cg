@@ -929,8 +929,10 @@ decide runtime behaviour; the resolved composition policy is passed to the drive
 
 For Freeze and checked Loop-middle followers, the composition's existing Outro frame driver starts
 the Video tail and paints the other elements' keyframes in the same leg. A Video may hold its
-derived tail-start picture for an authored number of Outro frames. The remaining span ends at the
-clip's own last frame, and authoring scrub uses the same window. The one-shot ledger still waits
+derived tail-start picture for an authored delay in milliseconds. `followWindowMs` reads legacy
+frame delays at the project rate and reserves one frame for the tail. For a delay between frames,
+it gives the composition the next frame and the driver the elapsed fraction of that frame.
+Playback enters the tail at the same clip time as scrub, keeping its end aligned. The one-shot ledger still waits
 for the media at settle. Manual and unchecked Continue Video keep their independent exit policy.
 
 **THE SEEK POLICY (2026-07-25 — the fragile-alpha-seek root cause):** on

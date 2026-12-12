@@ -713,6 +713,11 @@
               "ar": "يبقى حجم معاينة الفيديو في لوحة الخصائص ثابتًا عند تغيير التوقيت."
             },
             {
+              "fa": "در ویدئوهای متصل به کامپوزیشن، تأخیر شروع خروج را به میلی‌ثانیه وارد کنید. زمان‌بندی پروژه‌های قبلی حفظ می‌شود.",
+              "en": "Enter the Outro delay for a video following the composition in milliseconds. Existing projects keep their timing.",
+              "ar": "أدخل تأخير خروج الفيديو المرتبط بالتكوين بالمللي ثانية. تحتفظ المشاريع السابقة بتوقيتها."
+            },
+            {
               "fa": "دکمهٔ Follow composition برای ویدئو و Lottie با آیکون اتصال و رنگ متمایز مشخص‌تر شده است.",
               "en": "Follow composition is easier to find in the Video and Lottie inspectors.",
               "ar": "أصبح زر ربط الفيديو وملفات Lottie بالتكوين أوضح بفضل أيقونة الربط واللون المميّز."
