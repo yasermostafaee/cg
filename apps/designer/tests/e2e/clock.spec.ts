@@ -156,7 +156,18 @@ test.describe('Clock element (D-027)', () => {
     await expect(colon).toHaveCSS('margin-left', '5px');
     await expect(colon).toHaveCSS('top', '8px');
 
+    const delimiter = app.inspector.getByRole('combobox', { name: 'delimiter' });
+    await delimiter.selectOption('.');
+    await expect(time).toHaveText('۰۱.۳۰');
+    await display.selectOption('minutes and seconds');
+    await expect(time).toHaveText('۹۰.۰۰');
+    await delimiter.selectOption('/');
+    await expect(time).toHaveText('۹۰/۰۰');
+    await display.selectOption('hours minutes seconds');
+    await expect(time).toHaveText('۰۱/۳۰/۰۰');
+    await display.selectOption('custom');
     const format = app.inspector.getByRole('textbox', { name: 'format', exact: true });
+    await expect(format).toHaveValue('HH/mm/ss');
     await format.fill('HH-mm-ss');
     await format.press('Enter');
     await expect(time).toHaveText('۰۱-۳۰-۰۰');
@@ -181,6 +192,29 @@ test.describe('Clock element (D-027)', () => {
     await expect(previewTime).not.toHaveText('۰۱-۳۰-۰۰', { timeout: 3000 });
     await expectStyledHyphens(previewTime);
     await app.stop();
+  });
+
+  test('offers mode-specific presets and keeps a custom format when reopened', async ({ app }) => {
+    await app.newProject('Clock presets');
+    await app.addClock();
+    const preset = app.inspector.getByRole('combobox', { name: 'format preset', exact: true });
+    const delimiter = app.inspector.getByRole('combobox', { name: 'delimiter', exact: true });
+    await preset.selectOption({ label: 'hh:mm:ss a' });
+    await delimiter.selectOption('-');
+    await preset.selectOption('custom');
+    const format = app.inspector.getByRole('textbox', { name: 'format', exact: true });
+    await expect(format).toHaveValue('hh-mm-ss a');
+    await format.fill('h.mm A');
+    await format.press('Enter');
+    const mode = app.inspector.getByRole('combobox', { name: 'mode', exact: true });
+    await mode.selectOption('countup');
+    await expect(format).toHaveValue('h.mm A');
+    await preset.selectOption('total seconds');
+    await expect(delimiter).toHaveCount(0);
+    await preset.selectOption('hours and minutes');
+    await delimiter.selectOption(' ');
+    await preset.selectOption('custom');
+    await expect(format).toHaveValue('HH mm');
   });
 
   test('the exported single-file HTML carries the clock with an unchanged GDD', async ({ app }) => {

@@ -677,6 +677,11 @@
               "fa": "طراح می‌تواند دقت موعد شمارش معکوس را روی ثانیه، دقیقه یا ساعت بگذارد. Designer، Preview، Repeater و CG Control از همان دقت استفاده می‌کنند. واحدهای کوچک‌تر حتی برای زمان‌های اکسل صفر در نظر گرفته می‌شوند. دقت دقیقه و ساعت به موتور پخش ۱.۳.۸ یا بالاتر نیاز دارند.",
               "en": "Choose second, minute or hour precision for a countdown target. Designer, Preview, Repeater and CG Control use the same precision and treat omitted units as zero, including for Excel times. Minute and hour targets require runtime 1.3.8 or later.",
               "ar": "يمكن للمصمّم تحديد دقة موعد العدّ التنازلي بالثانية أو الدقيقة أو الساعة. تطبّق Designer وPreview وRepeater وCG Control الدقة نفسها وتعتبر الوحدات المخفية صفراً، بما في ذلك أوقات Excel. تتطلب دقة الدقيقة والساعة محرّك التشغيل ١.٣.٨ أو أحدث."
+            },
+            {
+              "fa": "در Designer برای ساعت، شمارش معکوس و شمارش رو به جلو الگوی آماده و جداکننده انتخاب کنید یا با Custom الگوی فعلی را ویرایش کنید. تغییر الگوی نمایش، موعد شمارش معکوس را تغییر نمی‌دهد.",
+              "en": "Choose a preset and delimiter for wall clocks, countdowns and countups in Designer, or edit the current format with Custom. Changing the display format keeps the deadline intact.",
+              "ar": "اختر صيغة جاهزة وفاصلاً للساعة والعدّ التنازلي والتصاعدي في Designer، أو حرّر الصيغة الحالية باستخدام Custom. يبقى الموعد كما هو عند تغيير صيغة العرض."
             }
           ]
         },

@@ -7,7 +7,9 @@ A clock author needs fine control over separators and the choice of a minute-onl
 ## What Changes
 
 - Expose spacing and vertical offset for separators in default and custom formats.
-- Expose countdown minute and hour-minute formats.
+- Offer clock presets for wall time, countdown and countup, including total minutes and 12-hour wall time.
+- Allow a delimiter between numeric parts and keep the current format editable with **Custom**.
+- Preserve existing saved formats and keep display choices independent of countdown target precision.
 - Allow countup to begin at a configured number of seconds and hold at an optional ceiling.
 
 ## Capabilities

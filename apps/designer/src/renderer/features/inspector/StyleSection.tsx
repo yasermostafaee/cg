@@ -52,6 +52,7 @@ import { LiveSourceIdSchema } from '@cg/shared-schema';
 import { AUDIO_PEAK_FLOOR_DBFS, AUDIO_VOLUME_DB_MAX, AUDIO_VOLUME_DB_MIN } from '@cg/shared-schema';
 import { isoOfInstant, nowPlus } from '@cg/text-shaping';
 import { compositionPackageId } from '@cg/vcg-format';
+import { ClockFormatFields } from './ClockFormatFields.js';
 import { ClockTargetDataKey } from './ClockTargetDataKey.js';
 import { clockTargetValue, commitClockTarget, exposeClockTarget } from './clock-data-key.js';
 import { clockAnywhere, governedElements } from './countdown-steps.js';
@@ -2796,41 +2797,12 @@ function ClockSections({
             } as Partial<Element>)
           }
         />
-        <TextField
-          label="format"
-          value={element.format}
-          resetKey={id}
-          onCommit={(format) => {
-            if (format !== '') designerStore.updateElement(id, { format } as Partial<Element>);
-          }}
+        <ClockFormatFields
+          key={id + ':' + element.mode}
+          mode={element.mode}
+          format={element.format}
+          onCommit={(format) => designerStore.updateElement(id, { format } as Partial<Element>)}
         />
-        <p className={dds.hint}>
-          Tokens: HH H hh h mm m ss s A a — other characters render literally; the largest unit
-          absorbs the overflow (mm:ss shows 90:00 for a 90-minute count).
-        </p>
-        {element.mode === 'countdown' && (
-          <SelectField
-            label="countdown display"
-            value={
-              element.format === 'm'
-                ? 'total minutes'
-                : element.format === 'HH:mm'
-                  ? 'hours and minutes'
-                  : 'custom'
-            }
-            options={['total minutes', 'hours and minutes', 'custom'] as const}
-            onCommit={(display) =>
-              designerStore.updateElement(id, {
-                format:
-                  display === 'total minutes'
-                    ? 'm'
-                    : display === 'hours and minutes'
-                      ? 'HH:mm'
-                      : 'HH:mm:ss',
-              } as Partial<Element>)
-            }
-          />
-        )}
         <NumberField
           label="separator spacing"
           value={element.separatorSpacingPx ?? 0}

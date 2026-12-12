@@ -6945,6 +6945,9 @@ affected element when available and can be activated with the keyboard.
 
 - WHEN the countdown is 90 minutes THEN the author can choose 90 or 01:30. WHEN a countup range is authored THEN it starts at that value on Play and holds at the ceiling. Absent settings preserve existing clocks.
 - WHEN separator spacing or vertical offset changes THEN the separators in the default and custom formats move consistently in Designer, Preview and exported output. The digits keep their vertical position.
+- WHEN the author chooses a format preset THEN countdown and countup offer `HH:mm:ss`, `HH:mm`, `mm:ss`, `m` and `ss`. Wall clocks offer `HH:mm:ss`, `HH:mm`, `hh:mm a` and `hh:mm:ss a`.
+- WHEN the preset displays multiple numeric parts THEN the author can separate them with a colon, period, hyphen, slash or space. The setting preserves the space before the meridiem.
+- WHEN the author selects **Custom** THEN the current format is available for editing. Opening a saved clock preserves its format and behavior. Display choices leave countdown target precision and deadlines unchanged.
 
 ## [~] D-211 — Export renamed VCG files as independent templates ⟨priority: high — owner, 2026-11-10⟩ — `openspec/changes/export-named-template-variants/`
 

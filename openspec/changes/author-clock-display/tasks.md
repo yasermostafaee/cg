@@ -1,5 +1,16 @@
 # Tasks
 
+## 2026-12-12 — Clock presets and delimiters (D-209, FULL lane)
+
+- [x] Record mode-specific presets, delimiter choices and Custom editing in the PRD and active spec.
+- [x] Offer presets for wall, countdown and countup, including 12-hour wall formats and the existing total-minute display.
+- [x] Allow colon, period, hyphen, slash or space between numeric parts and keep the existing format editable under Custom.
+- [x] Verify previously saved formats, minute overflow, meridiem spacing, single-part formats and independence from countdown target precision.
+- [x] Check the format and separator in Designer, running Preview and exported output with Chromium.
+- [ ] Run the full gate and record the carrying Linux E2E job URL.
+
+## Earlier separator and countup work
+
 - [x] Add compatible optional Clock element fields and Inspector controls.
 - [x] Render the formats, separator offsets and countup range on the same engine path.
 - [x] Chromium verified the 90-minute display choices, colon styling and export metadata.
