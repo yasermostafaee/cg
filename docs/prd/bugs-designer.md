@@ -5032,3 +5032,9 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 **Repro / Actual:** Press Stop before Hold with an unchecked Loop middle shape fading after Out. The shape disappears immediately. With visibility changes alone the cursor jumps to the last frame while the shape is still visible.
 
 **Expected / regression:** Follow the visible exit to completion. Play the unchecked tail once if Stop skipped Hold, and never replay a tail that already ran. Verify the picture and cursor in Chromium and the two clocks with deterministic controller tests.
+
+## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
+
+**Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.
+
+**Expected / regression:** The **Freeze at stop** option plays through the marked middle once, parks at 449 and exits through 542 on Stop. Check decoded motion and cursor progression in Chromium. Seeking after either Manual or Auto-out should immediately show the requested frame with Rehearse still selected.

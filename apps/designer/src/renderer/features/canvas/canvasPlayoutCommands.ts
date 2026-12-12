@@ -1,4 +1,4 @@
-export type CanvasPlayoutCommand = 'next' | 'stop' | 'restore-authoring';
+export type CanvasPlayoutCommand = 'next' | 'stop' | 'restore-authoring' | 'ruler-scrub';
 
 type Receiver = (command: CanvasPlayoutCommand) => boolean;
 

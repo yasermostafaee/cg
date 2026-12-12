@@ -571,27 +571,18 @@ function applyOutputPass(
 }
 
 /**
- * B-088 + D-125 Phase 3a — compose the two independent reasons an intro/outro leg must be
- * SWEPT frame-by-frame instead of collapsing to a single end-frame paint:
- *
- *  - a `lifespan` GATE boundary crossing the leg (B-088; B-089 extended it from the root
- *    scope to EVERY scope, once each scope gained its own gates);
- *  - a LOTTIE-derived entrance settle (D-125 Phase 3a, ANY scope): the leg that ends at the
- *    settle must consume its real duration so content starts when the furniture has settled,
- *    not at play. The later legs (static settle, outro) end AFTER the settle and still
- *    collapse.
- *
- * Returns `undefined` when neither applies, preserving the exact prior behaviour (and the
- * `?? false` default) for every scene without lifespan gates or a phase-marked Lottie.
+ * Sweep legs that cross lifespan boundaries (B-088/B-089) or that run through a
+ * media settle point (D-125 Lottie entrance or B-482 Follow Video Freeze).
+ * Later static legs still collapse to a single paint.
  */
 function buildNeedsFrameSweep(
   lifespanGateChangesInRange: ((inF: number, outF: number) => boolean) | undefined,
-  lottieSettle: number | null,
+  mediaSettle: number | null,
 ): ((inF: number, outF: number) => boolean) | undefined {
-  if (lifespanGateChangesInRange === undefined && lottieSettle === null) return undefined;
+  if (lifespanGateChangesInRange === undefined && mediaSettle === null) return undefined;
   return (inF: number, outF: number): boolean =>
     (lifespanGateChangesInRange?.(inF, outF) ?? false) ||
-    (lottieSettle !== null && outF > inF && outF <= lottieSettle);
+    (mediaSettle !== null && outF > inF && outF <= mediaSettle);
 }
 
 /**
@@ -2007,6 +1998,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         }
       }
 
+      let mediaSettle =
+        lottieSettles.length > 0 ? Math.min(Math.max(...lottieSettles), outPoint) : null;
+
       // D-128 Phase 4 — the video lifecycle, mirroring the Lottie block above but
       // INVERTING who owns the playhead (§D3 / decision (e)): the <video> advances
       // itself and the driver keeps it in lockstep with the injected clock.
@@ -2060,6 +2054,21 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // default, and Loop/Continue do not consume a Freeze target.
         const freezeTargetMs =
           vw !== null && holdBehaviorEff === 'freeze' ? vw.outroStartMs : undefined;
+        // B-482 — Hold start cues content. A visible Follow clip still needs
+        // the composition clock through to Outro start, even without keyframes.
+        // Keep the end-anchored mapping when the source has surplus footage.
+        const sweepMiddle =
+          isRootSubtree &&
+          el.visible !== false &&
+          effPlayout.mode !== 'static' &&
+          marker !== undefined &&
+          holdEntry < outPoint &&
+          freezeTargetMs !== undefined;
+        if (sweepMiddle) mediaSettle = outPoint;
+        const playThroughMiddle =
+          sweepMiddle &&
+          freezeTargetMs > introEndMs &&
+          Math.round((freezeTargetMs * scene.frameRate) / 1000) <= outPoint - activeRange.in;
         const hasOutro = vw !== null ? vw.hasOutro : outroStartMs < durationMs;
         // MUTABLE: `recover()` rebuilds the element in place (a terminal decode
         // error kills the NODE, not the driver) and re-points every handle member,
@@ -2195,7 +2204,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           durationMs,
           introStartMs,
           introDelayMs,
-          introEndMs,
+          introEndMs: playThroughMiddle ? freezeTargetMs : introEndMs,
           freezeTargetMs,
           outroStartMs,
           outroEndMs,
@@ -2589,18 +2598,14 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         // animating on, making the derived settle inert. Sweeping the leg makes it consume its
         // real duration (`(settle − active.in) / frameRate` seconds — by construction the
         // Lottie's intro duration), so content starts exactly when the furniture settles.
-        // Only the leg ENDING at (or before) the settle needs it: the static settle leg
-        // `[settle → outPoint]` and the outro still collapse as before.
-        //
-        // A scope with NO trims passes `undefined`, so `buildNeedsFrameSweep` can still
-        // return `undefined` outright and the collapse path stays exactly as it was for
-        // every scene without trims (the static-case optimisation).
+        // B-482 — a visible Follow Video also consumes the leg from Hold start to
+        // Outro start, even in a scene with no native animation or lifespan gates.
         needsFrameSweep: buildNeedsFrameSweep(
           scope.lifespanGates.length > 0
             ? (inF: number, outF: number): boolean =>
                 lifespanGateChangesInRange(scope.lifespanGates, inF, outF)
             : undefined,
-          lottieSettles.length > 0 ? Math.min(Math.max(...lottieSettles), outPoint) : null,
+          mediaSettle,
         ),
         applyFrame: (frame: number): void => {
           applyAnimatedAtFrame(scope.animated, frame);

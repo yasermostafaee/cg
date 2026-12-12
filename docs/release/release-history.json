@@ -693,6 +693,11 @@
           },
           "items": [
             {
+              "fa": "در حالت Freeze at stop، ویدئوی هماهنگ با کامپوزیشن تا ابتدای خروج پخش می‌شود. در حالت دستی با Stop ادامهٔ خروج را می‌بینید. پس از پایان پخش هم با جابه‌جایی روی تایم‌لاین تصویر برمی‌گردد.",
+              "en": "Freeze at stop plays a matching Follow video up to Outro start. In Manual mode, Stop plays the remaining exit. Scrubbing after a rehearsal shows the selected frame again.",
+              "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
+            },
+            {
               "fa": "در Rehearse، با زدن Stop پیش از مکث هم حرکت خروج اجرا می‌شود و نشانگر همراه تصویر پیش می‌رود.",
               "en": "Rehearse plays the exit even when you press Stop before Hold. The playhead follows the picture.",
               "ar": "تعرض البروفة حركة الخروج حتى عند الضغط على Stop قبل التثبيت، ويتابع المؤشر الصورة."

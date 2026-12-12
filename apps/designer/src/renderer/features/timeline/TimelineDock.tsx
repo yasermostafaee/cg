@@ -5,6 +5,7 @@ import { designerStore, useDesignerSelector } from '../../state/store.js';
 import { colors } from '../../theme.js';
 import { Control } from '../../ui/Control.js';
 import { Icon } from '../../ui/Icon.js';
+import { sendCanvasPlayoutCommand } from '../canvas/canvasPlayoutCommands.js';
 import * as s from './TimelineDock.css.js';
 import { DisplayRow } from './DisplayRow.js';
 import { ElementRow, lifespanColorFor } from './ElementRow.js';
@@ -600,6 +601,8 @@ export function TimelineDock({
                   // scrub reaches media.positionAt instead of being discarded as runtime-owned.
                   designerStore.setTimelinePlayback(null, false);
                   designerStore.setCurrentFrame(f);
+                  // A click on the final frame can be a real seek without a store change.
+                  sendCanvasPlayoutCommand('ruler-scrub');
                 }}
               />
             </div>

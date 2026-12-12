@@ -825,11 +825,10 @@ export function CanvasArea({
         const playback = designerStore.get();
         const explicitlyStopped = rehearseStopRequestedRef.current;
         rehearseStopRequestedRef.current = false;
-        if (
-          playback.timelinePlaybackMode === 'lifecycle' &&
-          (explicitlyStopped || scene === null || !rootUsesAuthoredFrameClock(scene))
-        ) {
+        if (playback.timelinePlaybackMode === 'lifecycle') {
           rehearseClearedRef.current = true;
+          // A static root may still have its display clock running after the picture clears.
+          if (!explicitlyStopped && scene !== null && rootUsesAuthoredFrameClock(scene)) return;
           if (explicitlyStopped && scene !== null) {
             designerStore.setCurrentFrame(activeRangeOf(scene).out);
           }
@@ -912,10 +911,19 @@ export function CanvasArea({
           contentWindow.postMessage({ kind: 'cg-preview', action: 'stop', rehearse: true }, '*');
           return true;
         }
-        if (command === 'restore-authoring') {
+        if (command === 'restore-authoring' || command === 'ruler-scrub') {
+          // Restore once on the first intentional seek. A normal drag keeps the live decoder.
+          if (command === 'ruler-scrub' && !rehearseClearedRef.current) return false;
           rehearseStopRequestedRef.current = false;
           rehearseClearedRef.current = false;
-          contentWindow.postMessage({ kind: 'cg-preview', action: 'authoring-restore' }, '*');
+          contentWindow.postMessage(
+            {
+              kind: 'cg-preview',
+              action: 'authoring-restore',
+              frame: command === 'ruler-scrub' ? designerStore.get().currentFrame : undefined,
+            },
+            '*',
+          );
           return true;
         }
         contentWindow.postMessage({ kind: 'cg-preview', action: command }, '*');
@@ -925,8 +933,7 @@ export function CanvasArea({
   );
 
   useEffect(() => {
-    // Once the Rehearse Outro finishes, the stage intentionally stays cleared, exactly like the
-    // dedicated Preview. Only a fresh lifecycle Play or an explicit return to authoring repaints it.
+    // Keep the terminal picture blank until Play, a ruler scrub or a return to authoring.
     if (rehearseClearedRef.current && timelinePlaybackMode !== 'playhead') return;
     iframeRef.current?.contentWindow?.postMessage(
       // D-071 — the offset is CURRENT-FRAME derived (Q2), so an animated shape that flies

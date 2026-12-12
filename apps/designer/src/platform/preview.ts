@@ -529,7 +529,7 @@ export class Preview {
 
         // After a rebuild, put the harvested LIVE media nodes back where the
         // freshly-built (src-less) placeholders are — same element id AND same
-        // asset — copying only the new transform/style. The media never reloads.
+        // asset — copying current geometry and exit ownership. The media never reloads.
         // A genuinely new element (or one whose asset changed) keeps its fresh
         // node and gets a normal src+seek from applyAssetUrls. Pooled entries no
         // longer in the scene are dropped.
@@ -548,6 +548,11 @@ export class Preview {
               pooled.style.cssText = fresh.style.cssText; // the new transform/geometry
               pooled.className = fresh.className;
               pooled.dataset.cgPosterMs = fresh.dataset.cgPosterMs || '';
+              // B-482 — preserve the decoder, but use the rebuilt scene's exit policy.
+              // Stop hides every content node without data-cg-outro, even if it is playing.
+              if (fresh.dataset.cgOutro === undefined) delete pooled.dataset.cgOutro;
+              else pooled.dataset.cgOutro = fresh.dataset.cgOutro;
+              delete pooled.dataset.cgExit; // Saved inline styles belong to the previous scene.
               fresh.replaceWith(pooled);
               videoPool[id] = pooled;
             } else {
@@ -1370,6 +1375,8 @@ export class Preview {
                 }
               } else if (msg.action === 'authoring-restore') {
                 if (!REVEAL_ON_LOAD || !currentScene) return;
+                // Seed the rebuilt authoring runtime even when no separate scrub follows.
+                if (typeof msg.frame === 'number') currentFrame = msg.frame;
                 playing = false;
                 lifecycleActive = false;
                 lifecyclePaused = false;

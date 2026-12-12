@@ -45,7 +45,7 @@ const HOLD_LABELS: Record<HoldSource, string> = {
 };
 
 const HOLD_BEHAVIOR_LABELS: Record<HoldBehavior, string> = {
-  freeze: 'Freeze',
+  freeze: 'Freeze at stop',
   loop: 'Loop middle',
 };
 
@@ -808,8 +808,8 @@ function HoldBehaviorRow({
     <InfoTip title="On hold">
       {behavior === 'freeze' ? (
         <p>
-          The composition keeps its settled Out-point picture. Video and Lottie use the same Hold
-          choice.
+          Playback moves through Hold start and pauses at Outro start. In Manual mode, press Stop to
+          play the Outro to the end.
         </p>
       ) : empty ? (
         <p>
@@ -1048,8 +1048,8 @@ export function PlayoutSection({ scene }: { scene: Scene }): JSX.Element {
           {staticMediaHold && (
             <InfoTip title="Static media playback">
               <p>
-                Freeze holds the media at the end of its intro. For an unmarked video, that is its
-                last frame. Loop media repeats the selected media’s loop ranges.
+                Freeze at stop holds the media at the end of its intro. For an unmarked video, that
+                is its last frame. Loop media repeats the selected media’s loop ranges.
               </p>
               <p>
                 These settings apply in Rehearse, Preview and on air. Preview loop controls the

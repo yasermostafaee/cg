@@ -1384,6 +1384,10 @@ When Stop precedes a Loop middle Hold, unchecked native elements join the Outro 
 from the Out point to the active end. Once Hold has started, their one-shot clock owns
 that span, even if it has already finished when Stop arrives (B-479).
 
+For a visible Follow video in Freeze, an explicit Hold start cues content. The cursor
+continues to Outro start, where the composition holds. A matching clip plays through
+the middle once. Surplus footage retains the end-anchored exit mapping (B-482).
+
 ```bash
 pnpm --filter @cg/template-runtime test                    # vitest (happy-dom)
 pnpm --filter @cg/template-runtime exec vitest run --coverage
