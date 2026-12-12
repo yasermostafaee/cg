@@ -459,14 +459,6 @@ export function ProjectAssetsPanel(): JSX.Element {
           >
             Font…
           </Button>
-          <Button
-            variant="bare"
-            role="menuitem"
-            className={s.menuItem}
-            onClick={() => void importKind('lottie')}
-          >
-            Lottie…
-          </Button>
           <div className={s.videoMenuRow}>
             <Button
               variant="bare"
@@ -477,17 +469,25 @@ export function ProjectAssetsPanel(): JSX.Element {
               <span>Video…</span>
               <span className={s.menuHint}>{VIDEO_FORMATS_SUMMARY}</span>
             </Button>
-            <InfoTip title="Supported video formats" ariaLabel="Supported video formats">
+            <InfoTip title="Video import formats" ariaLabel="Video import formats">
               <p>
-                <strong>With transparency:</strong> {VIDEO_FORMATS_WITH_ALPHA}.
+                <strong>Recommended with transparency</strong>
+                <br />
+                {VIDEO_FORMATS_WITH_ALPHA}.
               </p>
               <p>
-                <strong>Without transparency:</strong> {VIDEO_FORMATS_OPAQUE}.
+                <strong>Recommended without transparency</strong>
+                <br />
+                {VIDEO_FORMATS_OPAQUE}.
               </p>
               <p>
-                Accepted containers: {VIDEO_ACCEPTED_CONTAINERS}. A container extension does not
-                guarantee its codec can be decoded; compatibility is checked before conversion.
-                Audio tracks are not imported with video.
+                <strong>File extensions you can select</strong>
+                <br />
+                {VIDEO_ACCEPTED_CONTAINERS}. Designer checks the codec before conversion.
+              </p>
+              <p>
+                For numbered images, use <strong>Image sequence…</strong>. Video imports without
+                audio.
               </p>
             </InfoTip>
           </div>
@@ -509,6 +509,14 @@ export function ProjectAssetsPanel(): JSX.Element {
             onClick={() => void importAudio()}
           >
             Audio…
+          </Button>
+          <Button
+            variant="bare"
+            role="menuitem"
+            className={s.menuItem}
+            onClick={() => void importKind('lottie')}
+          >
+            Lottie…
           </Button>
         </div>
       )}

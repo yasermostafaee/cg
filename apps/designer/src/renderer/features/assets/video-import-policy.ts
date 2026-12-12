@@ -1,8 +1,8 @@
 /** Proven source presets for the bundled offline converter (D-190). */
-export const VIDEO_FORMATS_SUMMARY = 'MOV · MP4 · WebM · AVI';
+export const VIDEO_FORMATS_SUMMARY = 'MOV · MP4 · WebM · AVI · more';
 
 export const VIDEO_FORMATS_WITH_ALPHA =
-  'MOV / QuickTime Animation (QTRLE), uncompressed AVI / BGRA, or a numbered PNG sequence';
+  'MOV / QuickTime Animation (QTRLE) or uncompressed AVI / BGRA';
 
 export const VIDEO_FORMATS_OPAQUE = 'MP4 or MOV / H.264, or WebM / VP8 or VP9';
 

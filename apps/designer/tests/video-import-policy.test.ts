@@ -40,7 +40,11 @@ describe('D-190 — immediate video-container policy and actionable guidance', (
   });
 
   it('refusals name both opaque and transparency-safe re-export routes', () => {
-    expect(unsupportedVideoSelectionMessage(['clip.mxf'])).toMatch(/H\.264.*QTRLE.*PNG sequence/);
-    expect(decodeFailureMessage('clip.mov')).toMatch(/first frame.*H\.264.*QTRLE/s);
+    const unsupported = unsupportedVideoSelectionMessage(['clip.mxf']);
+    const decodeFailure = decodeFailureMessage('clip.mov');
+    expect(unsupported).toMatch(/H\.264.*QTRLE.*AVI \/ BGRA/);
+    expect(decodeFailure).toMatch(/first frame.*H\.264.*QTRLE.*AVI \/ BGRA/s);
+    expect(unsupported).not.toContain('sequence');
+    expect(decodeFailure).not.toContain('sequence');
   });
 });

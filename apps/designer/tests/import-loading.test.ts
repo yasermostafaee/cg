@@ -430,11 +430,37 @@ describe('post-pick file-type validation (B-021)', () => {
     render(ProjectAssetsPanel);
     await settle();
     act(() => byLabel('Add asset').dispatchEvent(new Event('pointerdown', { bubbles: true })));
-    expect(document.body.textContent).toContain('MOV · MP4 · WebM · AVI');
-    const videoButton = [...container!.querySelectorAll('button')].find((button) =>
-      button.textContent?.includes('Video…'),
-    );
+    const menuItems = [...container!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(menuItems.at(-1)?.textContent?.trim()).toBe('Lottie…');
+    const videoButton = menuItems.find((button) => button.textContent?.includes('Video…'));
     if (videoButton === undefined) throw new Error('no Video… button');
+    expect(videoButton.textContent?.trim()).toMatch(/MOV · MP4 · WebM · AVI · more$/u);
+
+    const helpButton = byLabel('Video import formats');
+    expect(helpButton.title).toBe('Video import formats');
+    act(() => helpButton.click());
+    const help = document.querySelector<HTMLElement>(
+      '[role="dialog"][aria-label="Video import formats"]',
+    );
+    if (help === null) throw new Error('no video import format help');
+    expect([...help.querySelectorAll('p strong')].map((heading) => heading.textContent)).toEqual([
+      'Recommended with transparency',
+      'Recommended without transparency',
+      'File extensions you can select',
+      'Image sequence…',
+    ]);
+    expect(help.textContent).toContain(
+      'MOV / QuickTime Animation (QTRLE) or uncompressed AVI / BGRA',
+    );
+    expect(help.textContent).toContain('MP4 or MOV / H.264, or WebM / VP8 or VP9');
+    expect(help.textContent).toContain(
+      'MP4, WebM, AVI, MOV, MKV, MPG/MPEG, WMV, FLV, M4V, TS/MTS/M2TS, 3GP and OGV',
+    );
+    expect(help.textContent).toContain('For numbered images, use Image sequence…');
+    const close = help.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+    if (close === null) throw new Error('no Close button in video import format help');
+    act(() => close.click());
+
     act(() => videoButton.click());
     await settle();
     expect(noticeText()).toContain('broadcast-source.mxf');

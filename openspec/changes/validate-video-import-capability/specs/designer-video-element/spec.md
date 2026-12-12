@@ -4,12 +4,28 @@
 
 ### Requirement: Video compatibility SHALL be explained and proved before conversion
 
-The Designer SHALL disclose proven source presets before the operator commits to an import. The file
+The Designer SHALL disclose proven source presets before the operator commits to an import. The
+Video menu entry SHALL show common container extensions and indicate that more are accepted.
+Its help SHALL list every extension accepted by the picker and present recommended container
+and codec combinations separately for video with and without transparency. The file
 extension gate SHALL reject unlisted containers immediately. For a listed container, the bundled
 converter SHALL decode at least one source frame before conversion is enabled; container or codec
 names alone SHALL NOT be treated as proof. A failed mid-clip poster MAY fall back to a frame-zero
 decode and proceed without a poster. No readable track, decode/file incompatibility and internal
 converter failure SHALL remain distinct, actionable states, and none SHALL start the full encode.
+
+#### Scenario: Video format help identifies the separate route for numbered images
+
+- **WHEN** Designer opens the format help next to Video
+- **THEN** it shows the full accepted container extension list and separates it from the recommended codec combinations
+- **AND** the recommendations include MOV/QTRLE and uncompressed AVI/BGRA for transparency
+  and MP4/MOV H.264 or WebM VP8/VP9 for opaque video
+- **AND** it directs numbered images to Image sequence…
+
+#### Scenario: The compact Video menu hint indicates more formats
+
+- **WHEN** the operator opens the Project Assets add menu
+- **THEN** the Video entry shows common extensions and indicates that more formats are accepted
 
 #### Scenario: An unlisted extension is refused immediately
 

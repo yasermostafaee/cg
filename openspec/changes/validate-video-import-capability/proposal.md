@@ -10,8 +10,8 @@ geometry are confused.
 
 ## What changes
 
-- Show concise, proven video export presets before selection, with the broader container list and
-  codec distinction available through contextual help.
+- Show common container extensions in the compact menu hint with an indication that more are
+  accepted. List the full picker extensions and proven codec combinations in contextual help.
 - Keep extension rejection immediate and make its message video-specific and actionable.
 - Require a bounded first-frame decode during the existing fast probe before enabling conversion,
   while retaining the current poster-less success path when fallback decode succeeds.

@@ -36,10 +36,12 @@ un-premultiply or alpha bleed. Provenance/dedupe distinguish the two byte recipe
 
 ## Copy
 
-The primary help names proven presets rather than promising every codec inside a container:
+The menu hint shows common extensions and indicates that more are accepted. The help separates
+the full picker extension list from the proven codec combinations:
 
-- transparency: MOV/QuickTime Animation (QTRLE), uncompressed AVI/BGRA, or a numbered PNG sequence;
+- transparency: MOV/QuickTime Animation (QTRLE) or uncompressed AVI/BGRA;
 - no transparency: H.264 MP4/MOV or VP8/VP9 WebM.
 
-The full accepted extension list is secondary. Technical ffmpeg output remains available for support
+The same help directs numbered pictures to **Image sequence…**. The full accepted extension list
+is secondary. Technical ffmpeg output remains available for support
 but is never the only explanation shown to the operator.

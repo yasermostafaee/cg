@@ -6521,9 +6521,11 @@ checklist; Playback mode values are also concise and their explanations remain r
 ## [~] D-190 — Video import explains compatibility and rejects unusable sources before conversion ⟨priority: high — the owner, 2026-11-03⟩ — `openspec/changes/validate-video-import-capability/`
 
 **What:** make the proven video-import presets visible before the operator waits: with transparency,
-MOV/QuickTime Animation (QTRLE), uncompressed AVI/BGRA, or a numbered PNG sequence; without
-transparency, H.264 MP4/MOV or VP8/VP9 WebM. Keep the full accepted-container list behind compact
-help and state that container extensions alone do not guarantee codec compatibility. Reject an
+MOV/QuickTime Animation (QTRLE) or uncompressed AVI/BGRA; without transparency, H.264 MP4/MOV or
+VP8/VP9 WebM. The Video menu hint lists common extensions and indicates that more are accepted.
+The format help lists all picker extensions separately from the recommended container and codec
+combinations. It directs numbered pictures to **Image sequence…** and states that container
+extensions alone do not guarantee codec compatibility. Reject an
 unlisted extension immediately; after selection, use the bundled converter to decode a frame before
 enabling conversion. A source with no readable video track, an undecodable/damaged first frame, and
 an internal converter crash remain distinct outcomes with concise remedies; technical logs stay
