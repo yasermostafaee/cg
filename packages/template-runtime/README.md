@@ -1380,6 +1380,10 @@ its boundaries, while a content-driven hold may run an observer-only Middle cloc
 are caught at the runtime seam and cannot affect output. The Designer Preview document deduplicates
 integer frame reports and forwards natural `stop.end` to settle its session counters.
 
+When Stop precedes a Loop middle Hold, unchecked native elements join the Outro clock
+from the Out point to the active end. Once Hold has started, their one-shot clock owns
+that span, even if it has already finished when Stop arrives (B-479).
+
 ```bash
 pnpm --filter @cg/template-runtime test                    # vitest (happy-dom)
 pnpm --filter @cg/template-runtime exec vitest run --coverage

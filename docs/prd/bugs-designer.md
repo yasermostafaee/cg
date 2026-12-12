@@ -5026,3 +5026,9 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 **Repro / Actual:** Open Preview for a 1,307-frame composition. The fixed number box can split the frame count at the slash.
 
 **Expected / regression:** Both numbers and the separator stay together and fully visible beside elapsed time. Check real text geometry for four and six digits at ordinary and compact window sizes.
+
+## [~] B-479 — Play the Rehearse Outro before clearing ⟨priority: high⟩ — `openspec/changes/play-rehearse-outro-before-clear/`
+
+**Repro / Actual:** Press Stop before Hold with an unchecked Loop middle shape fading after Out. The shape disappears immediately. With visibility changes alone the cursor jumps to the last frame while the shape is still visible.
+
+**Expected / regression:** Follow the visible exit to completion. Play the unchecked tail once if Stop skipped Hold, and never replay a tail that already ran. Verify the picture and cursor in Chromium and the two clocks with deterministic controller tests.

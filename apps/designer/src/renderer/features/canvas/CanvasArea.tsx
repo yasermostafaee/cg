@@ -4,12 +4,13 @@ import { BROADCAST_SAFE_AREA_TITLE } from '@cg/ui';
 import type { ExportIssue } from '@cg/shared-ipc';
 import type { Element, Scene } from '@cg/shared-schema';
 import {
+  activeRangeOf,
   lookGroupOf,
   outputTranslate,
   resolveDefaultPosition,
   resolveProjectOutputRaster,
 } from '@cg/shared-schema';
-import { rootUsesAuthoredFrameClock } from '../fields/preview-elapsed.js';
+import { needsStopDisplayClock, rootUsesAuthoredFrameClock } from '../fields/preview-elapsed.js';
 import { colors } from '../../theme.js';
 import { cx } from '../../cx.js';
 import {
@@ -773,12 +774,16 @@ export function CanvasArea({
       }
       if (msg?.kind === 'cg-preview-frame' && typeof msg.frame === 'number') {
         const playback = designerStore.get();
-        if (
-          playback.timelinePlaybackMode === 'lifecycle' &&
-          !rehearseStopRequestedRef.current &&
-          (scene === null || !rootUsesAuthoredFrameClock(scene))
-        ) {
-          designerStore.setCurrentFrame(msg.frame);
+        if (playback.timelinePlaybackMode === 'lifecycle') {
+          // B-479 — ignore any queued Middle frames following Stop. Follow actual Outro
+          // frames except when the coordinated content exit has its own display clock.
+          const follow =
+            scene === null ||
+            (rehearseStopRequestedRef.current
+              ? !needsStopDisplayClock(scene) &&
+                msg.frame >= (scene.lifecycle?.outPoint ?? activeRangeOf(scene).out)
+              : !rootUsesAuthoredFrameClock(scene));
+          if (follow) designerStore.setCurrentFrame(msg.frame);
         }
       }
       if (msg?.kind === 'cg-preview-element-frames') {
@@ -825,6 +830,9 @@ export function CanvasArea({
           (explicitlyStopped || scene === null || !rootUsesAuthoredFrameClock(scene))
         ) {
           rehearseClearedRef.current = true;
+          if (explicitlyStopped && scene !== null) {
+            designerStore.setCurrentFrame(activeRangeOf(scene).out);
+          }
           designerStore.setTimelinePlayback(null, false);
         }
       }

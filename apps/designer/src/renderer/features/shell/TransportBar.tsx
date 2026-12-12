@@ -20,7 +20,7 @@ import { formatElapsed } from '../fields/PreviewTransport.js';
 import {
   canvasDisplayFrame,
   canvasDisplayLimitMs,
-  hasAuthoredOutroMotion,
+  needsStopDisplayClock,
   rootUsesAuthoredFrameClock,
 } from '../fields/preview-elapsed.js';
 import { designerStore, useDesignerSelector } from '../../state/store.js';
@@ -177,7 +177,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
 
   const authoredLifecycleClock = useMemo(() => rootUsesAuthoredFrameClock(scene), [scene]);
   const authoredLifecycleLimitMs = useMemo(() => canvasDisplayLimitMs(scene), [scene]);
-  const authoredStopOutro = useMemo(() => hasAuthoredOutroMotion(scene), [scene]);
+  const stopDisplayClock = useMemo(() => needsStopDisplayClock(scene), [scene]);
 
   // B-380 — Runtime intentionally paints an empty/static leg only at its boundaries. Keep that
   // optimisation, but do not expose it as an instantaneous jump in the authoring timeline. This
@@ -227,7 +227,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
   // is visibly running, then publish only the final frame. Drive the authoring cursor across the
   // same authored Outro span so the timeline does not wait until the picture is already closed.
   useEffect(() => {
-    if (!playoutStopping || playbackMode !== 'lifecycle' || !authoredStopOutro) return;
+    if (!playoutStopping || playbackMode !== 'lifecycle' || !stopDisplayClock) return;
     const outPoint = scene.lifecycle?.outPoint ?? frameOut;
     const startFrame = Math.max(
       frameIn,
@@ -245,7 +245,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [
-    authoredStopOutro,
+    stopDisplayClock,
     frameIn,
     frameOut,
     playbackMode,
@@ -291,12 +291,9 @@ export function TransportBar({ scene }: Props): JSX.Element {
   }
 
   function stopPlayout(): void {
-    // Pause the normal lifecycle display without sending Pause to the iframe. A real authored
-    // Outro gets the dedicated stop clock above; an immediate-clear scene settles deterministically
-    // at frameOut instead of racing Runtime completion by a handful of frames.
+    // Stop requests an exit. Only Runtime knows when the picture has actually cleared.
     if (sendCanvasPlayoutCommand('stop')) {
       setPlayoutStopping(true);
-      if (!authoredStopOutro) designerStore.setCurrentFrame(frameOut);
       designerStore.setTimelinePlayback('lifecycle', false);
     }
   }

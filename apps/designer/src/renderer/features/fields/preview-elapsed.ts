@@ -191,7 +191,8 @@ export function shouldDeferPreviewNaturalStop(
  * A content driver such as a picture Sequence can keep the composition open without owning any
  * visual Outro of its own. Treating that hold as an Outro made the Canvas cursor race the Runtime's
  * immediate clear and land a few frames differently on every Stop. Only a root keyframe strictly
- * after Out point gives the Rehearse transport a real interval to display.
+ * after Out point gives the coordinated content clock an interval to simulate.
+ * Media and lifespan-only exits use the actual Runtime frame reports.
  */
 export function hasAuthoredOutroMotion(scene: Scene): boolean {
   const outPoint = scene.lifecycle?.outPoint;
@@ -208,6 +209,11 @@ export function hasAuthoredOutroMotion(scene: Scene): boolean {
     });
 
   return scene.layers.some((layer) => walk(layer.children));
+}
+
+/** A coordinated content exit may only report the boundaries of its keyframed Outro. */
+export function needsStopDisplayClock(scene: Scene): boolean {
+  return playoutOf(scene).holdSource === 'content-driven' && hasAuthoredOutroMotion(scene);
 }
 
 /**

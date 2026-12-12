@@ -780,6 +780,13 @@ export class PlayoutController {
   }
 
   private startOutro(): void {
+    // B-479 — Stop can skip Hold entirely. In that case the unchecked elements
+    // never started their independent tail. Paint them on this same Outro clock.
+    // After Hold starts, even a *completed* tail must not be played again.
+    const earlyTail =
+      this.phase === 'intro' && this.o.holdTailEnabled === true
+        ? this.o.applyHoldTailFrame
+        : undefined;
     this.clearHold();
     // D-133 — the exit owns the frame from here: stop any hold loop BEFORE the element-outro
     // gate, not only when the background leg finally plays. `playRange` also stops the driver,
@@ -812,17 +819,22 @@ export class PlayoutController {
       // An observer-only Follow-media Outro already reported this range while the visible media
       // played. Do not report the same range a second time when the background leg is visually
       // static and collapses. A genuinely frame-dependent background still owns its later pass.
-      const drivesMedia = companion?.applyFrame !== undefined;
+      const drivesOutro = companion?.applyFrame !== undefined || earlyTail !== undefined;
       const observeBackground =
-        drivesMedia || !(gateWasObserved && !this.frameDependent(from, this.o.active.out));
+        drivesOutro || !(gateWasObserved && !this.frameDependent(from, this.o.active.out));
       this.playRange(
         from,
         this.o.active.out,
         finishLeg,
-        drivesMedia,
+        drivesOutro,
         observeBackground,
         true,
-        companion?.applyFrame,
+        earlyTail === undefined
+          ? companion?.applyFrame
+          : (frame) => {
+              earlyTail(frame);
+              companion?.applyFrame?.(frame);
+            },
       );
     };
     // D-125 §D6.2b — element outros BEFORE the background leg, on EVERY exit path (this
