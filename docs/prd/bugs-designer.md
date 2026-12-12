@@ -5063,6 +5063,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Use the current measured box for selection, inline editing and binding, with the same position, direction and zoom as the outline. Check both edits without toggling Sizing.
 
+## [~] B-490 — Keep still artwork visible throughout marked Freeze playback ⟨priority: high⟩ — `openspec/changes/play-marked-native-freeze-to-end/`
+
+**Repro / Actual:** Rehearse a 25 fps title with Hold start 19, Outro start 41 and end 50. The author sees a jump to 41 and removing the nested title makes the remaining static bar disappear at the start of the exit.
+
+**Expected / regression:** Advance 19 through 41, then hold for the chosen duration and keep the rectangle visible through 49. Verify Manual and timed Auto-out with a trimmed title and the timed rectangle alone. Keep immediate Static cuts and avoid a second media exit.
+
 ## [~] B-482 — Play the Follow video middle before freezing ⟨priority: high⟩ — `openspec/changes/play-follow-video-through-freeze/`
 
 **Repro / Actual:** Rehearse a 542-frame clip at 50 fps under Manual Freeze. At Hold start (217) both picture and cursor immediately advance to the Outro marker (449). Setting the markers after the video loads can hide the picture as soon as Stop starts. After Auto-out, dragging the ruler leaves the canvas empty.

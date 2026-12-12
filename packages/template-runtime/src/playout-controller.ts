@@ -23,6 +23,8 @@ export interface PlayoutControllerOptions {
   playout: Playout;
   /** Whether the scene has any animated elements (skip the driver if not). */
   hasAnimation: boolean;
+  /** B-490 — a visible marked Freeze can own real time even when every paint is identical. */
+  preserveMarkedFreeze?: () => boolean;
   /**
    * B-088 — does any per-frame GATE change value strictly inside the leg `[inF, outF]`?
    *
@@ -599,7 +601,12 @@ export class PlayoutController {
           if (timed && playout.holdBehavior === 'loop') {
             this.o.onTimedLoopStart?.(this.timedPlan().passes);
           }
-          this.playRange(holdEntry, outPoint, () => this.onIntroEnd(), timed);
+          this.playRange(
+            holdEntry,
+            outPoint,
+            () => this.onIntroEnd(),
+            timed || this.o.preserveMarkedFreeze?.() === true,
+          );
         } else {
           this.onIntroEnd();
         }
@@ -622,7 +629,9 @@ export class PlayoutController {
         // The derived-but-real settles need no flag: keyframes force the sweep via
         // `hasAnimation`, and a Lottie settle via `needsFrameSweep` (D-125 Phase 3a).
       },
-      this.o.lifecycle?.contentStart !== undefined,
+      // B-490 — a purely native timed still has no wall-clock content to delay.
+      // Give it the same real entrance interval the timeline reports.
+      this.o.lifecycle?.contentStart !== undefined || this.o.preserveMarkedFreeze?.() === true,
     );
   }
 
@@ -857,7 +866,7 @@ export class PlayoutController {
         from,
         this.o.active.out,
         finishLeg,
-        drivesOutro,
+        drivesOutro || (companion === null && this.o.preserveMarkedFreeze?.() === true),
         observeBackground,
         true,
         earlyTail === undefined

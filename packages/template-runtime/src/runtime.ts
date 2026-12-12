@@ -2662,6 +2662,30 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           // Observation is non-authoritative and must stay inert on air.
         }
       };
+      // B-490 — a manual Hold marker or a timed Auto-out gives the still
+      // picture a duration. Keep empty roots, nested scopes and coordinated
+      // content on their existing clocks.
+      const nativeStill = (el: { type: string }): boolean =>
+        ['shape', 'path', 'image', 'text'].includes(el.type);
+      const timedStill =
+        effPlayout.mode === 'auto-out' &&
+        scope.source.lifecycle !== undefined &&
+        scene.layers.every((layer) => layer.children.every(nativeStill));
+      const markedFreeze =
+        isGlobalRoot &&
+        (marker !== undefined || timedStill) &&
+        !isCoordinator &&
+        effPlayout.mode !== 'static' &&
+        (effPlayout.holdBehavior ?? 'freeze') === 'freeze' &&
+        scene.layers.some(
+          (layer) =>
+            layer.visible !== false &&
+            layer.children.some(
+              (el) =>
+                el.visible !== false &&
+                (nativeStill(el) || el.type === 'container' || el.type === 'composition'),
+            ),
+        );
       const controller = new PlayoutController({
         frameRate: scene.frameRate,
         active: activeRange,
@@ -2669,6 +2693,9 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
         holdEntryFrame: holdEntry,
         playout: effPlayout,
         hasAnimation: animated.length > 0,
+        // An element-owned exit already consumes the interval. Check the same
+        // owners as beforeOutro, including those in visible nested instances.
+        preserveMarkedFreeze: () => markedFreeze && collectSubtreeOutros(node).length === 0,
         // B-088 + B-089 — a `lifespan` gate boundary crossing this leg means the leg cannot
         // collapse to a single end-frame paint. B-088 wired this for the ROOT scope only,
         // because gates were collected against the root `elementMap` and a nested scope had
