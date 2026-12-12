@@ -143,6 +143,75 @@ function typeDimension(label: string, value: string): void {
   });
 }
 
+function setTiming(mode: 'rate' | 'duration'): void {
+  const timing = document.querySelector<HTMLSelectElement>('select[aria-label="Timing"]')!;
+  act(() => {
+    timing.value = mode;
+    timing.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('D-225 — a common hold for all images', () => {
+  it('uses a whole frame count per image even with a fractional project rate', async () => {
+    designerStore.setScene(scene(29.97), null);
+    await open([png('f1.png'), png('f2.png'), png('f3.png')]);
+    setTiming('duration');
+    const unit = document.querySelector<HTMLSelectElement>('select[aria-label="Time unit"]')!;
+    act(() => {
+      unit.value = 'frames';
+      unit.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(dimension('Time per image').value).toBe('60');
+    for (const invalid of ['0', '-3', '1.5', '10001']) {
+      typeDimension('Time per image', invalid);
+      expect(button('Import as video…').disabled).toBe(true);
+    }
+    typeDimension('Time per image', '10');
+    expect(text('sequence-summary')).toContain('30 video frames · 1.00 s');
+    act(() => button('Import as video…').click());
+    expect(handedOn().fps).toBe(29.97 / 10);
+    expect(handedOn().hold).toEqual({
+      outputFrames: 30,
+      extendComposition: true,
+      framesPerImage: 10,
+    });
+  });
+
+  it('retains the independent rate and time choices, counting missing slots once', async () => {
+    await open([png('f1.png'), png('f3.png')]);
+    typeDimension('Frame rate', '30');
+    setTiming('duration');
+    expect(text('sequence-summary')).toContain('150 video frames · 6.00 s');
+    typeDimension('Time per image', '0.5');
+    setTiming('rate');
+    expect(dimension('Frame rate').value).toBe('30');
+    setTiming('duration');
+    expect(dimension('Time per image').value).toBe('0.5');
+    expect(text('sequence-summary')).toContain('38 video frames · 1.52 s');
+    act(() => document.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    act(() => button('Import as video…').click());
+    expect(handedOn().fps).toBe(2);
+    expect(handedOn().frames.map((file) => file.name)).toEqual(['f1.png', 'f1.png', 'f3.png']);
+    expect(handedOn().hold).toEqual({ outputFrames: 38, extendComposition: false });
+  });
+
+  it('rejects a sub-frame duration and counts encoded frames against the size budget', async () => {
+    await open([png('f1.png', 1920, 1080), png('f2.png', 1920, 1080)]);
+    setTiming('duration');
+    for (const invalid of ['0', '-1', '0.01']) {
+      typeDimension('Time per image', invalid);
+      expect(button('Import as video…').disabled).toBe(true);
+    }
+    typeDimension('Time per image', '61');
+    expect(button('Import as video…').disabled).toBe(true);
+    expect(text('sequence-too-large')).toContain('3050 frames');
+    typeDimension('Time per image', '60');
+    expect(button('Import as video…').disabled).toBe(false);
+    act(() => button('Import as video…').click());
+    expect(handedOn().hold).toEqual({ outputFrames: 3000, extendComposition: true });
+  });
+});
+
 describe('D-164 — the image-sequence step', () => {
   it('🔴 a gap and a frame of another size are NAMED before converting; Continue holds both', async () => {
     // f3 is missing; f4 is 32×32 against the sequence's 64×64.

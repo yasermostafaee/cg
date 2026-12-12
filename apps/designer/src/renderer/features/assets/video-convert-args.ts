@@ -131,6 +131,11 @@ const VP8_ALPHA_ARGS = [
  */
 export const CONVERTER_REVISION = '2026-11-03.6';
 
+// Timed stills must never reuse an older sparse WebM with a truncated last picture.
+function conversionRevision(timed: boolean | undefined): string {
+  return timed === true ? `${CONVERTER_REVISION}-hold.1` : CONVERTER_REVISION;
+}
+
 /**
  * D-128 — the geq expressions of the alpha pipeline. Why `geq` and not ffmpeg's
  * `premultiply`/`unpremultiply` filters: those divide/multiply by the FIRST plane
@@ -227,6 +232,7 @@ function buildAlphaGraph(
   geometryChain: string,
   premultiplied: boolean,
   colorInterpretation: VideoColorInterpretation,
+  timing: string,
 ): string {
   const geometryStage = geometryChain !== '' ? `${geometryChain},` : '';
   const bleedBranch = premultiplied
@@ -239,7 +245,7 @@ function buildAlphaGraph(
     `${straightBranch};` +
     `[bled][straight]overlay=format=auto[comp];` +
     `[fa]alphaextract[am];` +
-    `[comp][am]alphamerge[out]`
+    `[comp][am]alphamerge${timing ? ',' + timing : ''}[out]`
   );
 }
 
@@ -280,6 +286,7 @@ export function buildConvertArgs(opts: {
   premultipliedAlpha?: boolean | undefined;
   alphaBleed?: boolean | undefined;
   sequenceNormalization?: SequenceNormalization | undefined;
+  holdFrames?: number | undefined;
 }): string[] {
   const premultiplied = opts.premultipliedAlpha === true;
   const bleed = opts.alphaBleed === true;
@@ -292,33 +299,47 @@ export function buildConvertArgs(opts: {
     colorInterpretation,
     opts.sequenceNormalization,
   ).join(',');
+  // D-225 — -r alone may end the WebM one frame after the last still starts.
+  // Pad past the last timestamp even after alphamerge, sample on the project clock
+  // and stop at the planned end. Costly colour corrections run once per input.
+  const timing =
+    opts.holdFrames === undefined
+      ? ''
+      : `tpad=stop=1:stop_mode=clone,fps=fps=${String(opts.targetFps)}:round=near`;
+  const linearChain = [
+    geometryChain,
+    premultiplied
+      ? `${colorInterpretation === 'standard' ? 'format=rgba,' : ''}${GEQ_UNPREMULT}`
+      : '',
+    timing,
+  ]
+    .filter(Boolean)
+    .join(',');
   const filterArgs: string[] = bleed
     ? [
         '-filter_complex',
-        buildAlphaGraph(geometryChain, premultiplied, colorInterpretation),
+        buildAlphaGraph(geometryChain, premultiplied, colorInterpretation, timing),
         '-map',
         '[out]',
       ]
-    : premultiplied
-      ? [
-          '-vf',
-          `${geometryChain !== '' ? `${geometryChain},` : ''}${colorInterpretation === 'standard' ? 'format=rgba,' : ''}${GEQ_UNPREMULT}`,
-        ]
-      : geometryChain !== ''
-        ? ['-vf', geometryChain]
-        : [];
+    : linearChain !== ''
+      ? ['-vf', linearChain]
+      : [];
   const mapArgs = bleed ? [] : ['-map', '0:v:0'];
   return [
     '-y',
     // A frame whose header looked valid can still fail to decode. Do not produce a
     // shortened normalized clip after silently dropping that frame.
-    ...(opts.sequenceNormalization !== undefined ? ['-xerror'] : []),
+    ...(opts.sequenceNormalization !== undefined || opts.holdFrames !== undefined
+      ? ['-xerror']
+      : []),
     ...(opts.inputOptions ?? []),
     '-i',
     opts.inputPath,
     ...filterArgs,
     ...mapArgs,
     ...VP8_ALPHA_ARGS,
+    ...(opts.holdFrames !== undefined ? ['-frames:v', String(opts.holdFrames)] : []),
     '-r',
     String(opts.targetFps),
     opts.outputPath,
@@ -341,6 +362,12 @@ export interface ImageSequenceSource {
   readonly ext: SequenceExt;
   /** The rate the author gave the frames — a sequence has none of its own. */
   readonly fps: number;
+  /** D-225 — only the timed stills mode carries the project-frame count and placement choice. */
+  readonly hold?: {
+    readonly outputFrames: number;
+    readonly extendComposition: boolean;
+    readonly framesPerImage?: number;
+  };
   /** What the author reads: `frame_001.png … frame_300.png (300 frames)`. */
   readonly label: string;
   /** The converted WebM's name: `frame.webm`. */
@@ -393,17 +420,20 @@ export function sequenceInput(
   // The sequence uses its coded raster for frame-size checks and cropping. EXIF orientation
   // must not rotate the encoded output after those dimensions have already been established.
   if (seq.ext === 'jpg' || seq.ext === 'webp') inputOptions.push('-noautorotate');
+  // Even equal-sized PNGs may alternate RGB and RGBA. Restarting the filter
+  // graph there discards pictures queued in the scale, alpha or timing stages.
+  if (seq.normalization !== undefined || seq.hold !== undefined) {
+    inputOptions.push('-reinit_filter', '0');
+  }
   if (seq.normalization !== undefined) {
     const { width, height } = seq.normalization;
     if (
       !validNormalizationSize(width, height) ||
-      overConvertBudget(seq.frames.length, width, height)
+      overConvertBudget(seq.hold?.outputFrames ?? seq.frames.length, width, height)
     ) {
       throw new Error('Image sequence exceeds the resize limits.');
     }
-    // FFmpeg otherwise restarts the entire graph on a dimension or pixel-format
-    // change and can discard frames already queued downstream of scale/pad.
-    inputOptions.push('-reinit_filter', '0', '-max_pixels', String(MAX_NORMALIZATION_FRAME_PIXELS));
+    inputOptions.push('-max_pixels', String(MAX_NORMALIZATION_FRAME_PIXELS));
   }
   return {
     inputPath: `${dir}/%06d.${seq.ext}`,
@@ -656,6 +686,7 @@ export function buildProvenance(opts: {
   alphaBleed?: boolean | undefined;
   /** `D-164` — the image sequence this asset was made from (first / last file, count, rate). */
   sequence?: NonNullable<VideoProvenance['sequence']> | undefined;
+  timedSequence?: boolean;
 }): VideoProvenance {
   return {
     sourceFilename: opts.sourceFilename,
@@ -665,7 +696,7 @@ export function buildProvenance(opts: {
     sourceHeight: opts.probe.height,
     // The CURRENT converter revision — always recorded so a future item can spot
     // assets produced by an older converter (e.g. those carrying the pre-fix fringe).
-    converterRevision: CONVERTER_REVISION,
+    converterRevision: conversionRevision(opts.timedSequence),
     ...(opts.sourceSha256 !== undefined ? { sourceSha256: opts.sourceSha256 } : {}),
     ...(opts.sourceBytes !== undefined ? { sourceBytes: opts.sourceBytes } : {}),
     ...(opts.crop !== undefined ? { crop: opts.crop } : {}),
@@ -726,13 +757,14 @@ export function matchesConversionParams(
      * frames at 25 and at 50 are two different clips, and a clip never matches a sequence.
      */
     sequenceFps?: number | undefined;
+    timedSequence?: boolean;
     sequenceNormalization?: SequenceNormalization | undefined;
   },
 ): boolean {
   const storedNormalization = p.sequence?.normalization;
   const normalization = match.sequenceNormalization;
   return (
-    p.converterRevision === CONVERTER_REVISION &&
+    p.converterRevision === conversionRevision(match.timedSequence) &&
     p.targetFps === match.targetFps &&
     cropsEqual(p.crop, match.crop) &&
     (p.pixelAspectMode ?? 'source') === (match.pixelAspectMode ?? 'source') &&
@@ -759,6 +791,7 @@ export function findDuplicateVideoAsset<
     premultipliedAlpha?: boolean;
     alphaBleed?: boolean;
     sequenceFps?: number | undefined;
+    timedSequence?: boolean;
     sequenceNormalization?: SequenceNormalization | undefined;
   },
 ): A | null {

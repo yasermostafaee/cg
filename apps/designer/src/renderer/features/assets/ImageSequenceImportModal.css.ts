@@ -2,6 +2,24 @@ import { style } from '@vanilla-extract/css';
 import { colors } from '../../theme.js';
 import { checker } from '../inspector/ColorPopover.css.js';
 
+export const timingMode = style({ width: '10rem' });
+
+export const timeUnit = style({ width: '7rem' });
+
+export const duration = style({
+  marginTop: '0.25rem',
+  color: colors.text,
+  fontVariantNumeric: 'tabular-nums',
+});
+
+export const extend = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.375rem',
+  fontSize: '0.8rem',
+  cursor: 'pointer',
+});
+
 export const thumbnails = style({
   display: 'flex',
   flexWrap: 'wrap',

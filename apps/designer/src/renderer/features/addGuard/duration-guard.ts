@@ -29,7 +29,7 @@ interface DurationGuardRequest {
   contentLabel: string;
   /** The content's intrinsic duration, ms. */
   contentMs: number;
-  /** A nested composition shares the project's frame rate. */
+  /** Nested compositions and timed sequences have an exact project frame count. */
   contentFrames?: number;
   /** Video and Lottie can follow the composition. */
   canFollow: boolean;
@@ -68,8 +68,8 @@ export function _resetDurationGuard(): void {
   emit();
 }
 
-/** The ONE decision: fits ⇒ commit now (silent, exactly as today); overflows ⇒ pend the dialog. */
-function requestGuardedAdd(request: DurationGuardRequest): void {
+/** Fits commit now. On overflow, prompt unless this placement already opted into Extend. */
+function requestGuardedAdd(request: DurationGuardRequest, extend = false): void {
   const { scene, projectPath, activeCompositionId } = designerStore.get();
   if (scene === null || !(scene.frameRate > 0)) return;
   const active = activeRangeOf(activeDocOf(scene));
@@ -77,6 +77,10 @@ function requestGuardedAdd(request: DurationGuardRequest): void {
   if (!(request.contentMs > hostMs)) {
     // Strictly greater-than: an exact fit is silent.
     request.commit();
+    return;
+  }
+  if (extend) {
+    extendAndAdd(request, scene);
     return;
   }
   pending = {
@@ -102,26 +106,33 @@ export function guardedAddAudio(element: AudioElement): void {
 }
 
 /** Door adapter — video: the intrinsic duration is the schema's `durationMs` (captured at conversion). */
-export function guardedAddVideo(element: VideoElement): void {
-  requestGuardedAdd({
-    kind: 'video',
-    contentLabel: 'This clip',
-    contentMs: element.durationMs,
-    canFollow: true,
-    commit: () => designerStore.addElement(element as Element),
-    commitBackdrop: () =>
-      designerStore.addElement({
-        ...element,
-        // Session Y — a fresh video door never carries phases; the attach writes the SOURCE
-        // alone (one rule with the Inspector's attach button): absent fields mean 'derive the
-        // window; the outro is the clip's ending'. Authored phases keep their values — they
-        // now genuinely govern the window.
-        phases:
-          element.phases !== undefined && !followsComposition(element.phases)
-            ? { ...element.phases, source: 'composition' as const }
-            : (element.phases ?? videoFollowAttachPhases()),
-      } as Element),
-  });
+export function guardedAddVideo(
+  element: VideoElement,
+  hold?: { outputFrames: number; extendComposition: boolean },
+): void {
+  requestGuardedAdd(
+    {
+      kind: 'video',
+      contentLabel: 'This clip',
+      contentMs: element.durationMs,
+      ...(hold !== undefined ? { contentFrames: hold.outputFrames } : {}),
+      canFollow: true,
+      commit: () => designerStore.addElement(element as Element),
+      commitBackdrop: () =>
+        designerStore.addElement({
+          ...element,
+          // Session Y — a fresh video door never carries phases; the attach writes the SOURCE
+          // alone (one rule with the Inspector's attach button): absent fields mean 'derive the
+          // window; the outro is the clip's ending'. Authored phases keep their values — they
+          // now genuinely govern the window.
+          phases:
+            element.phases !== undefined && !followsComposition(element.phases)
+              ? { ...element.phases, source: 'composition' as const }
+              : (element.phases ?? videoFollowAttachPhases()),
+        } as Element),
+    },
+    hold?.extendComposition,
+  );
 }
 
 /**
@@ -211,7 +222,10 @@ function takePendingForCurrentDocument(): { request: DurationGuardPending; scene
 export function resolveDurationGuardExtend(): void {
   const target = takePendingForCurrentDocument();
   if (target === null || !(target.scene.frameRate > 0)) return;
-  const { request, scene } = target;
+  extendAndAdd(target.request, target.scene);
+}
+
+function extendAndAdd(request: DurationGuardRequest, scene: Scene): void {
   const doc = activeDocOf(scene);
   const active = activeRangeOf(doc);
   const neededFrames =

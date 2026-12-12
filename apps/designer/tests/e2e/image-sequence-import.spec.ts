@@ -404,3 +404,136 @@ test.describe('D-164 — a numbered image sequence imports as ONE video layer', 
     await expect(app.inspector.getByRole('textbox', { name: 'Element name' })).not.toBeAttached();
   });
 });
+
+/** Alternate RGB24 with RGBA to catch a graph reset dropping pictures mid-hold. */
+function solidRgbPng(colour: Pixel): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(SIZE, 0);
+  header.writeUInt32BE(SIZE, 4);
+  header[8] = 8;
+  header[9] = 2;
+  const scanline = Buffer.alloc(1 + SIZE * 3);
+  scanline.fill(Buffer.from(colour.slice(0, 3)), 1);
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: SIZE }, () => scanline)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+test('D-225 — five two-second pictures hold through the last frame and extend the composition in one undo step', async ({
+  app,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const colours: Pixel[] = [
+    [240, 24, 24, 255],
+    [24, 240, 24, 255],
+    [24, 24, 240, 255],
+    [240, 240, 24, 255],
+    [24, 240, 240, 255],
+  ];
+  const files = colours.map((colour, index) => ({
+    name: `hold_${String(index + 1)}.png`,
+    mimeType: 'image/png',
+    buffer: index % 2 === 0 ? rgbaPng(SIZE, SIZE, () => colour) : solidRgbPng(colour),
+  }));
+  await app.newProject('Two seconds per picture');
+  const duration = page.getByLabel('Scene duration in frames', { exact: true });
+  await expect(duration).toHaveValue('50');
+  await page.getByRole('button', { name: 'Project assets' }).click();
+  const step = page.getByRole('dialog', { name: 'Image sequence', exact: true });
+  const convert = page.getByRole('dialog', { name: 'Import image sequence', exact: true });
+  async function importPictures(unit: 'seconds' | 'frames'): Promise<void> {
+    await (await openSequencePicker(page, 'Choose images…')).setFiles(files);
+    const summary = step.getByTestId('sequence-summary');
+    await expect(summary).toContainText('0.10 s');
+    await step.getByRole('combobox', { name: 'Timing', exact: true }).selectOption('duration');
+    await expect(step.getByLabel('Time per image', { exact: true })).toHaveValue('2');
+    const units = step.getByRole('combobox', { name: 'Time unit' });
+    await expect(units).toHaveValue('seconds');
+    if (unit === 'frames') {
+      await units.selectOption('frames');
+      const hold = step.getByLabel('Time per image', { exact: true });
+      await expect(hold).toHaveValue('100');
+      await hold.fill('25');
+      await expect(summary).toContainText('125 video frames · 2.50 s');
+      await units.selectOption('seconds');
+      await expect(hold).toHaveValue('0.5');
+      await units.selectOption('frames');
+      await hold.fill('100');
+    }
+    await expect(
+      step.getByRole('checkbox', { name: 'Extend composition if needed' }),
+    ).toBeChecked();
+    await expect(summary).toContainText('10.00 s');
+    await step.getByRole('button', { name: 'Import as video…', exact: true }).click();
+    await expect(convert.getByTestId('video-probe-meta')).toContainText('10.00 s');
+    await expect(convert.getByTestId('video-probe-meta')).toContainText(
+      unit === 'frames' ? '100 frames per image' : '2 s per image',
+    );
+    await convert.getByRole('button', { name: 'Convert & import' }).click();
+  }
+  await importPictures('frames');
+  await convert.getByRole('button', { name: 'Place element' }).click({ timeout: 30_000 });
+  await expect(convert).not.toBeAttached();
+  const placed = app.canvasFrame.locator('video[data-cg-element-id]');
+  await expect(placed).toHaveCount(1);
+  await expect.poll(() => app.timelineRowIds()).toHaveLength(1);
+  await app.deselect();
+  await expect(duration).toHaveValue('500');
+
+  // Decode the stored WebM independently of the timeline and its poster. Check the last
+  // frame of each hold and the first frame of the next, including frame 499 of the clip.
+  const decoded = await page.evaluate(async () => {
+    const videos = (await window.cg.assets.list()).filter((asset) => asset.kind === 'video');
+    const [asset] = videos;
+    if (!asset || videos.length !== 1) throw new Error('Expected one stored clip');
+    const url = await window.cg.assets.url(asset.assetId);
+    if (url === null) throw new Error('Missing stored WebM');
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    await new Promise<void>((resolve, reject) => {
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error('Cannot decode the stored WebM'));
+      video.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('Cannot read the decoded pixels');
+    const samples: number[][] = [];
+    for (const frame of [0, 99, 100, 199, 200, 299, 300, 399, 400, 499]) {
+      if (frame > 0) {
+        await new Promise<void>((resolve, reject) => {
+          video.onseeked = () => resolve();
+          video.onerror = () => reject(new Error(`Seek failed at frame ${String(frame)}`));
+          video.currentTime = (frame + 0.25) / 50;
+        });
+      }
+      context.drawImage(video, 0, 0, 1, 1);
+      samples.push(Array.from(context.getImageData(0, 0, 1, 1).data));
+    }
+    return { duration: video.duration, samples };
+  });
+  expect(decoded.duration).toBe(10);
+  // VP8 is lossy. Compare the bright and dark channels of each colour, including alpha.
+  const brightChannels = (values: readonly number[]) => values.map((value) => value > 128);
+  expect(decoded.samples.map(brightChannels)).toEqual(
+    colours.flatMap((colour) => [brightChannels(colour), brightChannels(colour)]),
+  );
+
+  await app.undo();
+  await expect(placed).toHaveCount(0);
+  await expect.poll(() => app.timelineRowIds()).toHaveLength(0);
+  await expect(duration).toHaveValue('50');
+  await app.setSceneDuration(600);
+  await importPictures('seconds');
+  await convert.getByRole('button', { name: 'Use existing' }).click({ timeout: 30_000 });
+  await expect(convert).not.toBeAttached();
+  await expect(placed).toHaveCount(1);
+  await app.deselect();
+  await expect(duration).toHaveValue('600');
+});

@@ -59,11 +59,14 @@ export function missingFrameName<F extends PickedFile>(seq: FoundSequence<F>, n:
 }
 
 /** The sequence's short label: `frame_1 … frame_300.png (300 frames)`. */
-export function sequenceLabel<F extends PickedFile>(seq: FoundSequence<F>): string {
+export function sequenceLabel<F extends PickedFile>(
+  seq: FoundSequence<F>,
+  unit: 'frames' | 'images' = 'frames',
+): string {
   const first = seq.frames[0]?.file.name ?? '';
   const last = seq.frames[seq.frames.length - 1]?.file.name ?? '';
   const n = seq.frames.length;
-  return n === 1 ? first : `${first} … ${last} (${String(n)} frames)`;
+  return n === 1 ? first : `${first} … ${last} (${String(n)} ${unit})`;
 }
 
 /**

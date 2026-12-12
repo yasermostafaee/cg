@@ -40,6 +40,49 @@ const seq = (fps = 25): ImageSequenceSource => ({
 });
 const normalization = { width: 320, height: 180, fit: 'contain' } as const;
 
+describe('D-225 — timed sequence conversion', () => {
+  it.each([false, true])(
+    'pads after corrections and caps output frames (bleed %s)',
+    (alphaBleed) => {
+      const args = buildConvertArgs({
+        ...sequenceInput(
+          { ...seq(0.5), hold: { outputFrames: 300, extendComposition: true } },
+          '/mnt',
+        ),
+        outputPath: 'out.webm',
+        targetFps: 50,
+        holdFrames: 300,
+        alphaBleed,
+        premultipliedAlpha: true,
+        sequenceNormalization: normalization,
+      });
+      expect(args[args.indexOf('-framerate') + 1]).toBe('0.5');
+      expect(args.slice(0, args.indexOf('-i'))).toContain('-reinit_filter');
+      expect(args[args.indexOf('-reinit_filter') + 1]).toBe('0');
+      expect(args).toContain('-xerror');
+      const filters = args[args.indexOf(alphaBleed ? '-filter_complex' : '-vf') + 1];
+      expect(filters).toContain('tpad=stop=1:stop_mode=clone,fps=fps=50:round=near');
+      if (alphaBleed) expect(filters).toContain('alphamerge,tpad=');
+      expect(args[args.indexOf('-frames:v') + 1]).toBe('300');
+    },
+  );
+
+  it('stores the effective rate and only reuses the same timed conversion', () => {
+    const asset = buildProvenance({
+      sourceFilename: 'hold',
+      probe: { fps: 0.5, width: 64, height: 64, durationMs: 6000 },
+      sequence: sourceSequenceProvenance(seq(0.5)),
+      targetFps: 50,
+      timedSequence: true,
+    });
+    const match = { targetFps: 50, crop: undefined, sequenceFps: 0.5, timedSequence: true };
+    expect(VideoProvenanceSchema.parse(asset).sequence?.fps).toBe(0.5);
+    expect(matchesConversionParams(asset, match)).toBe(true);
+    expect(matchesConversionParams(asset, { ...match, sequenceFps: 1 })).toBe(false);
+    expect(matchesConversionParams(asset, { ...match, timedSequence: false })).toBe(false);
+  });
+});
+
 describe('D-164 — the image2 input', () => {
   it('frames are mounted 000001.png … in the order they arrive', () => {
     expect([0, 1, 9].map((i) => sequenceFrameName(i, 'png'))).toEqual([

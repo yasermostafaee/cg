@@ -203,6 +203,27 @@ describe('pending sound placement', () => {
 });
 
 describe('the guard decision — video (adapter: durationMs)', () => {
+  it('D-225 — uses the timed sequence frame count even if the media time rounds up', () => {
+    act(() =>
+      guard.guardedAddVideo(videoEl(5000.01), { outputFrames: 125, extendComposition: true }),
+    );
+    expect(dialog()).toBeNull();
+    expect(hostFrames()).toBe(125);
+    expect(children()).toHaveLength(1);
+    act(() => designerStore.undo());
+    expect(hostFrames()).toBe(50);
+    expect(children()).toHaveLength(0);
+  });
+
+  it('D-225 — clearing Extend retains the add dialog and cancellation', () => {
+    act(() =>
+      guard.guardedAddVideo(videoEl(5000), { outputFrames: 125, extendComposition: false }),
+    );
+    expect(dialog()).not.toBeNull();
+    click(dialogButton(/cancel/i)!);
+    expect(hostFrames()).toBe(50);
+    expect(children()).toHaveLength(0);
+  });
   it('a 5 s clip into a 2 s composition raises the dialog naming BOTH durations, adding nothing yet', () => {
     act(() => guard.guardedAddVideo(videoEl(5000)));
     expect(children()).toHaveLength(0); // nothing inserted before the operator answers

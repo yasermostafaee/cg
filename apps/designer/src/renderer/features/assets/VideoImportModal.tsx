@@ -135,6 +135,9 @@ export function VideoImportModal(props: {
   const sourceName = sourceDisplayName(props.file);
   const sequenceFps = sourceSequenceFps(props.file);
   const sequenceNormalization = sequence?.normalization;
+  const hold = sequence?.hold;
+  const timedSequence = hold !== undefined;
+  const timedDurationMs = hold === undefined ? undefined : (hold.outputFrames * 1000) / projectFps;
   const [phase, setPhase] = useState<Phase>({ kind: 'probing' });
   // `D-164` — frames encoded so far (ffmpeg's own count), for a sequence's progress in frames.
   const [encodedFrames, setEncodedFrames] = useState(0);
@@ -243,7 +246,7 @@ export function VideoImportModal(props: {
     // mount-only: exactly one probe of the one picked file this modal instance owns
   }, []);
 
-  const notice = probe !== null ? fpsConformNotice(probe.fps, projectFps) : null;
+  const notice = probe !== null && !timedSequence ? fpsConformNotice(probe.fps, projectFps) : null;
   const sourceDisplaySize = probe !== null ? displayDimensions(probe, undefined, 'source') : null;
   const pixelDisplaySize = probe !== null ? displayDimensions(probe, undefined, 'pixels') : null;
   const displaySize = pixelAspectMode === 'source' ? sourceDisplaySize : pixelDisplaySize;
@@ -290,6 +293,7 @@ export function VideoImportModal(props: {
           premultipliedAlpha,
           alphaBleed,
           sequenceFps,
+          timedSequence,
           sequenceNormalization,
         })
       : null;
@@ -404,6 +408,7 @@ export function VideoImportModal(props: {
           premultipliedAlpha,
           alphaBleed,
           sequenceFps,
+          timedSequence,
           sequenceNormalization,
         }),
     );
@@ -443,6 +448,7 @@ export function VideoImportModal(props: {
       premultipliedAlpha,
       alphaBleed,
       sequenceFps,
+      timedSequence,
       sequenceNormalization,
     });
     if (existing !== null) {
@@ -582,9 +588,20 @@ export function VideoImportModal(props: {
         });
         return;
       }
-      // The SOURCE banner may have said `Duration: N/A` — the CONVERTED output
-      // is the authoritative clock either way; fall back to the probe's figure.
-      const measured = probe.durationMs > 0 ? probe.durationMs : verdict.durationMs;
+      // Check the actual WebM. A source header cannot reveal a truncated final still.
+      if (
+        hold !== undefined &&
+        Math.round((verdict.durationMs * projectFps) / 1000) !== hold.outputFrames
+      ) {
+        setPhase({
+          kind: 'error',
+          message:
+            'The converted video does not match the selected time per image. Nothing was imported.',
+        });
+        return;
+      }
+      const measured =
+        timedDurationMs ?? (probe.durationMs > 0 ? probe.durationMs : verdict.durationMs);
       if (cancelled.current) {
         // Last exit before the point of no return — storeBytes commits the
         // asset; from there the import completes (reverting a stored asset is
@@ -615,6 +632,7 @@ export function VideoImportModal(props: {
             premultipliedAlpha,
             alphaBleed,
             sequence: sourceSequenceProvenance(props.file),
+            timedSequence,
           }),
         }),
       );
@@ -704,9 +722,20 @@ export function VideoImportModal(props: {
       setPhase({ kind: 'error', message: 'The already-imported clip could not be decoded.' });
       return;
     }
+    if (
+      hold !== undefined &&
+      Math.round((meta.durationMs * projectFps) / 1000) !== hold.outputFrames
+    ) {
+      setPhase({
+        kind: 'error',
+        message:
+          'The stored video does not match the selected time per image. Convert the sequence again.',
+      });
+      return;
+    }
     props.onDone({
       asset,
-      durationMs: meta.durationMs,
+      durationMs: timedDurationMs ?? meta.durationMs,
       width: meta.width,
       height: meta.height,
     });
@@ -879,8 +908,15 @@ export function VideoImportModal(props: {
               (displaySize.width !== probe.width || displaySize.height !== probe.height)
                 ? ` → ${String(displaySize.width)}×${String(displaySize.height)} square pixels`
                 : ''}
-              {probe.fps > 0 ? `, ${String(probe.fps)} fps` : ''} ·{' '}
-              {(probe.durationMs / 1000).toFixed(2)} s → VP8+alpha WebM at {String(projectFps)} fps
+              {hold?.framesPerImage !== undefined
+                ? `, ${String(hold.framesPerImage)} frames per image`
+                : timedSequence
+                  ? `, ${String(Number((1 / probe.fps).toFixed(4)))} s per image`
+                  : probe.fps > 0
+                    ? `, ${String(probe.fps)} fps`
+                    : ''}{' '}
+              · {((timedDurationMs ?? probe.durationMs) / 1000).toFixed(2)} s → VP8+alpha WebM at{' '}
+              {String(projectFps)} fps
             </div>
 
             {notice !== null && <Callout variant="caution">{notice}</Callout>}

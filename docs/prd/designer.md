@@ -7312,3 +7312,15 @@ the same element.
 - WHEN **Prepare PNGs** finishes THEN **Import images** adds the processed frames directly to Project Assets with ordinary image deduplication, and **Download PNG ZIP** packages those same PNGs. The prepared files preserve the filename stems and numbering, and use the original dimensions when crop is off.
 - WHEN a prepared batch contains a sequence of at least two numbered PNGs THEN **Use for video…** opens the standard sequence review with the prepared files and keeps the selected frame rate.
 - WHEN conversion is cancelled, a source cannot be processed or output names collide THEN Designer produces no partial ZIP and identifies any file error.
+
+## [~] D-225 — Set the time per picture when importing a sequence ⟨priority: high — owner, 2026-12-12⟩ — `openspec/changes/set-image-sequence-hold/`
+
+**What:** Offer **Time per image** in seconds or whole project frames beside the existing frame rate mode and show the total duration before converting the sequence to one video.
+**Why:** An animation needs one picture per frame. A series of stills needs enough time to read each picture, including the last one.
+**Acceptance:**
+
+- WHEN the sequence opens THEN the initial rate remains the project frame rate and the author can still enter another source rate.
+- WHEN the author switches between seconds and frames THEN the per-picture hold converts at the project rate, rounding to whole frames when needed.
+- WHEN five images are set to two seconds each or 100 frames each at 50 fps THEN the review and converted video last ten seconds, with 100 frames of each image in order.
+- WHEN the author places the timed video THEN a shorter active composition extends automatically by default, a longer one remains unchanged, and undo reverses placement and extension together.
+- WHEN the author changes timing or exceeds the conversion budget THEN deduplication respects the effective rate and an oversized job is refused before conversion.

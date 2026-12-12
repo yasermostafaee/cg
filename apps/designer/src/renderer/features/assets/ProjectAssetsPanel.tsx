@@ -19,7 +19,11 @@ import { loudnessInfo, measureLoudness } from './loudness.js';
 import { ImageSequenceImportModal } from './ImageSequenceImportModal.js';
 import { RemoveBackgroundsModal } from './RemoveBackgroundsModal.js';
 import { SEQUENCE_ACCEPT } from './image-sequence.js';
-import type { VideoSource } from './video-convert-args.js';
+import {
+  isImageSequence,
+  type ImageSequenceSource,
+  type VideoSource,
+} from './video-convert-args.js';
 import {
   unsupportedVideoSelectionMessage,
   VIDEO_ACCEPTED_CONTAINERS,
@@ -546,7 +550,11 @@ export function ProjectAssetsPanel(): JSX.Element {
           onClose={() => setVideoImport(null)}
           onDone={(result) => {
             setVideoImport(null);
-            placeVideoElement(result, scene);
+            placeVideoElement(
+              result,
+              scene,
+              isImageSequence(videoImport) ? videoImport.hold : undefined,
+            );
           }}
         />
       )}
@@ -653,6 +661,7 @@ function countUsages(
 export function placeVideoElement(
   result: { asset: AssetMeta; durationMs: number; width: number; height: number },
   scene: { resolution: { width: number; height: number } } | null,
+  hold?: ImageSequenceSource['hold'],
 ): void {
   const res = scene?.resolution ?? { width: 1920, height: 1080 };
   const id = `el-${String(Date.now())}`;
@@ -668,16 +677,19 @@ export function placeVideoElement(
   });
   const { w, h } = fitted.transform.size;
   // D-151 — through the add-time duration guard (door V1/V2): a clip longer than the host
-  // raises the Extend / backdrop / Cancel dialog INSTEAD of inserting. The guard commits via
+  // prompts unless the sequence step already selected Extend. The guard commits via
   // `addElement`, which also selects — the old trailing `setSelection` would have selected an
   // id that a deferred or cancelled add never inserts.
-  guardedAddVideo({
-    ...fitted,
-    transform: {
-      ...fitted.transform,
-      position: { x: Math.round((res.width - w) / 2), y: Math.round((res.height - h) / 2) },
+  guardedAddVideo(
+    {
+      ...fitted,
+      transform: {
+        ...fitted.transform,
+        position: { x: Math.round((res.width - w) / 2), y: Math.round((res.height - h) / 2) },
+      },
     },
-  });
+    hold,
+  );
 }
 
 function DeleteConfirmDialog({

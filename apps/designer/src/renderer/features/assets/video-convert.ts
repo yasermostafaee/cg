@@ -310,13 +310,18 @@ export async function probeSource(
       const sequence = isImageSequence(file) ? file : undefined;
       const normalization = sequence?.normalization;
       const probe: SourceProbe =
-        sequence !== undefined && normalization !== undefined
+        sequence !== undefined && (normalization !== undefined || sequence.hold !== undefined)
           ? {
               ...sourceProbe,
-              width: normalization.width,
-              height: normalization.height,
+              ...(normalization === undefined
+                ? {}
+                : {
+                    width: normalization.width,
+                    height: normalization.height,
+                    sampleAspectRatio: undefined,
+                  }),
+              fps: sequence.fps,
               durationMs: (sequence.frames.length * 1000) / sequence.fps,
-              sampleAspectRatio: undefined,
             }
           : sourceProbe;
       let posterUrl: string | null = null;
@@ -861,6 +866,7 @@ export async function convertToWebm(opts: {
               colorInterpretation: opts.colorInterpretation,
               premultipliedAlpha: opts.premultipliedAlpha,
               alphaBleed: opts.alphaBleed,
+              holdFrames: isImageSequence(opts.file) ? opts.file.hold?.outputFrames : undefined,
               sequenceNormalization: isImageSequence(opts.file)
                 ? opts.file.normalization
                 : undefined,

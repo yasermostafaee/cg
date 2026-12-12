@@ -17,6 +17,7 @@ import { backgroundFrames } from './background-frames.js';
 import {
   findImageSequences,
   framesToConvert,
+  MAX_SEQUENCE_FRAMES,
   MAX_NORMALIZATION_DIMENSION,
   MAX_NORMALIZATION_FRAME_PIXELS,
   missingFrameName,
@@ -54,8 +55,18 @@ export function ImageSequenceImportModal(props: {
   const backgroundInputs = useMemo(() => backgroundFrames(props.files), [props.files]);
   const [selectionFiles, setSelectionFiles] = useState(props.files);
   const [chosen, setChosen] = useState(0);
-  // Any positive rate the author types — not only the channel rates a project may have.
-  const [fps, setFps] = useState<number>(projectFps);
+  const [frameRate, setFrameRate] = useState<number>(projectFps);
+  const [timed, setTimed] = useState(false);
+  const [inFrames, setInFrames] = useState(false);
+  const [perImage, setPerImage] = useState(2);
+  const [extendComposition, setExtendComposition] = useState(true);
+  const fps = timed ? (inFrames ? projectFps : 1) / perImage : frameRate;
+
+  function changeUnit(frames: boolean): void {
+    if (frames === inFrames) return;
+    setPerImage(frames ? Math.max(1, Math.round(perImage * projectFps)) : perImage / projectFps);
+    setInFrames(frames);
+  }
   const [read, setRead] = useState<{
     sequence: FoundSequence<File>;
     sizes: (FrameSize | null)[];
@@ -141,24 +152,37 @@ export function ImageSequenceImportModal(props: {
   // DELTA-RUN-NEXT-VERSION-01-G — a sequence is two frames or more; one is a picture.
   const single = seq !== undefined && seq.frames.length < 2;
   // DELTA-RUN-NEXT-VERSION-01-I — a job too large is refused here, before it starts.
-  const tooLarge =
-    plan !== null &&
-    size !== null &&
-    overConvertBudget(plan.frames.length, size.width, size.height);
-  const sizeIssue =
-    oversizedSource !== null ? (
-      <>
-        <bdi>{oversizedSource}</bdi> exceeds the 8K UHD frame pixel limit. Pick smaller source
-        frames.
-      </>
-    ) : invalidTarget ? (
-      <>
-        Use whole-pixel dimensions up to {String(MAX_NORMALIZATION_DIMENSION)} px per side and
-        within the 8K UHD frame pixel limit.
-      </>
-    ) : tooLarge && size !== null && plan !== null ? (
-      overBudgetSentence(plan.frames.length, size.width, size.height, fps)
-    ) : null;
+  // D-225 — round the whole run once. At 29.97 fps rounding each still separately drifts.
+  const slots = plan?.frames.length ?? 0;
+  const invalidTime =
+    timed &&
+    (inFrames ? !Number.isSafeInteger(perImage) || perImage < 1 : perImage < 1 / projectFps);
+  const outputFrames = inFrames ? slots * perImage : Math.round(slots * projectFps * perImage);
+  const conversionFrames = timed ? outputFrames : slots;
+  const tooLarge = size !== null && overConvertBudget(conversionFrames, size.width, size.height);
+  const sizeIssue = invalidTime ? (
+    inFrames ? (
+      <>Enter a whole number of frames, at least 1.</>
+    ) : (
+      <>Each image must last at least one project frame ({String(projectFps)} fps).</>
+    )
+  ) : oversizedSource !== null ? (
+    <>
+      <bdi>{oversizedSource}</bdi> exceeds the 8K UHD frame pixel limit. Pick smaller source frames.
+    </>
+  ) : invalidTarget ? (
+    <>
+      Use whole-pixel dimensions up to {String(MAX_NORMALIZATION_DIMENSION)} px per side and within
+      the 8K UHD frame pixel limit.
+    </>
+  ) : timed && outputFrames > MAX_SEQUENCE_FRAMES ? (
+    <>
+      This video exceeds {String(MAX_SEQUENCE_FRAMES)} frames. Reduce the time per image or select
+      fewer images.
+    </>
+  ) : tooLarge && size !== null ? (
+    overBudgetSentence(conversionFrames, size.width, size.height, timed ? projectFps : fps)
+  ) : null;
   const ready = plan !== null && plan.frames.length > 0 && fps > 0 && !single && sizeIssue === null;
 
   function continueImport(): void {
@@ -171,7 +195,16 @@ export function ImageSequenceImportModal(props: {
       frames: plan.frames,
       ext: seq.ext,
       fps,
-      label: sequenceLabel(seq),
+      ...(timed
+        ? {
+            hold: {
+              outputFrames,
+              extendComposition,
+              ...(inFrames ? { framesPerImage: perImage } : {}),
+            },
+          }
+        : {}),
+      label: sequenceLabel(seq, timed ? 'images' : 'frames'),
       assetName: sequenceAssetName(seq),
       firstFile: first.file.name,
       lastFile: last.file.name,
@@ -209,7 +242,7 @@ export function ImageSequenceImportModal(props: {
         {props.files.length === 0 ? null : seq === undefined ? (
           <>
             {thumbnails}
-            <Callout variant="caution">{noSequenceSentence(found.refused, fps)}</Callout>
+            <Callout variant="caution">{noSequenceSentence(found.refused, frameRate)}</Callout>
           </>
         ) : (
           <>
@@ -237,11 +270,20 @@ export function ImageSequenceImportModal(props: {
             )}
 
             <div className={s.meta} data-testid="sequence-summary">
-              <bdi>{sequenceLabel(seq)}</bdi>
+              <bdi>{sequenceLabel(seq, timed ? 'images' : 'frames')}</bdi>
               {size !== null ? ` — ${String(size.width)}×${String(size.height)}` : ''}
-              {plan !== null && plan.frames.length > 0
-                ? ` · ${String(plan.frames.length)} frames · ${(plan.frames.length / Math.max(fps, 1)).toFixed(2)} s`
-                : ''}
+              {slots > 0 &&
+                fps > 0 &&
+                !invalidTime &&
+                (!timed || Number.isFinite(outputFrames)) &&
+                (timed ? (
+                  <div className={previews.duration}>
+                    {String(outputFrames)} video frames · {(outputFrames / projectFps).toFixed(2)} s
+                    at {String(projectFps)} fps
+                  </div>
+                ) : (
+                  ` · ${String(slots)} frames · ${(slots / fps).toFixed(2)} s`
+                ))}
             </div>
             {thumbnails}
 
@@ -367,18 +409,50 @@ export function ImageSequenceImportModal(props: {
             )}
 
             <div className={s.fieldsRow}>
-              <span className={s.fieldLabel}>Frame rate</span>
+              <span className={s.fieldLabel}>Timing</span>
+              <Select
+                wrapperClassName={previews.timingMode}
+                aria-label="Timing"
+                value={timed ? 'duration' : 'rate'}
+                onChange={(e) => setTimed(e.target.value === 'duration')}
+              >
+                <option value="rate">Frame rate</option>
+                <option value="duration">Time per image</option>
+              </Select>
               <RealtimeNumberInput
+                key={!timed ? 'rate' : inFrames ? 'frames' : 'seconds'}
                 className={s.numInput}
-                value={fps}
-                min={1}
-                max={240}
-                step={1}
-                ariaLabel="Frame rate"
-                onCommit={(v) => setFps(v)}
+                value={timed ? perImage : frameRate}
+                min={timed && !inFrames ? 1 / projectFps : 1}
+                max={timed ? undefined : 240}
+                step={timed && !inFrames ? 0.1 : 1}
+                ariaLabel={timed ? 'Time per image' : 'Frame rate'}
+                onCommit={timed ? setPerImage : setFrameRate}
               />
-              <span className={s.fieldLabel}>fps</span>
+              {timed ? (
+                <Select
+                  aria-label="Time unit"
+                  wrapperClassName={previews.timeUnit}
+                  value={inFrames ? 'frames' : 'seconds'}
+                  onChange={(e) => changeUnit(e.target.value === 'frames')}
+                >
+                  <option value="seconds">Seconds</option>
+                  <option value="frames">Frames</option>
+                </Select>
+              ) : (
+                <span className={s.fieldLabel}>fps</span>
+              )}
             </div>
+            {timed && (
+              <label className={previews.extend}>
+                <input
+                  type="checkbox"
+                  checked={extendComposition}
+                  onChange={(e) => setExtendComposition(e.target.checked)}
+                />
+                Extend composition if needed
+              </label>
+            )}
           </>
         )}
       </div>
