@@ -80,17 +80,20 @@ export const statusRow = style({
 
 export const statusMetrics = style({
   display: 'flex',
+  flexWrap: 'wrap',
   alignItems: 'center',
   justifyContent: 'flex-end',
-  gap: '1.5rem',
+  gap: '0.2rem 1.5rem',
   minWidth: 0,
+  whiteSpace: 'nowrap',
 });
 
 export const compositionIdentity = style({
   display: 'flex',
   flexDirection: 'column',
   gap: '0.15rem',
-  minWidth: 0,
+  minWidth: '5.5rem',
+  flex: '1 1 6rem',
 });
 
 globalStyle(`${compositionIdentity} strong`, {
@@ -122,7 +125,7 @@ export const frameStatus = style({
 
 globalStyle(`${elapsed} strong`, {
   display: 'inline-block',
-  width: '7.75rem',
+  minWidth: '7.75rem',
   color: colors.text,
   fontFamily: '"Cascadia Mono", "Consolas", monospace',
   fontSize: '1.35rem',
@@ -137,7 +140,7 @@ globalStyle(`${elapsed} strong`, {
 
 globalStyle(`${frameStatus} strong`, {
   display: 'inline-block',
-  width: '7.25rem',
+  minWidth: '7.25rem',
   color: colors.text,
   fontFamily: '"Cascadia Mono", "Consolas", monospace',
   fontSize: '1.25rem',

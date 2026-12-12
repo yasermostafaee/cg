@@ -5020,3 +5020,9 @@ are undone together. Existing destinations and presets retain their authored set
 ## [~] B-477 — Recover from browser write restrictions when saving a data sample — `openspec/changes/read-excel-clock-times/`
 
 Saving and connecting an Excel sample surfaced a raw browser error if the selected file or folder did not allow writing. Designer falls back to a real download with the same workbook and offers to connect that file explicitly. Reload uses a successfully written or selected file. Cancellation and failed writes preserve the previous connection.
+
+## [~] B-478 — Keep long frame counts on one line in Preview ⟨priority: medium⟩ — `openspec/changes/keep-preview-frame-count-together/`
+
+**Repro / Actual:** Open Preview for a 1,307-frame composition. The fixed number box can split the frame count at the slash.
+
+**Expected / regression:** Both numbers and the separator stay together and fully visible beside elapsed time. Check real text geometry for four and six digits at ordinary and compact window sizes.

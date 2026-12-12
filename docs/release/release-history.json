@@ -693,6 +693,11 @@
           },
           "items": [
             {
+              "fa": "در پیش‌نمایش، شمارهٔ فریم و تعداد کل فریم‌ها حتی برای کامپوزیشن‌های طولانی در یک خط دیده می‌شوند.",
+              "en": "Preview keeps the current and total frame numbers on one line even for long compositions.",
+              "ar": "تعرض المعاينة رقم الإطار الحالي والعدد الإجمالي للإطارات في سطر واحد حتى في التراكيب الطويلة."
+            },
+            {
               "fa": "پنجرهٔ Steps تغییرهای هر المنت را در یک ردیف نشان می‌دهد. متن و شکل می‌توانند با نمایش و پنهان‌شدن یا تغییر رنگ چشمک بزنند و سرعت و مدت آن جداگانه تنظیم می‌شود.",
               "en": "Steps show each element’s changes in one row. Text and shapes can blink by alternating visibility or color, with independent period and duration settings.",
               "ar": "تعرض نافذة المراحل تغييرات كل عنصر في صف واحد. ويمكن وميض النص والأشكال بتبديل الظهور أو اللون، مع ضبط دورة الوميض ومدته كلٍّ على حدة."
