@@ -102,7 +102,7 @@ const PlayoutObjectSchema = z.object({
   holdLoopElementIds: z.array(IdSchema).optional(),
   /** The timed Hold within one forward pass. See {@link timedHoldPlan}. */
   holdMs: z.number().min(0).optional(),
-  /** Absent follows the behavior: Loop middle counts from Hold start, Freeze from Outro start. */
+  /** The timer starts at Outro start unless the author selects Hold start. */
   holdTimerStart: z.enum(['hold-start', 'outro-start']).optional(),
   /** Time on screen after content completes and before Outro. Absent means zero. */
   contentEndDelayMs: z.number().int().min(0).max(MAX_CONTENT_END_DELAY_MS).optional(),
@@ -802,6 +802,13 @@ export function playoutOf(scene: Pick<Scene, 'playout' | 'lifecycle'>): Playout 
   return base;
 }
 
+/** D-226 — the same default in the Inspector, Preview and playout, regardless of Hold behaviour. */
+export function holdTimerStartOf(
+  playout: Pick<Playout, 'holdTimerStart'>,
+): NonNullable<Playout['holdTimerStart']> {
+  return playout.holdTimerStart ?? 'outro-start';
+}
+
 /**
  * Resolve a timed Hold for one forward cycle. `passes` counts complete trips from Hold start
  * to Outro start, including the first one. `waitMs` is time parked at Outro start afterwards.
@@ -817,6 +824,7 @@ export function timedHoldPlan(
   if (middleFrames <= 0 || fps <= 0) return { passes: 1, waitMs: holdMs };
 
   const middleMs = (middleFrames * 1000) / fps;
+  const fromHoldStart = holdTimerStartOf(playout) === 'hold-start';
   // Fractional rates and equivalent frames → ms calculations can differ by a few ULPs.
   // An exact boundary must never add another loop or a tiny positive wait.
   const roundingMs = 4 * Number.EPSILON * Math.max(holdMs, middleMs);
@@ -827,11 +835,11 @@ export function timedHoldPlan(
       nearest > 0 && Math.abs(holdMs - nearest * middleMs) <= roundingMs
         ? nearest
         : Math.ceil(ratio);
-    const initial = playout.holdTimerStart === 'outro-start' ? 1 : 0;
+    const initial = fromHoldStart ? 0 : 1;
     return { passes: Math.max(1, initial + loops), waitMs: 0 };
   }
 
-  if (playout.holdTimerStart !== 'hold-start') return { passes: 1, waitMs: holdMs };
+  if (!fromHoldStart) return { passes: 1, waitMs: holdMs };
   const remaining = holdMs - middleMs;
   return { passes: 1, waitMs: remaining > roundingMs ? remaining : 0 };
 }

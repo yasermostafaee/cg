@@ -5,6 +5,7 @@ import {
   elementLoopsOnHold,
   followsComposition,
   hasEffectiveHoldDrivers,
+  holdTimerStartOf,
   MAX_CONTENT_END_DELAY_MS,
   playoutOf,
   upcomingProgramsDrivesHold,
@@ -1149,18 +1150,14 @@ export function PlayoutSection({ scene }: { scene: Scene }): JSX.Element {
           <Select
             style={selectStyle}
             aria-label="Hold timer start"
-            value={playout.holdTimerStart ?? 'auto'}
+            value={holdTimerStartOf(playout)}
             onChange={(e) => {
-              const origin = e.target.value;
-              designerStore.setPlayout({
-                holdTimerStart:
-                  origin === 'hold-start' || origin === 'outro-start' ? origin : undefined,
-              });
+              const holdTimerStart = e.target.value;
+              if (holdTimerStart === 'hold-start' || holdTimerStart === 'outro-start') {
+                designerStore.setPlayout({ holdTimerStart });
+              }
             }}
           >
-            <option value="auto">
-              Auto · {playout.holdBehavior === 'loop' ? 'Hold start' : 'Outro start'}
-            </option>
             <option value="hold-start">Hold start</option>
             <option value="outro-start">Outro start</option>
           </Select>

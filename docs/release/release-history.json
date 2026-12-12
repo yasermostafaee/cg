@@ -713,9 +713,9 @@
               "ar": "يمكن تحديد النص التلقائي من أي موضع داخل إطاره الظاهر عند تغيّر طوله."
             },
             {
-              "fa": "در Playback می‌توانید شروع زمان Hold را روی Hold start یا Outro start بگذارید. در Loop middle، با تمام شدن زمان، دور جاری تا انتها پخش می‌شود و خروج بدون پرش ادامه پیدا می‌کند.",
-              "en": "Choose when the Hold timer starts in Playback. Loop middle finishes its current pass before playing the Outro.",
-              "ar": "اختر بداية مؤقت التثبيت من إعدادات التشغيل. تكتمل دورة التكرار الحالية قبل بدء الخروج دون قفزة."
+              "fa": "زمان Hold به‌طور پیش‌فرض از Outro start حساب می‌شود. در Playback می‌توانید Hold start را انتخاب کنید. در Loop middle دور جاری پیش از خروج کامل می‌شود.",
+              "en": "The Hold timer defaults to Outro start. Choose Hold start to count the first pass. Loop middle finishes its current pass before the Outro.",
+              "ar": "يبدأ مؤقت التثبيت عند بداية الخروج افتراضيًا. اختر بداية التثبيت لاحتساب الدورة الأولى. تكتمل الدورة الحالية قبل الخروج."
             },
             {
               "fa": "در پنجره‌های باریک، شمارهٔ فریم و تعداد کل فریم‌ها زیر بوم در یک سطر می‌مانند.",

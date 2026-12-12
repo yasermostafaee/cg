@@ -7325,6 +7325,6 @@ the same element.
 
 ## [~] D-226 — Choose when a timed Hold starts and finish the active Middle pass ⟨priority: high — owner, 2026-12-12⟩ — `openspec/changes/choose-timed-hold-start/`
 
-**What:** Save a per-composition timer origin in Playback. Auto uses Hold start for Loop middle and Outro start for Freeze. Authors can explicitly select either marker.
+**What:** Save a per-composition timer origin in Playback. The owner simplified the choice to Hold start and Outro start. Use Outro start by default in both Freeze and Loop middle, including when a project has no stored choice. Preserve explicit choices.
 
 **Acceptance:** Count in playback time and finish the initial traversal. A timed loop completes the current pass before flowing directly into Outro, including on the last forward pass of Loop cycle. An exact boundary never adds a pass. Freeze waits only for any remaining time. Pause preserves position and Stop remains immediate. Preview, Rehearse and exported players agree. The empty-content timed fallback respects the same origin.

@@ -20,14 +20,29 @@ describe('D-226 — timed Hold preview and canvas share the authored clock', () 
     playout: { mode: 'auto-out', holdSource: 'timed', holdBehavior: 'loop', holdMs: 600 },
   };
 
-  it('finishes the second Middle pass when the timer expires halfway through it', () => {
-    expect(canvasDisplayFrame(scene, 0, 800)).toBe(30);
-    expect(canvasDisplayFrame(scene, 0, 980)).toBe(39);
-    expect(canvasDisplayFrame(scene, 0, 1000)).toBe(40);
-    expect(canvasDisplayFrame(scene, 0, 1020)).toBe(41);
-    expect(canvasDisplayLimitMs(scene)).toBe(1400);
-    expect(previewElapsedLimitMs(scene)).toBe(1400);
-    expect(previewElapsedLimitMs(scene, { holdMs: 400 })).toBe(1000);
+  it('counts from Outro start by default, completing the third Middle pass', () => {
+    expect(canvasDisplayFrame(scene, 0, 1000)).toBe(20);
+    expect(canvasDisplayFrame(scene, 0, 1200)).toBe(30);
+    expect(canvasDisplayFrame(scene, 0, 1380)).toBe(39);
+    expect(canvasDisplayFrame(scene, 0, 1400)).toBe(40);
+    expect(canvasDisplayFrame(scene, 0, 1420)).toBe(41);
+    expect(canvasDisplayLimitMs(scene)).toBe(1800);
+    expect(previewElapsedLimitMs(scene)).toBe(1800);
+    expect(previewElapsedLimitMs(scene, { holdMs: 400 })).toBe(1400);
+  });
+
+  it('finishes the second Middle pass when counting from Hold start', () => {
+    const early = {
+      ...scene,
+      playout: { ...scene.playout!, holdTimerStart: 'hold-start' as const },
+    };
+    expect(canvasDisplayFrame(early, 0, 800)).toBe(30);
+    expect(canvasDisplayFrame(early, 0, 980)).toBe(39);
+    expect(canvasDisplayFrame(early, 0, 1000)).toBe(40);
+    expect(canvasDisplayFrame(early, 0, 1020)).toBe(41);
+    expect(canvasDisplayLimitMs(early)).toBe(1400);
+    expect(previewElapsedLimitMs(early)).toBe(1400);
+    expect(previewElapsedLimitMs(early, { holdMs: 400 })).toBe(1000);
   });
 
   it('adds the initial traversal when counting Loop middle from Outro start', () => {

@@ -2,7 +2,13 @@
 
 ### Requirement: Timed Holds can start at either marker
 
-For an effective timed Hold, Designer SHALL offer an automatic timer origin and explicit Hold start and Outro start choices, saved per composition. Auto SHALL count from Hold start for Loop middle and from Outro start for Freeze. The selected origin SHALL survive save, reopen, Preview and export. The duration override SHALL preserve this choice.
+For an effective timed Hold, Designer SHALL offer only Hold start and Outro start, saved per composition. With no stored choice the timer SHALL count from Outro start in both Loop middle and Freeze. The selected origin SHALL survive save, reopen, Preview and export. The duration override SHALL preserve this choice.
+
+#### Scenario: An author switches Hold behaviour
+
+- **WHEN** an author changes Freeze to Loop middle
+- **THEN** the default stays at Outro start, counting after the first forward pass
+- **AND** an explicit Hold start choice still counts the first pass
 
 #### Scenario: An unmarked entrance includes a Follow video
 
@@ -12,7 +18,7 @@ For an effective timed Hold, Designer SHALL offer an automatic timer origin and 
 #### Scenario: Freeze starts its timer at Outro start
 
 - **GIVEN** a 4-second Middle, a 6-second timer and Freeze
-- **WHEN** the timer origin is Auto
+- **WHEN** the timer origin is the default
 - **THEN** the graphic plays the initial 4 seconds and waits 6 seconds at Outro start
 - **AND** choosing Hold start instead leaves only 2 seconds of waiting
 

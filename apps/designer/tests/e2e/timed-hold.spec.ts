@@ -53,15 +53,20 @@ test('D-226 · timer origin and forward exit survive VCG and single-file export'
   await app.setHoldSource('timed');
   const start = app.inspector.getByRole('combobox', { name: 'Hold timer start' });
   const behavior = app.inspector.getByRole('combobox', { name: 'On hold' });
-  await expect(start.locator('option:checked')).toHaveText('Auto · Outro start');
+  await expect(start.locator('option')).toHaveText(['Hold start', 'Outro start']);
+  await expect(start).toHaveValue('outro-start');
   await behavior.selectOption('loop');
-  await expect(start.locator('option:checked')).toHaveText('Auto · Hold start');
+  await expect(start.locator('option')).toHaveText(['Hold start', 'Outro start']);
+  await expect(start).toHaveValue('outro-start');
+  await start.selectOption('hold-start');
+  await behavior.selectOption('freeze');
+  await expect(start).toHaveValue('hold-start');
+  await behavior.selectOption('loop');
+  await expect(start).toHaveValue('hold-start');
   await start.selectOption('outro-start');
   await behavior.selectOption('freeze');
   await behavior.selectOption('loop');
   await expect(start).toHaveValue('outro-start');
-  await start.selectOption('auto');
-  await expect(start.locator('option:checked')).toHaveText('Auto · Hold start');
   await start.selectOption('hold-start');
   await app.inspector.getByRole('button', { name: 'Set hold start' }).click();
   await app.dragContentStartMarkerToFraction(0.25);
@@ -130,6 +135,9 @@ for (const loop of [true, false]) {
         await app.inspector.getByRole('button', { name: 'Set hold start' }).click();
         await app.dragContentStartMarkerToFraction(0.25);
         await app.inspector.getByRole('combobox', { name: 'On hold' }).selectOption('loop');
+        const start = app.inspector.getByRole('combobox', { name: 'Hold timer start' });
+        await expect(start).toHaveValue('outro-start');
+        await start.selectOption('hold-start');
       }
       const hold = app.inspector.getByLabel('Hold duration in milliseconds');
       await hold.fill('1200');

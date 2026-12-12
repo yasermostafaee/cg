@@ -374,7 +374,10 @@ test.describe('D-176 — one clear Follow composition path', () => {
     await transport.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(ruler).toHaveAttribute('aria-valuenow', String(outPoint));
     await expect.poll(() => paintedX(svg)).toBeCloseTo(heldPicture, 1);
-    await expect.poll(() => paintedX(svg)).toBeGreaterThan(heldPicture + 1);
+    // D-226: the 1000 ms wait now starts at Out. The default 850 → 1850 ms
+    // poll gap can span the entire 740 ms exit. Sample at the project cadence.
+    await expect.poll(() => paintedX(svg), { intervals: [20] }).toBeGreaterThan(heldPicture + 1);
+    await expect.poll(() => paintedX(svg), { intervals: [20] }).toBeGreaterThan(heldPicture + 20);
     await expect(transport.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     const samples = await app.page.evaluate(
       () =>
