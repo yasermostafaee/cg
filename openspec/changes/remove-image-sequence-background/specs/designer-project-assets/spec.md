@@ -4,13 +4,17 @@
 
 The Project Assets add menu SHALL offer a single **Image sequence…** entry with **Choose images…** and **Choose folder…** inside its dialog. The dialog SHALL show the common **PNG, JPEG, WebP** format list next to the picker controls. After the author selects supported files, the sequence dialog SHALL offer **Crop or remove backgrounds…**. The **Crop or remove backgrounds** editor SHALL receive the selection directly and allow previewing the supported frames in natural filename order. It SHALL show the original and processed appearance for the active frame.
 
-The palette SHALL start at **None**, preserving source colors and transparency in both the preview and prepared PNGs. Each image sample SHALL add a separate selectable swatch, even for an identical color. Manual picker input SHALL edit the active entry or create the first entry if the palette is empty. **Clear background colour** SHALL remove only the active entry.
+The palette SHALL start at **None**, preserving source colors and transparency in both the preview and prepared PNGs. **Add colour** SHALL open an empty picker. The first manual or sampled color in that picker SHALL create one active swatch. Closing the empty picker SHALL cancel the addition. Further sampled or manual choices SHALL replace the active color while preserving its area and custom settings. Only an explicit **Add colour** action SHALL create another entry, including an entry of the same color. Selecting an existing **Background colour** swatch SHALL open it for editing. **Clear background colour** SHALL remove only the active entry.
 
 The palette SHALL share **Tolerance**, **Edge softness** and **Remove from** by default. **Custom settings** SHALL copy those current shared values to the active entry and let the author adjust them independently. Turning it off SHALL restore use of the current shared values. Each entry's area SHALL remain independent in either case. **All matching pixels** SHALL be selected initially. The editor SHALL explain the selected scope and indicate when the original image border is unreachable from a sampled area in **Connected to edges** mode. Tolerance SHALL bound the affected color range. Edge softness SHALL feather opacity within that range. Eligible pixels that exactly match a palette color SHALL become transparent.
 
-Sampling from **Original** SHALL be active only while the color picker is open and **Remove matching colour** is enabled. Both the **Background colour** swatch and the adjacent **Eyedropper** icon SHALL open the picker. It SHALL leave the entire **Original** preview unobstructed. Closing the picker SHALL stop sampling and retain the palette.
+Clicking the active palette chip again SHALL deselect it, stop editing and hide its area overlay. Deselecting or reselecting a chip SHALL preserve its color, settings, area, applied removal and all prepared output.
+
+The color picker SHALL contain an **Eyedropper** toggle that starts off each time the picker opens. Sampling from **Original** SHALL require **Remove matching colour** and an open picker with **Eyedropper** enabled. The picker SHALL leave **Original** unobstructed. Closing the picker SHALL turn off the eyedropper and retain all chosen colors.
 
 The editor SHALL keep the **Preview frame** filename selector and provide **First frame**, **Previous frame** and **Next frame** icon buttons with matching tooltips alongside it. The editor SHALL show the one-based frame position and total. Navigation SHALL stop at the ends of the selection.
+
+The original and result previews SHALL each support independent magnification and scrolling inside fixed frames. The **Result zoom** group SHALL expose **Zoom result in** and **Zoom result out** icon buttons and show the current level. Zooming SHALL affect only the selected view.
 
 #### Scenario: Identify the selected images before removing backgrounds
 
@@ -43,30 +47,51 @@ The editor SHALL keep the **Preview frame** filename selector and provide **Firs
 
 - **WHEN** the author opens the editor with **Remove matching colour** enabled
 - **THEN** **Background colour** shows **None** and the preview and prepared PNGs retain all source colors, including white, and their original alpha
-- **WHEN** the author enters a color, confirms it and presses Escape to dismiss the picker
+- **WHEN** the author chooses **Add colour**, enters a color, confirms it and presses Escape to dismiss the picker
 - **THEN** the editor stays open and shows the chosen color
 - **WHEN** the author removes the last palette entry with **Clear background colour**
 - **THEN** the color returns to **None**, the current crop stays in place and the next PNGs retain the original colors and alpha within that crop
 
-#### Scenario: Sample repeatedly only while the picker is open
+#### Scenario: Add one color or cancel an empty picker
 
-- **WHEN** **Remove matching colour** is enabled and the author clicks **Original** with the picker closed
-- **THEN** the selected color stays unchanged, including when it is **None**
-- **WHEN** the author opens the picker with either the **Background colour** swatch or **Eyedropper**
-- **THEN** the picker leaves the entire **Original** preview visible
-- **WHEN** the author clicks successive points on **Original**
-- **THEN** each click adds the sampled color as a separate active entry and updates the combined result while the picker stays open
-- **WHEN** the author uses the same trigger again, presses Escape or clicks outside the picker and **Original**
-- **THEN** the picker closes, the editor retains every color and further image clicks leave the palette unchanged
+- **WHEN** the author chooses **Add colour** with an empty or populated palette
+- **THEN** an empty picker opens without adding a swatch or changing the result
+- **WHEN** the author closes it without choosing a color
+- **THEN** the palette, applied settings and any prepared PNGs stay unchanged
+- **WHEN** the author chooses **Add colour** and picks a color manually or with the enabled eyedropper
+- **THEN** one swatch becomes active and further choices in that picker replace its color
+- **AND** choosing **Add colour** again permits a separate entry with the same color
+
+#### Scenario: Sample only when the eyedropper is enabled
+
+- **WHEN** the author opens the picker
+- **THEN** **Eyedropper** is off inside the picker and the entire **Original** preview is visible
+- **AND** ordinary clicks on the image leave the palette unchanged
+- **WHEN** the author enables **Eyedropper** and clicks successive points on **Original**
+- **THEN** each sample updates the same swatch and result while the picker stays open
+- **WHEN** the author turns **Eyedropper** off, presses Escape or dismisses the picker with an outside click
+- **THEN** sampling stops and further image clicks leave the palette unchanged
+- **AND** reopening the picker always starts with **Eyedropper** off
 
 #### Scenario: Edit and remove individual palette entries
 
-- **WHEN** the author enters a color manually with the palette at **None**
-- **THEN** the editor adds the first swatch
-- **WHEN** the author samples a second color, selects the first swatch and changes its value manually
-- **THEN** only that swatch changes and both entries use the same tolerance, edge softness and removal scope
+- **WHEN** the author creates two swatches with **Add colour** and opens the first **Background colour** swatch
+- **THEN** the picker edits that swatch
+- **WHEN** the author samples a replacement with **Eyedropper** enabled or enters it manually
+- **THEN** only that swatch changes color, keeping its area and custom tolerance, edge softness and scope
+- **AND** the second swatch retains its own color, area and settings
 - **WHEN** the author selects **Clear background colour**
 - **THEN** the editor removes only the active entry and preserves the other swatch and its area
+
+#### Scenario: Deselect a swatch while keeping its effect
+
+- **WHEN** the author clicks the active palette chip again
+- **THEN** the editor deselects the chip, ends editing and hides the area overlay
+- **AND** all palette entries continue to affect the preview and the same prepared PNGs remain available
+- **WHEN** the author selects the chip again
+- **THEN** its original area and settings are available for editing
+- **WHEN** the author selects **Clear background colour**
+- **THEN** the active entry alone is removed
 
 #### Scenario: Customize removal settings for one color and return to shared values
 
@@ -82,14 +107,23 @@ The editor SHALL keep the **Preview frame** filename selector and provide **Firs
 - **WHEN** the author uses the **Zoom in** and **Zoom out** icon buttons for the **Original** preview
 - **THEN** the visible level steps between **Fit**, **2×** and **4×**
 - **AND** **Zoom out** is disabled at **Fit** and **Zoom in** is disabled at **4×**
-- **AND** they can scroll the magnified preview and open the picker to sample colors from a higher-resolution image
+- **AND** they can scroll the magnified preview and enable **Eyedropper** in the picker to sample colors from a higher-resolution image
 - **AND** changing the zoom alone preserves the palette, color areas, crop and export dimensions
 
-#### Scenario: Magnify inside the original preview
+#### Scenario: Inspect the result independently of the original
+
+- **WHEN** the author uses **Zoom result in** and **Zoom result out** in the **Result zoom** group
+- **THEN** the visible result level steps between **Fit**, **2×** and **4×**, stopping at each end
+- **AND** the magnified result scrolls within its frame, including when a crop is applied
+- **AND** the original view keeps its zoom and scroll position
+- **AND** the palette, removal settings, color areas, crop and prepared PNGs remain unchanged
+- **AND** output dimensions, colors and transparency are independent of result zoom
+
+#### Scenario: Magnify inside either preview
 
 - **WHEN** the author changes zoom with or without a crop
 - **THEN** the two preview frames keep their positions and equal dimensions throughout zoom changes
-- **AND** only the original image magnifies and scrolls within its frame
+- **AND** each image magnifies and scrolls within its own frame independently
 - **AND** the dialog and its controls stay in place while the preview loads
 
 #### Scenario: Remove a sampled color from enclosed areas or protect those areas explicitly
@@ -139,7 +173,7 @@ For **Connected to edges**, each entry SHALL independently use the full source i
 
 #### Scenario: Remove the same color in two separate areas
 
-- **WHEN** the author samples the same color twice and uses **Limit to area** to draw a separate rectangle for each swatch
+- **WHEN** the author uses **Add colour** twice to choose the same color and **Limit to area** to draw a separate rectangle for each swatch
 - **THEN** matching pixels inside either rectangle become transparent and matching pixels outside both keep their original alpha
 - **WHEN** the author selects **Done editing area**
 - **THEN** the ordinary controls return with the rectangle still applied
@@ -177,10 +211,10 @@ to crop without keying.
 
 #### Scenario: Sample a color while the crop overlay is active
 
-- **WHEN** the picker is closed and the author clicks inside the crop
+- **WHEN** the picker is closed or **Eyedropper** is off and the author clicks inside the crop
 - **THEN** the palette stays as set
-- **WHEN** the picker is open and the author clicks the original image inside or outside the crop rectangle
-- **THEN** the editor adds the original color at that point to the palette and keeps the crop rectangle unchanged
+- **WHEN** **Eyedropper** is enabled in the picker and the author clicks the original image inside or outside the crop rectangle
+- **THEN** the editor uses the sampled color for the swatch being added or edited and keeps the crop rectangle unchanged
 - **WHEN** the author drags the crop or clicks or drags a resize handle with the picker open or closed
 - **THEN** the crop controls work normally, the palette stays as set and the picker stays in its current state
 

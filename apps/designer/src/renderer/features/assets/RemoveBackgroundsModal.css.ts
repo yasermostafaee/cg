@@ -77,19 +77,15 @@ export const frame = style([
     border: `1px solid ${colors.border}`,
   },
 ]);
-export const canvas = style({
-  display: 'block',
-  width: '100%',
-  height: '100%',
-  objectFit: 'contain',
-});
+export const resultScroll = style([sourceScroll, { display: 'flex' }]);
+export const canvas = style({ display: 'block', flex: 'none', margin: 'auto', height: 'auto' });
 export const originalCanvas = style({ display: 'block', width: '100%', height: 'auto' });
 export const framePicker = style({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) auto auto',
+  gridTemplateColumns: 'minmax(0, 1fr) auto auto auto',
   gap: '0.75rem',
   '@media': {
-    '(max-width: 32rem)': { gridTemplateColumns: '1fr 1fr' },
+    '(max-width: 39rem)': { gridTemplateColumns: 'minmax(0, 1fr) auto' },
   },
 });
 export const position = style([meta, { textAlign: 'center', fontVariantNumeric: 'tabular-nums' }]);
@@ -101,11 +97,11 @@ export const colourSettings = style({
 });
 export const paletteRow = style({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) auto',
+  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
   gap: '0.5rem',
   alignItems: 'center',
   '@media': {
-    '(max-width: 40rem)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+    '(max-width: 40rem)': { gridTemplateColumns: 'auto minmax(0, 1fr)' },
   },
 });
 export const swatches = style({
@@ -117,6 +113,12 @@ export const swatches = style({
   paddingInline: '0.25rem',
   scrollbarWidth: 'thin',
 });
+export const colourActions = style([
+  actions,
+  {
+    '@media': { '(max-width: 40rem)': { gridColumn: '1 / -1' } },
+  },
+]);
 export const colourDot = style({
   width: 14,
   height: 14,

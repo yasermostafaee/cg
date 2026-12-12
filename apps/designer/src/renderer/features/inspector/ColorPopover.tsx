@@ -42,6 +42,8 @@ interface ColorPickerProps {
     source: RefObject<HTMLElement>;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    sampling: boolean;
+    onSamplingChange: (active: boolean) => void;
   };
 }
 
@@ -51,7 +53,6 @@ export function ColorPicker(props: ColorPickerProps): JSX.Element {
   const open = props.eyedropper?.open ?? localOpen;
   const setOpen = props.eyedropper?.onOpenChange ?? setLocalOpen;
   const btnRef = useRef<HTMLButtonElement>(null);
-  const pipette = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Control
@@ -69,25 +70,10 @@ export function ColorPicker(props: ColorPickerProps): JSX.Element {
           <span className={s.swatchFill} style={{ background: props.value }} />
         )}
       </Control>
-      {props.eyedropper !== undefined && (
-        <Control
-          ref={pipette}
-          aria-label="Eyedropper"
-          title="Eyedropper"
-          aria-pressed={open}
-          selected={open}
-          disabled={props.disabled}
-          variant="secondary"
-          onClick={() => setOpen(!open)}
-        >
-          <Icon icon={Pipette} size={16} />
-        </Control>
-      )}
       {open && (
         <Popover
           anchor={btnRef.current}
-          pipette={pipette.current}
-          source={props.eyedropper?.source.current ?? null}
+          eyedropper={props.eyedropper}
           rgbOnly={props.rgbOnly === true}
           value={props.value}
           onChange={props.onChange}
@@ -100,22 +86,21 @@ export function ColorPicker(props: ColorPickerProps): JSX.Element {
 
 function Popover({
   anchor,
-  pipette,
-  source,
+  eyedropper,
   rgbOnly,
   value,
   onChange,
   onClose,
 }: {
   anchor: HTMLElement | null;
-  pipette: HTMLElement | null;
-  source: HTMLElement | null;
+  eyedropper: ColorPickerProps['eyedropper'];
   rgbOnly: boolean;
   value: string | null;
   onChange: (hex: string) => void;
   onClose: () => void;
 }): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
+  const source = eyedropper?.source.current ?? null;
   // Resolved on-screen position. Computed after layout so we can flip the
   // popover above the swatch when it would overflow the viewport bottom.
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -160,7 +145,7 @@ function Popover({
       const t = e.target as Node | null;
       if (rootRef.current?.contains(t) === true) return;
       if (anchor?.contains(t) === true) return;
-      if (pipette?.contains(t) === true || source?.contains(t) === true) return;
+      if (source?.contains(t) === true) return;
       onClose();
     }
     function onKey(e: KeyboardEvent): void {
@@ -177,7 +162,7 @@ function Popover({
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [anchor, pipette, source, onClose]);
+  }, [anchor, source, onClose]);
 
   const popover = (
     <div
@@ -194,7 +179,7 @@ function Popover({
         visibility: pos === null ? 'hidden' : 'visible',
       }}
     >
-      <ColorEditor value={value} onChange={onChange} rgbOnly={rgbOnly} />
+      <ColorEditor value={value} onChange={onChange} rgbOnly={rgbOnly} eyedropper={eyedropper} />
     </div>
   );
 
@@ -212,10 +197,12 @@ export function ColorEditor({
   value,
   onChange,
   rgbOnly = false,
+  eyedropper,
 }: {
   value: string | null;
   onChange: (hex: string) => void;
   rgbOnly?: boolean;
+  eyedropper?: ColorPickerProps['eyedropper'];
 }): JSX.Element {
   // Only the position of the controls needs a starting point for an unset swatch.
   const initialColour = value ?? '#FFFFFF';
@@ -305,27 +292,41 @@ export function ColorEditor({
       )}
 
       {/* Hex (accepts #RRGGBB or #RRGGBBAA) */}
-      <input
-        type="text"
-        defaultValue={hexLabel}
-        placeholder={value === null ? 'None' : undefined}
-        key={hexLabel}
-        aria-label="Hex colour value"
-        onFocus={(e) => e.currentTarget.select()}
-        onBlur={(e) => {
-          const v = e.target.value.trim();
-          const hex = v.startsWith('#') ? v : `#${v}`;
-          if ((!rgbOnly || hex.length === 7) && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) {
-            const next = hexToHsva(hex);
-            setHsva(next);
-            onChange(hex.toUpperCase());
-          } else if (rgbOnly) e.currentTarget.value = hexLabel;
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        }}
-        className={s.hexInput}
-      />
+      <div className={s.hexRow}>
+        {eyedropper && (
+          <Control
+            aria-label="Eyedropper"
+            title={eyedropper.sampling ? 'Stop sampling' : 'Sample a colour from Original'}
+            aria-pressed={eyedropper.sampling}
+            selected={eyedropper.sampling}
+            variant="secondary"
+            onClick={() => eyedropper.onSamplingChange(!eyedropper.sampling)}
+          >
+            <Icon icon={Pipette} size={16} />
+          </Control>
+        )}
+        <input
+          type="text"
+          defaultValue={hexLabel}
+          placeholder={value === null ? 'None' : undefined}
+          key={hexLabel}
+          aria-label="Hex colour value"
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={(e) => {
+            const v = e.target.value.trim();
+            const hex = v.startsWith('#') ? v : `#${v}`;
+            if ((!rgbOnly || hex.length === 7) && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) {
+              const next = hexToHsva(hex);
+              setHsva(next);
+              onChange(hex.toUpperCase());
+            } else if (rgbOnly) e.currentTarget.value = hexLabel;
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+          }}
+          className={s.hexInput}
+        />
+      </div>
     </>
   );
 }

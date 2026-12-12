@@ -9,8 +9,10 @@
 - [x] Verify Escape dismisses the color picker and preserves the editor after entering a color.
 - [x] Show **Crop or remove backgrounds…** in the sequence dialog and use the same title in the editor.
 - [x] Start with **None**, support **Clear background colour** and preserve source colors until a selection is made.
-- [x] Enable repeated sampling only while the picker is open through the **Background colour** swatch or **Eyedropper**. Keep **Original** unobstructed.
-- [x] Append a selectable swatch for each sample, including repeated colors, and edit or clear only the active swatch.
+- [x] Put **Eyedropper** inside the picker, off by default and disarmed on dismissal. Keep **Original** unobstructed.
+- [x] Open an empty picker with **Add colour**, create one swatch on first choice and cancel an untouched addition.
+- [x] Deselect the active palette chip on a second click, end editing and hide the area overlay.
+- [x] Replace the selected swatch on manual edits or subsequent samples, keeping its area and custom settings. Require **Add colour** for another entry.
 - [x] Share tolerance, edge softness and scope by default and support **Custom settings**.
 - [x] Allow drawing, moving, resizing and clearing a relative rectangle per swatch independently of crop, with pixel inputs during area editing.
 - [x] Test connectivity on the original frame separately for each color, limit its output to its area and apply the strongest removal once before cropping.
@@ -30,11 +32,14 @@
 - [x] Verify crop position across different frame sizes and crop-only output.
 - [x] Verify edge connectivity is based on the full frame when combining keying with crop.
 - [x] Verify the entry label and editor title, default **None**, explicit color selection and clearing, including preview and PNG alpha.
-- [x] Verify both triggers, repeated sampling, closed-picker clicks, crop gestures and retention of all swatches after dismissal by trigger, Escape or an outside click.
-- [x] Verify manual entry at **None**, active swatch editing and deletion, repeated colors and independent areas across frame sizes.
+- [x] Verify ordinary clicks and crop gestures never sample, the eyedropper starts off in the picker and Escape or outside dismissal disarms it.
+- [x] Verify cancelling an empty **Add colour** preserves all swatches and prepared output. Check that the first choice adds one swatch and later samples or manual edits replace it, preserving area and custom settings.
+- [x] Verify deselection and reselection preserve the palette, active effects, area settings and prepared PNGs. Confirm **Clear background colour** still removes only the active entry.
+- [x] Verify existing swatch editing and deletion, explicit additions of identical colors and independent areas across frame sizes.
 - [x] Verify custom settings start from the shared values, remain independent and return to current shared values without resetting the area.
 - [x] Verify per-color edge connectivity and the original alpha under overlapping, feathered and duplicate samples in preview and PNGs.
 - [x] Verify frame controls, position, synchronized previews, endpoint and single-frame limits, and preservation of colors, areas, crop, zoom and prepared PNGs during navigation.
+- [x] Verify **Result zoom** at **Fit**, **2×** and **4×**, independent scrolling and stable preview frames with and without crop. Confirm that the original view, palette, removal settings, crop and prepared PNGs remain unchanged.
 - [x] Verify the result background across frame and crop changes, checkerboard reset and retention of original colors, palette and prepared PNGs with alpha.
 - [x] Verify the enclosed sample notice and that **Use all matching pixels** removes the sample without another selection.
 - [x] Verify the **Fit**, **2×** and **4×** steps and button limits, exact color sampling after scrolling the magnified Original preview, pointer resize and

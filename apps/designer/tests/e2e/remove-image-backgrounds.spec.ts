@@ -15,14 +15,20 @@ async function openBackgroundTool(page: Page, selection: Locator): Promise<Locat
   return page.getByRole('dialog', { name: 'Crop or remove backgrounds', exact: true });
 }
 
-async function enableSampling(dialog: Locator): Promise<Locator> {
-  const eyedropper = dialog.getByRole('button', { name: 'Eyedropper', exact: true });
+async function enableSampling(dialog: Locator, trigger = 'Add colour'): Promise<Locator> {
+  await dialog.getByRole('button', { name: trigger, exact: true }).click();
+  const picker = dialog.page().getByRole('dialog', { name: 'Colour picker', exact: true });
+  const eyedropper = picker.getByRole('button', { name: 'Eyedropper', exact: true });
+  await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
+  if (trigger === 'Add colour') {
+    await expect(picker.getByRole('textbox', { name: 'Hex colour value' })).toHaveValue('');
+  }
   await eyedropper.click();
   await expect(eyedropper).toHaveAttribute('aria-pressed', 'true');
   return dialog.getByRole('button', { name: 'Original image', exact: true }).locator('canvas');
 }
 
-async function enterColour(page: Page, dialog: Locator, hex: string, name = 'Background colour') {
+async function enterColour(page: Page, dialog: Locator, hex: string, name = 'Add colour') {
   await dialog.getByRole('button', { name, exact: true }).click();
   const field = page.getByRole('textbox', { name: 'Hex colour value' });
   await field.fill(hex);
@@ -127,21 +133,148 @@ async function thumbnailPixels(thumbnail: Locator) {
   });
 }
 
-async function prepareAndReadPng(page: Page, dialog: Locator, filename: string) {
+async function preparePng(page: Page, dialog: Locator) {
   await page.evaluate(() => {
     Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: undefined });
   });
   await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
+}
+
+async function prepareAndReadPng(page: Page, dialog: Locator, filename: string) {
+  await preparePng(page, dialog);
+  return pngPixels(page, await downloadPreparedPng(page, dialog, filename));
+}
+
+async function downloadPreparedPng(page: Page, dialog: Locator, filename: string) {
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     dialog.getByRole('button', { name: 'Download PNG ZIP' }).click(),
   ]);
   const png = await readZipEntry(new Uint8Array(await readFile(await download.path())), filename);
   if (png === undefined) throw new Error('Missing prepared PNG: ' + filename);
-  return pngPixels(page, png);
+  return png;
 }
 
 test.describe('D-224 — remove a shared image background', () => {
+  test('zooms and scrolls the cropped result independently while keeping the prepared PNG', async ({
+    app,
+    page,
+  }) => {
+    await app.newProject('Independent result zoom');
+    const file = await fixture(page, 'detail.png', 1280, 720);
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [file]);
+    const dialog = await openBackgroundTool(page, selection);
+    const sourceFrame = dialog.getByTestId('original-preview-frame');
+    const resultFrame = dialog.getByTestId('result-preview-frame');
+    const original = sourceFrame.locator('canvas');
+    const result = resultFrame.getByRole('img', { name: 'Transparent preview' });
+    const sourceZoom = dialog.getByRole('group', { name: 'Original zoom', exact: true });
+    const resultZoom = dialog.getByRole('group', { name: 'Result zoom', exact: true });
+    const zoomIn = resultZoom.getByRole('button', { name: 'Zoom result in', exact: true });
+    const zoomOut = resultZoom.getByRole('button', { name: 'Zoom result out', exact: true });
+    const geometry = () =>
+      Promise.all([sourceFrame, resultFrame, sourceZoom, resultZoom].map((el) => el.boundingBox()));
+    await expect(zoomIn.locator('svg')).toBeVisible();
+    await expect(zoomOut.locator('svg')).toBeVisible();
+    await expect(zoomOut).toBeDisabled();
+    await expect(resultZoom.getByText('Fit', { exact: true })).toBeVisible();
+    await expect(result).toHaveAttribute('width', '640');
+    const initial = await geometry();
+    const fit = await original.boundingBox();
+    if (!fit) throw new Error('The original image is missing');
+    await zoomIn.click();
+    await expect(resultZoom.getByText('2×', { exact: true })).toBeVisible();
+    await expect(result).toHaveAttribute('width', '1280');
+    await expect(sourceZoom.getByText('Fit', { exact: true })).toBeVisible();
+    await expect(original).toHaveAttribute('width', '640');
+    expect(await original.boundingBox()).toEqual(fit);
+    expect(await geometry()).toEqual(initial);
+    await zoomOut.click();
+    await expect(result).toHaveAttribute('width', '640');
+    await enterColour(page, dialog, 'FF0000');
+    const tolerance = dialog.getByLabel('Tolerance', { exact: true });
+    await tolerance.fill('35');
+    await dialog.getByRole('button', { name: 'Limit to area' }).click();
+    const source = await original.boundingBox();
+    if (!source) throw new Error('Missing source for colour area');
+    await page.mouse.move(source.x + source.width * 0.3, source.y + source.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(source.x + source.width * 0.7, source.y + source.height * 0.7, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    await dialog.getByRole('button', { name: 'Done editing area' }).click();
+    await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
+    const crop = { W: '960', H: '540', X: '2', Y: '2' };
+    for (const [axis, value] of Object.entries(crop)) {
+      await dialog.getByLabel('Crop ' + axis, { exact: true }).fill(value);
+    }
+    await expect(result).toHaveAttribute('width', '480');
+    await preparePng(page, dialog);
+    const png = await downloadPreparedPng(page, dialog, file.name);
+    expect(await pngPixels(page, png)).toMatchObject({
+      width: 960,
+      height: 540,
+      origin: [255, 0, 0, 255],
+      subject: [0, 0, 255, 128],
+    });
+
+    async function scrollImage(frame: Locator, canvas: Locator) {
+      const start = await canvas.boundingBox();
+      if (!start) throw new Error('Missing scrollable image');
+      await frame.hover();
+      await page.mouse.wheel(100, 60);
+      await expect.poll(async () => (await canvas.boundingBox())?.x).toBeLessThan(start.x);
+      await expect.poll(async () => (await canvas.boundingBox())?.y).toBeLessThan(start.y);
+    }
+    await sourceZoom.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(original).toHaveAttribute('width', '1280');
+    await expect(resultZoom.getByText('Fit', { exact: true })).toBeVisible();
+    await scrollImage(sourceFrame, original);
+    const sourcePosition = await original.boundingBox();
+    const area = dialog.getByTestId('colour-area-outline');
+    await expect(area).toBeVisible();
+    const areaPosition = await area.boundingBox();
+    const cropped = await geometry();
+    const fittedResult = await result.boundingBox();
+    if (!fittedResult) throw new Error('Missing cropped result');
+    for (const level of [2, 4]) {
+      await zoomIn.click();
+      await expect(resultZoom.getByText(String(level) + '×', { exact: true })).toBeVisible();
+      await expect(result).toHaveAttribute('width', '960');
+      await expect(result).toHaveAttribute('height', '540');
+      await expect.poll(() => alpha(result, 638, 358)).toBe(0);
+      await expect.poll(() => alpha(result, 2, 2)).toBe(128);
+      await expect
+        .poll(async () => (await result.boundingBox())?.width)
+        .toBeGreaterThan(fittedResult.width * (level - 1));
+      expect(await geometry()).toEqual(cropped);
+    }
+    await expect(zoomIn).toBeDisabled();
+    await scrollImage(resultFrame, result);
+    await expect(sourceZoom.getByText('2×', { exact: true })).toBeVisible();
+    expect(await original.boundingBox()).toEqual(sourcePosition);
+    expect(await area.boundingBox()).toEqual(areaPosition);
+    await expect(dialog.getByRole('button', { name: 'Colour 1 #FF0000' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(tolerance).toHaveValue('35');
+    for (const [axis, value] of Object.entries(crop)) {
+      await expect(dialog.getByLabel('Crop ' + axis, { exact: true })).toHaveValue(value);
+    }
+    await expect(dialog.getByRole('button', { name: 'Import images' })).toBeEnabled();
+    expect(await downloadPreparedPng(page, dialog, file.name)).toEqual(png);
+    await zoomOut.click();
+    await expect(resultZoom.getByText('2×', { exact: true })).toBeVisible();
+    await zoomOut.click();
+    await expect(resultZoom.getByText('Fit', { exact: true })).toBeVisible();
+    await expect(zoomOut).toBeDisabled();
+    expect(await geometry()).toEqual(cropped);
+    expect(await original.boundingBox()).toEqual(sourcePosition);
+  });
+
   test('changes the preview background alone, including after preparing PNGs', async ({
     app,
     page,
@@ -265,7 +398,7 @@ test.describe('D-224 — remove a shared image background', () => {
 
     await scope.selectOption('all');
     await green.click();
-    await enterColour(page, dialog, '0000FF');
+    await enterColour(page, dialog, '0000FF', 'Background colour');
     const blue = dialog.getByRole('button', { name: 'Colour 1 #0000FF', exact: true });
     await expect(blue).toHaveAttribute('aria-pressed', 'true');
     await expect(green).toHaveCount(0);
@@ -295,8 +428,17 @@ test.describe('D-224 — remove a shared image background', () => {
     await expect.poll(() => alpha(processed, 4, 4)).toBe(48);
     const original = await enableSampling(dialog);
     await original.click({ position: { x: 20, y: 20 } });
+    const swatches = dialog.getByRole('group', { name: 'Selected colours' }).getByRole('button');
+    await expect(swatches).toHaveCount(2);
+    await expect(swatches.last()).toHaveAccessibleName('Colour 2 #FF0000');
+    await expect.poll(() => alpha(processed, 2, 2)).toBe(0);
+    const hex = page.getByRole('textbox', { name: 'Hex colour value' });
+    await hex.fill('0000FA');
+    await hex.press('Enter');
+    await expect(swatches).toHaveCount(2);
+    await expect(swatches.last()).toHaveAccessibleName('Colour 2 #0000FA');
+    await expect.poll(() => alpha(processed, 2, 2)).toBe(255);
     await page.keyboard.press('Escape');
-    await enterColour(page, dialog, '0000FA');
     await expect(dialog.getByRole('button', { name: 'Colour 2 #0000FA' })).toBeVisible();
     await expect.poll(() => alpha(processed, 4, 4)).toBe(48);
     expect(await prepareAndReadPng(page, dialog, file.name)).toMatchObject({ sourceAlpha: 48 });
@@ -315,6 +457,8 @@ test.describe('D-224 — remove a shared image background', () => {
     const processed = dialog.getByRole('img', { name: 'Transparent preview' });
     const original = await enableSampling(dialog);
     await original.click({ position: { x: 40, y: 40 } });
+    await page.keyboard.press('Escape');
+    await enableSampling(dialog);
     await original.click({ position: { x: 100, y: 40 } });
     await page.keyboard.press('Escape');
     const left = dialog.getByRole('button', { name: 'Colour 1 #FF0000', exact: true });
@@ -356,6 +500,51 @@ test.describe('D-224 — remove a shared image background', () => {
     await expect.poll(() => alpha(processed, 80, 40)).toBe(255);
     await expect.poll(() => alpha(processed, 100, 40)).toBe(0);
     await expect.poll(() => alpha(processed, 128, 40)).toBe(255);
+
+    // Both samples initially have the same red. Editing the first must keep its own area.
+    const swatches = dialog.getByRole('group', { name: 'Selected colours' }).getByRole('button');
+    const custom = dialog.getByRole('checkbox', { name: 'Custom settings' });
+    const tolerance = dialog.getByLabel('Tolerance', { exact: true });
+    const softness = dialog.getByLabel('Edge softness', { exact: true });
+    const scope = dialog.getByRole('combobox', { name: 'Remove from' });
+    await left.click();
+    await custom.check();
+    await tolerance.fill('32');
+    await softness.fill('6');
+    await scope.selectOption('all');
+    async function expectLeftSettings() {
+      await expect(swatches).toHaveCount(2);
+      await expect(swatches.first()).toHaveAttribute('aria-pressed', 'true');
+      await expect(right).toHaveAttribute('aria-pressed', 'false');
+      await expect(custom).toBeChecked();
+      await expect(tolerance).toHaveValue('32');
+      await expect(softness).toHaveValue('6');
+      await expect(scope).toHaveValue('all');
+      await edit.click();
+      await expect(dialog.getByLabel('Area X', { exact: true })).toHaveValue('24');
+      await expect(dialog.getByLabel('Area Y', { exact: true })).toHaveValue('20');
+      await expect(dialog.getByLabel('Area W', { exact: true })).toHaveValue('32');
+      await expect(dialog.getByLabel('Area H', { exact: true })).toHaveValue('48');
+      await done.click();
+    }
+
+    await enableSampling(dialog, 'Background colour');
+    await original.click({ position: { x: 4.5, y: 4.5 } });
+    await page.keyboard.press('Escape');
+    await expect(swatches.first()).toHaveAccessibleName('Colour 1 #0000FF');
+    await expectLeftSettings();
+    await expect.poll(() => alpha(processed, 4, 4)).toBe(128);
+    await expect.poll(() => alpha(processed, 40, 40)).toBe(255);
+    await expect.poll(() => alpha(processed, 100, 40)).toBe(0);
+    await enterColour(page, dialog, 'FF0000', 'Background colour');
+    await expect(left).toHaveAttribute('aria-pressed', 'true');
+    await expectLeftSettings();
+    await expect.poll(() => alpha(processed, 40, 40)).toBe(0);
+    await expect.poll(() => alpha(processed, 80, 40)).toBe(255);
+    await expect.poll(() => alpha(processed, 100, 40)).toBe(0);
+    await right.click();
+    await expect(custom).not.toBeChecked();
+    await expect(scope).toHaveValue('edges');
     await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
     await dialog.getByLabel('Crop W', { exact: true }).fill('116');
     await dialog.getByLabel('Crop H', { exact: true }).fill('30');
@@ -378,7 +567,6 @@ test.describe('D-224 — remove a shared image background', () => {
       await expect.poll(() => alpha(processed, 96 * scale, 0)).toBe(255);
     }
     await checkAreas(1);
-    const custom = dialog.getByRole('checkbox', { name: 'Custom settings' });
     await custom.check();
     await custom.uncheck();
     await checkAreas(1);
@@ -389,6 +577,39 @@ test.describe('D-224 — remove a shared image background', () => {
       height: 60,
       backdrop: 0,
     });
+
+    // Deselecting stops area editing, leaving both removal keys and the batch intact.
+    const outline = dialog.getByTestId('colour-area-outline');
+    const zip = dialog.getByRole('button', { name: 'Download PNG ZIP' });
+    await left.click();
+    await expect(left).toHaveAttribute('aria-pressed', 'true');
+    await expect(outline).toBeVisible();
+    await edit.click();
+    await expect(rect).toBeVisible();
+    await left.click();
+    await expect(left).toHaveAttribute('aria-pressed', 'false');
+    await expect(right).toHaveAttribute('aria-pressed', 'false');
+    await expect(swatches).toHaveCount(2);
+    await expect(dialog.getByText('None', { exact: true })).toBeVisible();
+    await expect(custom).toBeDisabled();
+    await expect(rect).toHaveCount(0);
+    await expect(outline).toHaveCount(0);
+    await expect(done).toHaveCount(0);
+    await expect(limit).toBeDisabled();
+    await checkAreas(2);
+    await expect(zip).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: 'Import images' })).toBeEnabled();
+    await left.click();
+    await expect(left).toHaveAttribute('aria-pressed', 'true');
+    await expect(outline).toBeVisible();
+    await expect(edit).toBeVisible();
+    await expect(custom).toBeChecked();
+    await expect(tolerance).toHaveValue('32');
+    await expect(softness).toHaveValue('6');
+    await expect(scope).toHaveValue('all');
+    await checkAreas(2);
+    await expect(zip).toBeEnabled();
+    await right.click();
     await dialog.getByRole('button', { name: 'Entire image', exact: true }).click();
     await expect.poll(() => alpha(processed, 64, 0)).toBe(0);
     await dialog.getByRole('button', { name: 'Clear background colour' }).click();
@@ -437,7 +658,8 @@ test.describe('D-224 — remove a shared image background', () => {
     await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
     const cropW = dialog.getByLabel('Crop W', { exact: true });
     await cropW.fill('32');
-    await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    const zoom = dialog.getByRole('group', { name: 'Original zoom', exact: true });
+    await zoom.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
 
     async function checkFrame(position: number, width: number, backdropAlpha: number) {
@@ -447,7 +669,7 @@ test.describe('D-224 — remove a shared image background', () => {
       await expect(processed).toHaveAttribute('width', String(width / 2));
       await expect.poll(() => alpha(processed, 0, 0)).toBe(backdropAlpha);
       await expect(cropW).toHaveValue(String(width / 2));
-      await expect(dialog.getByText('2×', { exact: true })).toBeVisible();
+      await expect(zoom.getByText('2×', { exact: true })).toBeVisible();
       await expect(dialog.getByText('#00FF00', { exact: true })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Download PNG ZIP' })).toBeEnabled();
     }
@@ -494,15 +716,47 @@ test.describe('D-224 — remove a shared image background', () => {
     };
     expect(await prepareAndReadPng(page, dialog, file.name)).toEqual(source);
 
-    await dialog.getByRole('button', { name: 'Background colour', exact: true }).click();
-    const hex = page.getByRole('textbox', { name: 'Hex colour value' });
+    const add = dialog.getByRole('button', { name: 'Add colour', exact: true });
+    const swatches = dialog.getByRole('group', { name: 'Selected colours' }).getByRole('button');
+    const picker = page.getByRole('dialog', { name: 'Colour picker', exact: true });
+    const hex = picker.getByRole('textbox', { name: 'Hex colour value' });
+    const original = dialog.getByRole('button', { name: 'Original image' }).locator('canvas');
+    const zip = dialog.getByRole('button', { name: 'Download PNG ZIP' });
+    async function cancelAddition(count: number, expectedAlpha: number) {
+      await add.click();
+      await expect(hex).toHaveValue('');
+      await expect(picker.getByRole('button', { name: 'Eyedropper' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await original.click({ position: { x: 2.5, y: 2.5 } });
+      await expect(picker).toBeVisible();
+      await expect(hex).toHaveValue('');
+      await expect(swatches).toHaveCount(count);
+      await expect.poll(() => alpha(processed, 0, 0)).toBe(expectedAlpha);
+      await expect.poll(() => alpha(processed, 2, 2)).toBe(255);
+      await page.keyboard.press('Escape');
+      await expect(picker).toHaveCount(0);
+      await expect(swatches).toHaveCount(count);
+      await expect(zip).toBeEnabled();
+    }
+    await cancelAddition(0, 255);
+    await expect(none).toBeVisible();
+    await add.click();
     await expect(hex).toHaveValue('');
     await hex.fill('FFFFFF');
     await hex.press('Enter');
+    await expect(swatches).toHaveCount(1);
+    await expect(swatches.first()).toHaveAccessibleName('Colour 1 #FFFFFF');
     await page.keyboard.press('Escape');
     await expect(dialog.getByText('#FFFFFF', { exact: true })).toBeVisible();
     await expect.poll(() => alpha(processed, 0, 0)).toBe(0);
-    await expect(dialog.getByRole('button', { name: 'Download PNG ZIP' })).toHaveCount(0);
+    await expect(zip).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
+    await cancelAddition(1, 0);
+    await expect(swatches.first()).toHaveAccessibleName('Colour 1 #FFFFFF');
+    await expect(swatches.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByText('#FFFFFF', { exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
     await dialog.getByLabel('Crop W', { exact: true }).fill('6');
     await expect(processed).toHaveAttribute('width', '6');
@@ -537,8 +791,15 @@ test.describe('D-224 — remove a shared image background', () => {
     await expect(protectedSample).toBeVisible();
     await expect.poll(() => alpha(processed, 0, 0)).toBe(0);
     await expect.poll(() => alpha(processed, 3, 3)).toBe(255);
-    await dialog.getByRole('button', { name: 'Eyedropper', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Colour picker' })).toHaveCount(0);
+    const picker = page.getByRole('dialog', { name: 'Colour picker', exact: true });
+    const eyedropper = picker.getByRole('button', { name: 'Eyedropper', exact: true });
+    await eyedropper.click();
+    await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
+    await original.click({ position: { x: 2.5, y: 2.5 } });
+    await expect(dialog.getByRole('button', { name: 'Colour 1 #00FF00' })).toBeVisible();
+    await expect(protectedSample).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Use all matching pixels' }).click();
     await expect(removeFrom).toHaveValue('all');
     await expect(protectedSample).toHaveCount(0);
@@ -598,11 +859,12 @@ test.describe('D-224 — remove a shared image background', () => {
 
     await frame.selectOption('1');
     await expect(processed).toHaveAttribute('width', '640');
-    await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click();
-    await expect(dialog.getByText('2×', { exact: true })).toBeVisible();
+    const zoom = dialog.getByRole('group', { name: 'Original zoom', exact: true });
+    await zoom.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(zoom.getByText('2×', { exact: true })).toBeVisible();
     await expect(original).toHaveAttribute('width', '701');
-    await dialog.getByRole('button', { name: 'Zoom out', exact: true }).click();
-    await expect(dialog.getByText('Fit', { exact: true })).toBeVisible();
+    await zoom.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(zoom.getByText('Fit', { exact: true })).toBeVisible();
     await expect(original).toHaveAttribute('width', '640');
     await dialog.getByRole('button', { name: 'Prepare PNGs' }).click();
     await expect(dialog.getByText('PNGs ready.', { exact: true })).toBeVisible();

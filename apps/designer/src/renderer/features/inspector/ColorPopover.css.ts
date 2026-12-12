@@ -45,8 +45,15 @@ export const popover = style({
   touchAction: 'none',
 });
 
-export const hexInput = style({
+export const hexRow = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.4rem',
   marginTop: '0.55rem',
+});
+
+export const hexInput = style({
+  minWidth: 0,
   width: '100%',
   background: '#24273d',
   color: colors.text,

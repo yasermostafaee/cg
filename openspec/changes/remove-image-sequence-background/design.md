@@ -8,9 +8,13 @@ Treat the batch as a set of source files. Sort the available frames in natural f
 
 Use the same frame index for the **Preview frame** selector, position and **First frame**, **Previous frame** and **Next frame** buttons. Display the position starting at one. Disable each button when it has no destination, including all three for a single frame. Navigation changes the two previews and preserves the palette, color areas, relative crop, zoom and any prepared PNGs.
 
-Start with **Remove matching colour** enabled, the picker closed and the palette empty (**None**). Skip removal for the preview and full-resolution batch until the author samples a color or sets one directly. Each sample adds a separate swatch, even when two have identical values. Manual input edits the active swatch or creates the first one. **Clear background colour** removes only the active swatch. Removing the last one restores **None** and keeps the crop. Changes to colors, areas or removal settings invalidate previously prepared PNGs.
+Start with **Remove matching colour** enabled, the picker closed and the palette empty (**None**). Skip removal for the preview and full-resolution batch until a color is chosen. **Add colour** opens an empty picker. Defer creating a swatch until the first manual choice or sample. Closing the empty picker cancels the addition and keeps any prepared PNGs. Subsequent choices edit that same entry, preserving its area and custom settings. To create another entry, even with an identical value, use **Add colour** again.
 
-Use the **Background colour** swatch and adjacent **Eyedropper** to open the same picker. Keep it clear of **Original** and treat the preview and its crop controls as part of the active picker. Only a stationary image click while the picker is open samples a color, including inside the crop. Moving or resizing the crop works whether the picker is open or closed and leaves the palette unchanged. Keep the picker open for repeated sampling and crop gestures. Using the same trigger again, pressing Escape or clicking outside both the picker and **Original** stops sampling and keeps all swatches.
+Keep palette selection separate from the entries used to process the images. Clicking the active chip again ends editing, clears the selection and hides its area overlay. All entries continue to contribute to the result. Selecting the chip again restores its controls with the same area and settings. Neither action invalidates prepared PNGs.
+
+Opening an existing **Background colour** swatch edits its value directly. **Clear background colour** removes only the active swatch. Removing the last one restores **None** and keeps the crop. Changes to colors, areas or removal settings invalidate previously prepared PNGs.
+
+Place the **Eyedropper** toggle inside the picker and reset it to off on every opening. Keep the picker clear of **Original**. Sample only on a stationary image click while the eyedropper is enabled, including inside the crop. Moving or resizing the crop works whether the picker is open or closed and leaves the palette unchanged. Keep the picker open for repeated sampling and crop gestures. Escape or outside dismissal closes the picker and disarms the eyedropper. Ordinary image clicks leave the palette unchanged.
 
 Each entry initially follows the shared tolerance, edge softness and removal scope. Enabling **Custom settings** copies the current shared values into that entry. It keeps those values independently until the author disables the option, which restores the current shared settings. Each color retains its own area across both modes.
 
@@ -26,7 +30,7 @@ Identify the active removal scope beside the control. If **Connected to edges** 
 
 Keep **Preview background colour** and **Checkerboard** in the result caption. Start each editor session with a checkerboard. Draw the chosen backdrop behind the result only, including after applying a crop or switching frames. Keep this display choice separate from the source pixels, removal palette, PNG conversion and prepared output state.
 
-Size both preview frames from the available panel width and viewport height. Only the original image scrolls.
+Size both preview frames from the available panel width and viewport height. Give each frame its own zoom and scroll position.
 Keep the preview mounted while decoding the next frame or zoom level, with sampling paused until it is ready.
 
 Place crop labels and pixel inputs on separate grid rows. Center **Reset crop** on the input row.
@@ -41,6 +45,8 @@ off **Remove matching colour** keeps only the crop operation.
 The Original preview shows the current level between **Zoom out** and **Zoom in** icons. Step through **Fit**, **2×** and **4×** and disable each button at its limit. Zoomed views use a higher-resolution preview raster
 and map pointer sampling within the scrolled image to that raster. Zoom controls the preview
 view only. The batch still uses the palette, color areas, normalized crop and source dimensions.
+
+Use a separate **Result zoom** group with **Zoom result out** and **Zoom result in** icons and a **Fit**, **2×** or **4×** indicator. Magnify the processed result inside its fixed frame, including after a crop. Its view controls leave the original view, sampling coordinates, removal settings, crop, conversion and prepared PNGs untouched.
 
 Decode and encode frames one at a time. Show progress and allow the author to cancel the batch.
 **Prepare PNGs** retains the resulting files. **Import images** passes them to the ordinary

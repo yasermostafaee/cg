@@ -703,14 +703,14 @@
               "ar": "يعرض العدّاد بجانب قائمة Preview frame رقم الإطار الحالي والعدد الإجمالي. انتقل إلى الإطار الأول أو السابق أو التالي مع الاحتفاظ بالإعدادات وصور PNG الجاهزة."
             },
             {
-              "fa": "با قطره‌چکان چند رنگ را به پالت اضافه کنید. با بستن پنجره، نمونه‌گیری متوقف می‌شود و همهٔ رنگ‌ها می‌مانند. هر رنگ را جداگانه ویرایش یا حذف کنید. با Custom settings حساسیت، نرمی لبه و شیوهٔ حذف را برای همان رنگ تنظیم کنید.",
-              "en": "Use the eyedropper to add multiple colors to a palette. Closing the picker stops sampling and keeps all colors. Edit or remove individual swatches. Custom settings lets you adjust tolerance, edge softness and removal scope for one color.",
-              "ar": "استخدم القطّارة لإضافة عدّة ألوان إلى اللوحة. يتوقّف أخذ العيّنات عند إغلاق المنتقي وتبقى جميع الألوان. يمكنك تعديل كل لون أو حذفه على حدة. يتيح لك Custom settings ضبط التفاوت ونعومة الحواف ونطاق الإزالة لكل لون."
+              "fa": "برای هر رنگ تازه Add colour را بزنید. با روشن کردن قطره‌چکان داخل پنجرهٔ انتخاب رنگ می‌توانید از تصویر نمونه بگیرید. نمونه‌های بعدی رنگ فعال را عوض می‌کنند و محدوده و تنظیمات اختصاصی آن را حفظ می‌کنند. با Custom settings حساسیت، نرمی لبه و شیوهٔ حذف هر رنگ را تنظیم کنید.",
+              "en": "Choose Add colour for each new swatch. Turn on the eyedropper inside the picker to sample from the image. Further samples replace the active color and keep its area and custom settings. Use Custom settings to set tolerance, edge softness and removal scope for one color.",
+              "ar": "اختر Add colour لإضافة كل لون جديد. فعّل القطّارة داخل المنتقي لأخذ عيّنة من الصورة. تستبدل العيّنات اللاحقة اللون النشط مع الاحتفاظ بمنطقته وإعداداته المخصّصة. استخدم Custom settings لضبط التفاوت ونعومة الحواف ونطاق الإزالة لكل لون."
             },
             {
-              "fa": "با Limit to area حذف هر رنگ را به یک مستطیل محدود کنید. برای حذف همان رنگ از چند قسمت، چند بار از آن نمونه بگیرید. این محدوده‌ها روی همهٔ فریم‌ها اعمال می‌شوند و کادر برش را تغییر نمی‌دهند.",
-              "en": "Use Limit to area to restrict each color to a rectangle. Sample the same color more than once to remove it in several places. These areas apply to all frames and keep the crop unchanged.",
-              "ar": "استخدم Limit to area لحصر إزالة كل لون في مستطيل. خذ عدّة عيّنات من اللون نفسه لإزالته من مواضع مختلفة. تنطبق المناطق على جميع الإطارات ويبقى الاقتصاص كما هو."
+              "fa": "با Limit to area حذف هر رنگ را به یک مستطیل محدود کنید. برای حذف یک رنگ از چند قسمت، آن را با Add colour برای هر محدوده جداگانه اضافه کنید. این محدوده‌ها روی همهٔ فریم‌ها اعمال می‌شوند و کادر برش را تغییر نمی‌دهند.",
+              "en": "Use Limit to area to restrict each color to a rectangle. To remove the same color in several places, choose Add colour for each area. These areas apply to all frames and keep the crop unchanged.",
+              "ar": "استخدم Limit to area لحصر إزالة كل لون في مستطيل. لإزالة اللون نفسه من مواضع مختلفة، اختر Add colour لكل منطقة على حدة. تنطبق المناطق على جميع الإطارات ويبقى الاقتصاص كما هو."
             },
             {
               "fa": "برای بررسی شفافیت، پس‌زمینهٔ پیش‌نمایش نتیجه را بین رنگ دلخواه و حالت شطرنجی تغییر دهید. فایل‌های PNG آماده و شفافیت آن‌ها حفظ می‌شوند.",

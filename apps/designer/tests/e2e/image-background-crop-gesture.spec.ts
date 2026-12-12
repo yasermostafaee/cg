@@ -38,22 +38,29 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   const tool = page.getByRole('dialog', { name: 'Crop or remove backgrounds', exact: true });
   const image = tool.getByRole('button', { name: 'Original image', exact: true });
   const original = image.locator('canvas');
-  const eyedropper = tool.getByRole('button', { name: 'Eyedropper', exact: true });
   const picker = page.getByRole('dialog', { name: 'Colour picker', exact: true });
-  const zoomIn = tool.getByRole('button', { name: 'Zoom in', exact: true });
-  const zoomOut = tool.getByRole('button', { name: 'Zoom out', exact: true });
+  const eyedropper = picker.getByRole('button', { name: 'Eyedropper', exact: true });
+  const add = tool.getByRole('button', { name: 'Add colour', exact: true });
+  const edit = tool.getByRole('button', { name: 'Background colour', exact: true });
+  const swatches = tool.getByRole('group', { name: 'Selected colours' }).getByRole('button');
+  const zoom = tool.getByRole('group', { name: 'Original zoom', exact: true });
+  const zoomIn = zoom.getByRole('button', { name: 'Zoom in', exact: true });
+  const zoomOut = zoom.getByRole('button', { name: 'Zoom out', exact: true });
   await expect(zoomIn.locator('svg')).toBeVisible();
   await expect(zoomOut.locator('svg')).toBeVisible();
   await expect(zoomOut).toBeDisabled();
-  await expect(tool.getByText('Fit', { exact: true })).toBeVisible();
+  await expect(zoom.getByText('Fit', { exact: true })).toBeVisible();
   await expect(original).toHaveAttribute('width', '640');
   const fit = await original.boundingBox();
   if (fit === null) throw new Error('The fitted canvas is not visible');
   const sourceFrame = tool.getByTestId('original-preview-frame');
   const resultFrame = tool.getByTestId('result-preview-frame');
-  async function checkSampling() {
-    await expect(eyedropper).toHaveAttribute('aria-pressed', 'true');
+  async function startSampling() {
     await expect(picker).toBeVisible();
+    await expect(eyedropper.locator('svg')).toBeVisible();
+    await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
+    await eyedropper.click();
+    await expect(eyedropper).toHaveAttribute('aria-pressed', 'true');
     const preview = await sourceFrame.boundingBox();
     const popup = await picker.boundingBox();
     if (preview === null || popup === null) throw new Error('Missing sampling controls');
@@ -64,8 +71,7 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
         popup.y + popup.height <= preview.y,
     ).toBe(true);
   }
-  await expect(eyedropper.locator('svg')).toBeVisible();
-  await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Eyedropper', exact: true })).toHaveCount(0);
   await page.mouse.click(fit.x + fit.width / 2, fit.y + fit.height / 2);
   await expect(tool.getByText('None', { exact: true })).toBeVisible();
   await expect(picker).toHaveCount(0);
@@ -81,16 +87,18 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   });
 
   await zoomIn.click();
-  await expect(tool.getByText('2×', { exact: true })).toBeVisible();
+  await expect(zoom.getByText('2×', { exact: true })).toBeVisible();
   await expect(original).toHaveAttribute('width', '1200');
   expect(await frameGeometry()).toEqual(beforeZoom);
   await zoomIn.click();
-  await expect(tool.getByText('4×', { exact: true })).toBeVisible();
+  await expect(zoom.getByText('4×', { exact: true })).toBeVisible();
   await expect(zoomIn).toBeDisabled();
   await expect(original).toHaveAttribute('width', '1200');
   expect(await frameGeometry()).toEqual(beforeZoom);
-  await eyedropper.click();
-  await checkSampling();
+  await add.click();
+  await expect(picker.getByRole('textbox', { name: 'Hex colour value' })).toHaveValue('');
+  await expect(swatches).toHaveCount(0);
+  await startSampling();
   await expect(image).toBeEnabled();
   const enlarged = await original.boundingBox();
   if (enlarged === null) throw new Error('The enlarged canvas is not visible');
@@ -99,6 +107,8 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   const sampleY = enlarged.y + (122.5 / 800) * enlarged.height;
   await page.mouse.click(sampleX, sampleY);
   await expect(tool.getByText('#741A3B', { exact: true })).toBeVisible();
+  await expect(swatches).toHaveCount(1);
+  await expect(swatches.first()).toHaveAccessibleName('Colour 1 #741A3B');
   await expect(picker.getByRole('textbox', { name: 'Hex colour value' })).toHaveValue('741A3B');
 
   await page.mouse.wheel(enlarged.width * 0.6, enlarged.height * 0.54);
@@ -116,14 +126,16 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   );
   const swatch = tool.getByText('#265573', { exact: true });
   await expect(swatch).toBeVisible();
+  await expect(swatches).toHaveCount(1);
+  await expect(swatches.first()).toHaveAccessibleName('Colour 1 #265573');
   await expect(picker.getByRole('textbox', { name: 'Hex colour value' })).toHaveValue('265573');
 
   await zoomOut.click();
   await expect(picker).toHaveCount(0);
-  await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
-  await expect(tool.getByText('2×', { exact: true })).toBeVisible();
+  await expect(eyedropper).toHaveCount(0);
+  await expect(zoom.getByText('2×', { exact: true })).toBeVisible();
   await zoomOut.click();
-  await expect(tool.getByText('Fit', { exact: true })).toBeVisible();
+  await expect(zoom.getByText('Fit', { exact: true })).toBeVisible();
   await expect(zoomOut).toBeDisabled();
   await expect(original).toHaveAttribute('width', '640');
   await tool.getByRole('checkbox', { name: 'Crop', exact: true }).check();
@@ -133,8 +145,9 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   await cropRect.click();
   await expect(swatch).toBeVisible();
   await expect(picker).toHaveCount(0);
-  await tool.getByRole('button', { name: 'Background colour', exact: true }).click();
-  await checkSampling();
+  await edit.click();
+  await expect(picker.getByRole('textbox', { name: 'Hex colour value' })).toHaveValue('265573');
+  await startSampling();
   const fitted = await original.boundingBox();
   const handle = await corner.boundingBox();
   if (fitted === null || handle === null)
@@ -162,6 +175,8 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   // The tinted area outside the crop still samples the original pixel.
   await page.mouse.click(fitted.x + 0.9 * fitted.width, fitted.y + 0.9 * fitted.height);
   await expect(tool.getByText('#FFFFFF', { exact: true })).toBeVisible();
+  await expect(swatches).toHaveCount(1);
+  await expect(swatches.first()).toHaveAccessibleName('Colour 1 #FFFFFF');
   expect(await Promise.all(cropFields.map((field) => field.inputValue()))).toEqual(beforeSampling);
   await page.mouse.click(
     fitted.x + (332 / 1200) * fitted.width,
@@ -169,6 +184,8 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   );
   const sampledInCrop = tool.getByText('#AE6919', { exact: true });
   await expect(sampledInCrop).toBeVisible();
+  await expect(swatches).toHaveCount(1);
+  await expect(swatches.first()).toHaveAccessibleName('Colour 1 #AE6919');
   expect(await Promise.all(cropFields.map((field) => field.inputValue()))).toEqual(beforeSampling);
   const resized = await cropRect.boundingBox();
   if (resized === null) throw new Error('The resized crop rectangle is not visible');
@@ -185,9 +202,16 @@ test('D-224 — zoom samples an original-resolution colour and the crop can be r
   await expect(picker).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
+  await expect(eyedropper).toHaveCount(0);
+  await cropRect.click();
+  await expect(sampledInCrop).toBeVisible();
+  await edit.click();
   await expect(eyedropper).toHaveAttribute('aria-pressed', 'false');
   await cropRect.click();
   await expect(sampledInCrop).toBeVisible();
+  await expect(swatches).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
   const reset = tool.getByRole('button', { name: 'Reset crop', exact: true });
   const resetBox = await reset.boundingBox();
   if (resetBox === null) throw new Error('Reset crop is not visible');
