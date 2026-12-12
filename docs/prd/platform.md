@@ -2762,6 +2762,13 @@ was unobtainable.
    The observed pace projects about 18.8 minutes. Runtime now has 21 minutes, Designer has 17,
    and the job cap is 44 minutes, with six minutes for startup, build and reporting.
 
+   **B-492 verification** (`openspec/changes/advance-manual-follow-ruler/`). The one-worker
+   [run 49016182310](https://github.com/yasermostafaee/cg/actions/runs/49016182310/job/150773516970)
+   reached Designer's 20-minute deadline after 539 successes and two recovered retries with
+   33 cases still waiting. At that pace 574 cases take 21.2 minutes. Reserve 25 minutes for
+   Designer, keeping Runtime at 31 and the setup and reporting allowance at six (62 total).
+   Preserve the individual test deadlines, assertions, retries and worker limits.
+
 2. **`--log-order=stream`** on `test:e2e` and `gate:e2e:run`. Output appears as it is produced
    instead of at a completion that may never come, so a hung suite is legible WHILE it hangs.
    `bounded-turbo-cli.mjs` forwards argv verbatim (it rewrites only `--concurrency`), so this needs

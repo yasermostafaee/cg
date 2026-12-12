@@ -400,21 +400,25 @@ test.describe('D-133 — the loop range is authorable and on the timeline', () =
     // rendered position in a translate prefix. Read the picture in screen space instead of
     // asserting that private implementation detail: the known 320 px rectangle also gives us the
     // fitted canvas scale, so this resolves back to scene X.
-    await expect
-      .poll(async () => {
-        const [rendered, frame] = await Promise.all([
-          uncheckedShape.boundingBox(),
-          app.canvas.boundingBox(),
-        ]);
-        if (rendered === null || frame === null || rendered.width === 0) return -Infinity;
-        const fittedScale = rendered.width / 320;
-        return (rendered.x - frame.x) / fittedScale;
-      })
-      .toBeGreaterThan(1_295);
+    const paintedSceneX = async () => {
+      const [rendered, frame] = await Promise.all([
+        uncheckedShape.boundingBox(),
+        app.canvas.boundingBox(),
+      ]);
+      if (rendered === null || frame === null || rendered.width === 0) return -Infinity;
+      const fittedScale = rendered.width / 320;
+      return (rendered.x - frame.x) / fittedScale;
+    };
+    await expect.poll(paintedSceneX).toBeGreaterThan(1_295);
     // Rehearse intentionally has no Pause. Return to authoring and inspect the same once-only
     // terminal picture at frame 100, after the lifecycle assertion above proved the real wrap.
     await transport.getByRole('button', { name: 'Rehearse preview' }).click();
     await app.scrubToFrame(100);
+
+    // The ruler updates before the iframe receives its scrub. Require the
+    // terminal picture again so we cannot click the former frame-zero box.
+    await expect(ruler).toHaveAttribute('aria-valuenow', '100');
+    await expect.poll(paintedSceneX).toBeCloseTo(1_300, 0);
 
     // Hit-test at the box the iframe really paints. The old root-only clock looked hundreds of
     // pixels earlier and could not select this unchecked member at its visible centre.

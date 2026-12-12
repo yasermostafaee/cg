@@ -33,3 +33,10 @@ The Canvas ruler SHALL travel at project rate through authored spans even when a
 - **WHEN** timed playback loops the Middle, repeats a pass or reverses
 - **THEN** the ruler traverses the visible span before any authored wrap
 - **AND** advancing media, nested artwork and native keyframes retain their original timing
+
+#### Scenario: An author scrubs after exiting a mixed Hold
+
+- **GIVEN** one animated shape repeats and another runs its tail once
+- **WHEN** the author leaves Rehearse and scrubs to the terminal frame
+- **THEN** the ruler and painted shape reach that frame
+- **AND** clicking the painted centre selects the shape with the selection handles aligned

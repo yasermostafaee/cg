@@ -159,7 +159,8 @@ function resolveWorkers(): number | undefined {
 // Run 46300605597 hit 26 minutes with 119 cases unrun. Its successful cases
 // plus local timings for the previously untested cases account for over 25
 // minutes before browser startup or retries. Allow 31 minutes for 592 cases.
-// Runtime 31 + Designer 20 + setup/build 6 = 57 minutes in pr.yml.
+// P-038 — run 49016182310 projects 21.2 minutes for all 574 Designer cases.
+// Runtime 31 + Designer 25 + setup/build 6 = 62 minutes in pr.yml.
 const CI_GLOBAL_TIMEOUT_MS = 31 * 60_000;
 
 export default defineConfig({
