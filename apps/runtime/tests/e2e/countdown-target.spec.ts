@@ -69,6 +69,41 @@ const updates = (page: Page): Promise<{ fields?: Record<string, unknown> }[]> =>
     () => (window as unknown as { __updates: { fields?: Record<string, unknown> }[] }).__updates,
   );
 
+for (const [precision, placeholder, digits, expected] of [
+  ['hour', 'HH', '17', '17:00:00'],
+  ['minute', 'HH:MM', '1742', '17:42:00'],
+] as const) {
+  test(
+    'D-141 — import, edit and update a ' + precision + ' precision countdown',
+    async ({ app }) => {
+      const { page, inspector } = app;
+      await app.importVcg(
+        'countdown.vcg',
+        await buildCountdownVcg(TEMPLATE_ID, '2027-02-08T14:12:59+03:30', precision),
+      );
+      await app.selectStackRow(TEMPLATE_ID);
+      await spyOnUpdates(page);
+      const control = await openControl(page, inspector);
+      const time = mask(control, 'time');
+      await expect(time).toHaveAttribute('placeholder', placeholder);
+      await control.getByRole('button', { name: 'Pick a time' }).click();
+      const picker = page.getByRole('dialog', { name: 'Pick a time' });
+      await expect(picker.getByRole('button', { name: 'Hours 17' })).toBeAttached();
+      await expect(picker.getByRole('button', { name: 'Seconds 59' })).toHaveCount(0);
+      await expect(picker.getByRole('button', { name: 'Minutes 42' })).toHaveCount(
+        precision === 'hour' ? 0 : 1,
+      );
+      await page.keyboard.press('Escape');
+      await retype(page, time, digits);
+      await targetDialog(page).getByRole('button', { name: 'Done' }).click();
+      expect(await updates(page)).toHaveLength(0);
+      await app.applyEdits();
+      await expect.poll(async () => (await updates(page)).length).toBe(1);
+      expect(String((await updates(page))[0]?.fields?.['targetTime'])).toContain('T' + expected);
+    },
+  );
+}
+
 test('🔴 a countdown target: two masked inputs, the owner’s refusals, three calendars, both pickers, +5 min, a passed target', async ({
   app,
 }) => {

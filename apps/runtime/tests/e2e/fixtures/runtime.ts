@@ -1709,6 +1709,7 @@ export async function buildBookVcg(templateId = 'tpl-e2e-book'): Promise<Uint8Ar
 export async function buildCountdownVcg(
   templateId = 'tpl-e2e-countdown',
   authorTarget = '2020-01-01T12:00:00+03:30',
+  precision?: 'hour' | 'minute',
 ): Promise<Uint8Array> {
   const scene = fixtureScene();
   const layer = scene.layers[0];
@@ -1745,6 +1746,7 @@ export async function buildCountdownVcg(
       format: 'HH:mm:ss',
       digits: 'persian',
       target: { kind: 'datetime', iso: authorTarget },
+      ...(precision === undefined ? {} : { targetPrecision: precision }),
       afterZero: 'count-past',
     },
   ];

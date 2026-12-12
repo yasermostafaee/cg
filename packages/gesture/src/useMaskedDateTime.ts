@@ -21,6 +21,7 @@ import {
   slotsOfParts,
   slotsOfText,
   stepAtCaret,
+  timeMaskKind,
   toGregorian,
   typeDigit,
   type CalendarDay,
@@ -30,6 +31,7 @@ import {
   type MaskContext,
   type MaskKind,
   type MaskSlots,
+  type TimePrecision,
 } from '@cg/text-shaping';
 
 /**
@@ -49,6 +51,8 @@ export type MaskedMode = 'datetime' | 'timeofday';
 
 export interface MaskedDateTimeOptions {
   mode: MaskedMode;
+  /** Last editable time unit. Lower units are zero on commit. */
+  precision?: TimePrecision | undefined;
   /** The stored value: ISO, or `HH:mm[:ss]`; `''` shows empty inputs. */
   value: string;
   /** Receives every WHOLE, possible value — never a half-typed one. */
@@ -104,8 +108,10 @@ export function masksOfValue(
   calendar: CalendarSystem,
   adjust: number,
   utcOffsetMinutes?: number,
+  precision: TimePrecision = 'second',
 ): Masks {
-  const empty: Masks = { date: emptySlots('date'), time: emptySlots('time') };
+  const time = timeMaskKind(precision);
+  const empty: Masks = { date: emptySlots('date'), time: emptySlots(time) };
   if (value.trim() === '') return empty;
   if (mode === 'timeofday') {
     const t = parseTimeOfDay(value);
@@ -113,7 +119,7 @@ export function masksOfValue(
       const [h = '0', m = '0', s = '0'] = t.split(':');
       return {
         date: emptySlots('date'),
-        time: slotsOfParts('time', { hour: Number(h), minute: Number(m), second: Number(s) }),
+        time: slotsOfParts(time, { hour: Number(h), minute: Number(m), second: Number(s) }),
       };
     }
   }
@@ -121,7 +127,7 @@ export function masksOfValue(
   if (p === null) return empty;
   return {
     date: mode === 'datetime' ? slotsOfParts('date', p) : emptySlots('date'),
-    time: slotsOfParts('time', p),
+    time: slotsOfParts(time, p),
   };
 }
 
@@ -135,8 +141,9 @@ export function valueOfMasks(
   calendar: CalendarSystem,
   adjust: number,
   utcOffsetMinutes?: number,
+  precision: TimePrecision = 'second',
 ): string | null {
-  const t = completeTimeParts(partsOfSlots('time', masks.time), masks.time);
+  const t = completeTimeParts(masks.time, precision);
   if (t === null) return null;
   if (mode === 'timeofday') return formatTimeOfDay(t.hour, t.minute, t.second, t.second !== 0);
   const d = partsOfSlots('date', masks.date);
@@ -151,21 +158,30 @@ export function valueOfMasks(
 
 type TimeParts = Pick<DateTimeParts, 'hour' | 'minute' | 'second'>;
 
-function completeTimeParts(parts: Partial<TimeParts>, slots: MaskSlots): TimeParts | null {
-  const { hour, minute, second } = parts;
-  if (hour === undefined || minute === undefined) return null;
-  if (second === undefined && partState('time', slots, 'second') !== 'empty') return null;
-  return { hour, minute, second: second ?? 0 };
+function completeTimeParts(slots: MaskSlots, precision: TimePrecision): TimeParts | null {
+  const kind = timeMaskKind(precision);
+  const { hour, minute, second } = partsOfSlots(kind, slots);
+  if (hour === undefined || (precision !== 'hour' && minute === undefined)) return null;
+  if (second === undefined && partState(kind, slots, 'second') !== 'empty') return null;
+  return { hour, minute: minute ?? 0, second: second ?? 0 };
 }
 
-const OTHER: Readonly<Record<MaskKind, MaskKind>> = { date: 'time', time: 'date' };
-const NOT_ONE: Readonly<Record<MaskKind, string>> = {
-  date: 'That is not a date.',
-  time: 'That is not a time.',
-};
-
 export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
-  const { mode, value, onChange, calendar, adjust, digits, utcOffsetMinutes } = o;
+  const {
+    mode,
+    value,
+    onChange,
+    calendar,
+    adjust,
+    digits,
+    utcOffsetMinutes,
+    precision = 'second',
+  } = o;
+  const time = timeMaskKind(precision);
+  const read = (v: string): Masks =>
+    masksOfValue(v, mode, calendar, adjust, utcOffsetMinutes, precision);
+  const parse = (text: string): Partial<DateTimeParts> | null =>
+    parsePastedDateTime(text, calendar, adjust, utcOffsetMinutes, precision);
   const now = o.now ?? Date.now;
   const ctx: MaskContext = { calendar, adjust };
 
@@ -182,20 +198,20 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
     store's new snapshot on the render-phase re-render, so a switch back to the FIRST value compares
     equal to the stale record and renders nothing — until the countdown's 15-second refresh.
   */
-  const seedKey = `${calendar}|${String(adjust)}|${mode}|${String(utcOffsetMinutes ?? 'local')}`;
+  const seedKey = `${calendar}|${String(adjust)}|${mode}|${String(utcOffsetMinutes ?? 'local')}|${precision}`;
   const [draft, setDraft] = useState<{
     masks: Masks;
     refusal: string | null;
     value: string;
     seedKey: string;
   }>(() => ({
-    masks: masksOfValue(value, mode, calendar, adjust, utcOffsetMinutes),
+    masks: read(value),
     refusal: null,
     value,
     seedKey,
   }));
   const fresh = draft.value === value && draft.seedKey === seedKey;
-  const masks = fresh ? draft.masks : masksOfValue(value, mode, calendar, adjust, utcOffsetMinutes);
+  const masks = fresh ? draft.masks : read(value);
   const refusal = fresh ? draft.refusal : null;
   const setRefusal = (reason: string | null): void =>
     setDraft({ masks, refusal: reason, value, seedKey });
@@ -210,7 +226,7 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
   });
 
   const commit = (next: Masks): void => {
-    const v = valueOfMasks(next, mode, calendar, adjust, utcOffsetMinutes);
+    const v = valueOfMasks(next, mode, calendar, adjust, utcOffsetMinutes, precision);
     const whole = v !== null || (isEmptyMask(next.date) && isEmptyMask(next.time));
     const stored = v !== null && v !== value ? v : value;
     // Made against the value it stores: its echo finds the draft still fresh.
@@ -227,21 +243,21 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
       commit(withKind(kind, own));
       return;
     }
-    const parsed = parsePastedDateTime(text, calendar, adjust, utcOffsetMinutes);
+    const parsed = parse(text);
     const hasDate = mode === 'datetime' && parsed?.year !== undefined;
     const hasTime = parsed?.hour !== undefined;
     if (parsed === null || (!hasDate && !hasTime)) {
-      setRefusal(NOT_ONE[kind]);
+      setRefusal(kind === 'date' ? 'That is not a date.' : 'That is not a time.');
       return;
     }
     commit({
       date: hasDate ? slotsOfParts('date', parsed) : masks.date,
-      time: hasTime ? slotsOfParts('time', parsed) : masks.time,
+      time: hasTime ? slotsOfParts(time, parsed) : masks.time,
     });
   };
 
   const input = (kind: MaskKind): MaskedInput => ({
-    value: maskText(kind, masks[kind], digits),
+    value: maskText(kind, kind === 'date' ? masks.date : masks.time, digits),
     placeholder: MASK_PLACEHOLDER[kind],
     maxLength: maskTextLength(kind),
     onKeyDown: (e) => {
@@ -249,12 +265,12 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
       const el = e.currentTarget;
       const at = el.selectionStart ?? 0;
       const end = el.selectionEnd ?? at;
-      const slots = masks[kind];
+      const slots = kind === 'date' ? masks.date : masks.time;
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const base: DateTimeParts = {
           ...partsOfInstant(now(), calendar, adjust, utcOffsetMinutes),
-          ...partsOfSlots(OTHER[kind], masks[OTHER[kind]]),
+          ...(kind === 'date' ? partsOfSlots(time, masks.time) : partsOfSlots('date', masks.date)),
         };
         caret.current = { el, at };
         commit(
@@ -305,12 +321,12 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
         return;
       }
       // Not the mask's shape: a whole date or time dropped or autofilled is read as a paste.
-      if (parsePastedDateTime(text, calendar, adjust, utcOffsetMinutes) !== null) paste(kind, text);
+      if (parse(text) !== null) paste(kind, text);
     },
   });
 
   const d = partsOfSlots('date', masks.date);
-  const t = partsOfSlots('time', masks.time);
+  const t = partsOfSlots(time, masks.time);
   const gregorian =
     mode === 'datetime' && d.year !== undefined && d.month !== undefined && d.day !== undefined
       ? toGregorian({ year: d.year, month: d.month, day: d.day }, calendar, adjust)
@@ -318,17 +334,24 @@ export function useMaskedDateTime(o: MaskedDateTimeOptions): MaskedDateTime {
 
   return {
     date: input('date'),
-    time: input('time'),
+    time: input(time),
     refusal,
     complete:
-      (mode === 'timeofday' || gregorian !== null) && completeTimeParts(t, masks.time) !== null,
+      (mode === 'timeofday' || gregorian !== null) &&
+      completeTimeParts(masks.time, precision) !== null,
     gregorian,
     parts: { ...d, ...t },
     setDate: (day) => commit({ ...masks, date: slotsOfParts('date', day) }),
-    setTime: (t) => commit({ ...masks, time: slotsOfParts('time', t) }),
+    setTime: (t) => commit({ ...masks, time: slotsOfParts(time, t) }),
     setValue: (v) => {
+      // Shortcuts supply a full timestamp. Commit only the visible wall-clock units, even
+      // where the configured offset is a fraction of an hour.
+      if (precision !== 'second') {
+        commit(read(v));
+        return;
+      }
       setDraft({
-        masks: masksOfValue(v, mode, calendar, adjust, utcOffsetMinutes),
+        masks: read(v),
         refusal: null,
         value: v,
         seedKey,

@@ -2,7 +2,9 @@ import {
   afterZeroOf,
   completesAtZero,
   isTimedBlink,
+  truncateClockTarget,
   type AfterZero,
+  type ClockTargetPrecision,
   type ClockTarget,
   type CountdownSteps,
 } from '@cg/shared-schema';
@@ -102,6 +104,8 @@ export interface ClockDriverOptions {
   digits: ClockDigits;
   /** Required for `countdown` (schema-enforced); ignored otherwise. */
   target?: ClockTarget | undefined;
+  /** Precision applies before resolving the next daily occurrence or absolute instant. */
+  targetPrecision?: ClockTargetPrecision | undefined;
   /**
    * D-084 — optional IANA time zone for `wall` mode (e.g. 'Europe/London').
    * Absent ⇒ machine-local time. `countup`/`countdown` ignore it.
@@ -193,6 +197,14 @@ export function resolveTimeOfDay(time: string, nowMs: number): number {
   const candidate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, ss, 0);
   if (candidate.getTime() < nowMs) candidate.setDate(candidate.getDate() + 1);
   return candidate.getTime();
+}
+
+function atPrecision(target: ClockTarget, precision?: ClockTargetPrecision): ClockTarget {
+  if (precision === undefined || precision === 'second' || target.kind === 'duration')
+    return target;
+  return target.kind === 'datetime'
+    ? { kind: 'datetime', iso: truncateClockTarget(target.iso, precision) }
+    : { kind: 'timeofday', time: truncateClockTarget(target.time, precision) };
 }
 
 /**
@@ -315,6 +327,7 @@ export function clockInitialText(
     | 'format'
     | 'digits'
     | 'target'
+    | 'targetPrecision'
     | 'timezone'
     | 'utcOffsetMinutes'
     | 'afterZero'
@@ -332,7 +345,7 @@ export function clockInitialText(
     );
   if (opts.mode === 'countup')
     return formatCountClock(opts.countupStartSeconds ?? 0, opts.format, opts.digits);
-  const t = opts.target;
+  const t = opts.target && atPrecision(opts.target, opts.targetPrecision);
   // D-141 — a `timeofday` resolves against `nowMs` here for the same reason a
   // `datetime` recomputes: an absolute deadline keeps approaching, so the static
   // build-time paint and a later `reset()` legitimately differ.
@@ -413,6 +426,7 @@ export function renderClockText(
 
 export class ClockDriver {
   private readonly o: ClockDriverOptions;
+  private readonly targetPrecision: ClockTargetPrecision | undefined;
   private readonly clock: NormalizedDriverClock;
 
   private running = false;
@@ -480,7 +494,11 @@ export class ClockDriver {
   constructor(options: ClockDriverOptions) {
     // Copied, not aliased: `retarget()` rewrites `target`, and that must not reach
     // back into the object the caller passed in.
-    this.o = { ...options };
+    // Keep only resolved targets in the driver. A reset must not truncate an already
+    // resolved calendar instant a second time in UTC.
+    const { targetPrecision, ...rest } = options;
+    this.targetPrecision = targetPrecision;
+    this.o = { ...rest, target: options.target && atPrecision(options.target, targetPrecision) };
     this.completion = new Promise<void>((res) => {
       this.resolveComplete = res;
     });
@@ -652,8 +670,10 @@ export class ClockDriver {
    * and has moved on, and a resolved gate is not un-resolved by minting a new one.
    * Re-target a live countdown freely; to re-run one that already hit zero, replay.
    */
-  retarget(target: ClockTarget): void {
+  retarget(value: ClockTarget, source: 'input' | 'resolved-calendar' = 'input'): void {
     if (this.destroyed) return;
+    const target =
+      source === 'resolved-calendar' ? value : atPrecision(value, this.targetPrecision);
     const now = this.clock.now();
     const nextPin = absoluteDeadlineMs(target, now);
     // A control app re-sends the same value on every UPDATE; resolving to the same

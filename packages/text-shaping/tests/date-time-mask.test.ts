@@ -20,6 +20,7 @@ import {
   slotsOfParts,
   slotsOfText,
   stepAtCaret,
+  timeMaskKind,
   toGregorian,
   typeDigit,
   type MaskContext,
@@ -66,7 +67,39 @@ describe('the mask’s shape', () => {
   it('a date is YYYY/MM/DD (8 digits, 10 characters); a time HH:MM:SS (6 and 8)', () => {
     expect([maskSlotCount('date'), maskTextLength('date')]).toEqual([8, 10]);
     expect([maskSlotCount('time'), maskTextLength('time')]).toEqual([6, 8]);
-    expect(MASK_PLACEHOLDER).toEqual({ date: 'YYYY/MM/DD', time: 'HH:MM:SS' });
+    expect(MASK_PLACEHOLDER).toEqual({
+      date: 'YYYY/MM/DD',
+      time: 'HH:MM:SS',
+      'hours-minutes': 'HH:MM',
+      hours: 'HH',
+    });
+  });
+
+  it('D-141 keeps the caret and all edits inside the last visible time segment', () => {
+    const minute = timeMaskKind('minute');
+    const hour = timeMaskKind('hour');
+    expect(timeMaskKind()).toBe('time');
+    expect([maskSlotCount(minute), maskTextLength(minute)]).toEqual([4, 5]);
+    expect([maskSlotCount(hour), maskTextLength(hour)]).toEqual([2, 2]);
+    expect(typed(minute, '17:42:59', GREG)).toEqual({
+      text: '17:42',
+      caret: 5,
+      slots: [1, 7, 4, 2],
+      refusals: [],
+    });
+    expect(typed(hour, '17:42:59', GREG)).toEqual({
+      text: '17',
+      caret: 2,
+      slots: [1, 7],
+      refusals: [],
+    });
+    expect(typed(hour, '24', GREG).refusals).toEqual(['Hours run from 00 to 23.']);
+    expect(segmentAtCaret(minute, 5)).toBe('minute');
+    expect(segmentAtCaret(hour, 2)).toBe('hour');
+    expect(eraseAt(minute, [1, 7, 4, 2], 5, 'back')).toEqual({
+      slots: [1, 7, 4, null],
+      caret: 4,
+    });
   });
 
   it('caret ↔ slot: a separator is stepped over; the caret’s part', () => {

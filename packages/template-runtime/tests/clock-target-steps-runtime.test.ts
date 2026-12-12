@@ -182,6 +182,44 @@ describe('clock-target binding — re-target through the driver seam (D-141)', (
       bindings: [{ fieldId: 'targetTime', target: { kind: 'clock-target', elementId: 'clk' } }],
     });
 
+  it('applies minute precision to a field default and a live update before triggering the zero Step', async () => {
+    const clock = makeClock();
+    clock.advance(Date.parse('2027-02-08T17:41:58+03:30'));
+    const target = '2027-02-08T17:43:59+03:30';
+    const scene = sceneOf({
+      layers: [
+        layerOf('L1', [
+          clockEl({
+            id: 'clk',
+            target: { kind: 'datetime', iso: target },
+            targetPrecision: 'minute',
+            steps: {
+              before: { name: 'Before', changes: [] },
+              steps: [{ name: 'Arrived', atMs: 0, changes: [] }],
+            },
+          }),
+        ]),
+      ],
+      fields: [{ type: 'text', id: 'at', label: 'At', required: false, default: target }],
+      bindings: [{ fieldId: 'at', target: { kind: 'clock-target', elementId: 'clk' } }],
+    });
+    const rt = createRuntime(scene, { clock });
+    await rt.ready;
+    await rt.play({});
+    await flush();
+    expect(timeText(document.body)).toBe('00:01:02');
+    await rt.update({ at: '2027-02-08T17:42:59+03:30' });
+    expect(timeText(document.body)).toBe('00:00:02');
+    clock.advance(1999);
+    expect(timeText(document.body)).toBe('00:00:01');
+    const root = document.querySelector('[data-cg-step-root]');
+    expect(root?.getAttribute('data-cg-cd0')).toBe('b');
+    clock.advance(1);
+    expect(timeText(document.body)).toBe('00:00:00');
+    expect(root?.getAttribute('data-cg-cd0')).toBe('0');
+    rt.remove();
+  });
+
   it('a bound HH:mm value re-targets on update() WITHOUT replaying', async () => {
     const clock = makeClock();
     clock.advance(AT(19, 0));

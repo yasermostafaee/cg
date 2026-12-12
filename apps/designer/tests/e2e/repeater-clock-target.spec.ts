@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import type { Scene } from '@cg/shared-schema';
+import { unpack } from '@cg/vcg-format';
 import { DesignerApp, expect, test } from './fixtures/designer.js';
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -183,4 +185,127 @@ test('B-474 — image choice and file upload fit beside the city and calendar', 
 
   await openRows.click();
   await expect(pick.locator('img')).toHaveAttribute('src', uploaded);
+});
+
+test('D-141 — hour precision hides lower target units while Preview counts the remaining seconds', async ({
+  app,
+}) => {
+  const { page, inspector } = app;
+  const now = await page.evaluate(() => new Date(2030, 0, 2, 16, 59, 19).getTime());
+  await page.clock.setFixedTime(now);
+  await app.newProject('Hourly countdown');
+  await app.addClock();
+  await app.setClockCountdown(90);
+  const precision = inspector.getByRole('combobox', { name: 'target precision', exact: true });
+  await expect(precision).toHaveCount(0);
+  await inspector.getByRole('combobox', { name: 'target', exact: true }).selectOption('timeofday');
+  await expect(precision).toHaveValue('second');
+  const target = inspector.getByRole('group', {
+    name: 'Countdown target time of day',
+    exact: true,
+  });
+  const time = target.getByRole('textbox', { name: / time$/ });
+  await expect(time).toHaveAttribute('placeholder', 'HH:MM:SS');
+  await retype(page, time, '174259');
+  await expect.poll(async () => latin(await time.inputValue())).toBe('17:42:59');
+
+  await precision.selectOption({ label: 'Hours' });
+  await expect(time).toHaveAttribute('placeholder', 'HH');
+  await expect.poll(async () => latin(await time.inputValue())).toBe('17');
+  await retype(page, time, '18');
+  await target.getByRole('button', { name: 'Pick a time', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Pick a time', exact: true });
+  await expect(picker.getByRole('button', { name: 'Hours 18' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(picker.getByRole('group', { name: 'Minutes' })).toHaveCount(0);
+  await expect(picker.getByRole('group', { name: 'Seconds' })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Hours 17' }).click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+
+  await app.openPreviewModal();
+  const previewTime = app.previewDialog.getByRole('textbox', {
+    name: 'Target time time',
+    exact: true,
+  });
+  await expect(previewTime).toHaveAttribute('placeholder', 'HH');
+  await expect.poll(async () => latin(await previewTime.inputValue())).toBe('17');
+  await app.play();
+  const remaining = app.previewFrame.locator('[data-cg-clock-time]');
+  await expect.poll(async () => latin((await remaining.textContent()) ?? '')).toBe('00:00:41');
+});
+
+test('D-141 — a scheduled Repeater uses minute targets in Designer, Preview and the exported VCG', async ({
+  app,
+}) => {
+  test.setTimeout(90_000);
+  const { page, inspector } = app;
+  await addCityClock(app, 'datetime');
+  const target = inspector.getByRole('group', {
+    name: 'Countdown target date and time',
+    exact: true,
+  });
+  await target.getByTestId('datetime-calendar').selectOption('gregorian');
+  await retype(page, target.getByRole('textbox', { name: / date$/ }), '20300102');
+  const time = target.getByRole('textbox', { name: / time$/ });
+  await retype(page, time, '174259');
+  await inspector
+    .getByRole('combobox', { name: 'target precision', exact: true })
+    .selectOption({ label: 'Minutes' });
+  await expect(time).toHaveAttribute('placeholder', 'HH:MM');
+  await expect.poll(async () => latin(await time.inputValue())).toBe('17:42');
+  await retype(page, time, '1743');
+  await app.openComposition('comp1');
+  await app.addRepeater();
+  await inspector
+    .getByRole('combobox', { name: 'schedule by', exact: true })
+    .selectOption('targetTime');
+  await inspector.getByRole('button', { name: 'Rows and data file…', exact: true }).click();
+  const rows = page.getByRole('dialog', { name: 'Repeater data · Repeater', exact: true });
+  const first = rows.getByRole('group', { name: 'Repeater item 1 Target time', exact: true });
+  const rowTime = first.getByRole('textbox', { name: / time$/ });
+  await expect(rowTime).toHaveAttribute('placeholder', 'HH:MM');
+  await expect.poll(async () => latin(await rowTime.inputValue())).toBe('17:43');
+  await first.getByRole('button', { name: 'Pick a time', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Pick a time', exact: true });
+  await expect(picker.getByRole('button', { name: 'Hours 17' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(picker.getByRole('group', { name: 'Seconds' })).toHaveCount(0);
+  await picker.getByRole('button', { name: 'Minutes 45' }).click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await rows.getByRole('button', { name: 'Apply rows', exact: true }).click();
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export .vcg', exact: true }).click(),
+  ]);
+  const { manifest, scene } = await unpack(await readFile(await download.path()));
+  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.8');
+  const repeater = scene.layers
+    .flatMap((layer) => layer.children)
+    .find((element) => element.type === 'repeater');
+  expect(repeater?.schedule?.targetFieldId).toBe('targetTime');
+  expect(repeater?.items[0]?.['targetTime']).toMatch(/^2030-01-02T17:45:00[+-]\d{2}:\d{2}$/);
+  expect(repeater?.items[1]?.['targetTime']).toMatch(/^2030-01-02T17:43:00[+-]\d{2}:\d{2}$/);
+  const city = scene.compositions?.find((comp) => comp.name === 'City');
+  const clock = city?.layers
+    .flatMap((layer) => layer.children)
+    .find((element) => element.type === 'clock');
+  expect(clock?.targetPrecision).toBe('minute');
+
+  await app.setDataKey('schedule');
+  await app.openPreviewModal();
+  await app.previewDialog.getByRole('button', { name: /Edit rows/ }).click();
+  const preview = page.getByRole('dialog', { name: 'Rows · schedule', exact: true });
+  const previewTime = preview.getByRole('textbox', {
+    name: 'schedule item 1 Target time time',
+    exact: true,
+  });
+  await expect(previewTime).toHaveAttribute('placeholder', 'HH:MM');
+  await expect.poll(async () => latin(await previewTime.inputValue())).toBe('17:45');
 });

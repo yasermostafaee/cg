@@ -4845,6 +4845,12 @@ operator types a new azan time, presses Update, and the countdown keeps counting
 it is not a time and sends nothing; WHEN `۲۰:۳۲` or `20:32` THEN it is sent; WHEN a field has no pattern THEN nothing
 changes.
 
+**[~] Countdown target precision follow-up (D-141, 2026-12-12) — `openspec/changes/countdown-target-entry/`**
+
+- WHEN a template exposes a date-and-time or time-of-day countdown target THEN the Inspector summary, edit dialog and editable Repeater rows use the author’s precision. Time entry and the picker show hours, hours and minutes, or hours, minutes and seconds. Older templates retain seconds.
+- WHEN a target is entered, picked or calculated from now THEN hidden units are zero at the effective local deadline. Done stages the value, Cancel discards the edit and Update applies the staged target. Existing validation and duration controls remain in force.
+- WHEN a template uses minute or hour target precision THEN it requires runtime 1.3.8 or later. The compatibility requirement for explicit or default second precision stays unchanged.
+
 ## [~] R-102 — the template author may require file-only input and lock a live text file on CG Bridge ⟨priority: high — the owner, 2026-10-27⟩ — `openspec/changes/lock-file-backed-fields/`
 
 **What:** extend an authored text/multiline/text-list field's existing file-source grant (image page

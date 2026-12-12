@@ -10473,6 +10473,12 @@ input[type='checkbox']:disabled:checked {
 .cg-datetime .cg-datetime__mask--time {
   width: 6.25em;
 }
+.cg-datetime .cg-datetime__mask--time[data-time-precision='minute'] {
+  width: 4.65em;
+}
+.cg-datetime .cg-datetime__mask--time[data-time-precision='hour'] {
+  width: 3.25em;
+}
 .cg-datetime__choices,
 .cg-datetime__calendars,
 .cg-datetime__shortcuts,
@@ -10519,8 +10525,7 @@ input[type='checkbox']:disabled:checked {
   font-variant-numeric: tabular-nums;
 }
 
-/* `RUN-NEXT-VERSION-03` 2.1 — the time picker, inside the shared anchored panel: three columns
-   (hours, minutes, seconds), each scrolling on its own, then `Now`. Digits run left to right. */
+/* One scrolling column per editable time unit, then `Now`. Digits run left to right. */
 .cg-datetime-clock {
   display: flex;
   flex-direction: column;
@@ -10529,7 +10534,8 @@ input[type='checkbox']:disabled:checked {
 }
 .cg-datetime-clock__cols {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--r-space-2);
   direction: ltr;
 }

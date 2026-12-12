@@ -230,6 +230,7 @@ export function RepeaterDataControl({
   const [error, setError] = useState<string | null>(null);
   const rowsChanged = JSON.stringify(draft) !== JSON.stringify(repeater.items);
   const targetFieldId = schedule?.targetFieldId ?? '';
+  const targetPrecision = columns.find((column) => column.key === targetFieldId)?.precision;
   const requestedField = itemFields.find((itemField) => itemField.id === targetFieldId);
   const shownField = itemFields.find((itemField) => itemField.id === derivedFieldId);
   const deadlineLabel = requestedField?.label || targetFieldId;
@@ -269,7 +270,13 @@ export function RepeaterDataControl({
       : {
           label: timeLabel,
           value: (item: ListItem) => {
-            const hour = calendarWorkbookEditorTime(item, targetFieldId, calendar, selectedDate);
+            const hour = calendarWorkbookEditorTime(
+              item,
+              targetFieldId,
+              calendar,
+              selectedDate,
+              targetPrecision,
+            );
             if (hour === undefined) {
               const entry = item[targetFieldId];
               const detail =
@@ -401,6 +408,7 @@ export function RepeaterDataControl({
                 schedule.calendar,
                 Date.now(),
                 selectedDate ?? '',
+                targetPrecision,
               ),
               dateTimeFieldIds: [schedule.targetFieldId],
             };

@@ -4,6 +4,8 @@ import {
   firstCalendarMinute,
   preserveRepeaterCalendarTimes,
   repeaterRowLimit,
+  truncateClockTarget,
+  type ClockTargetPrecision,
   type ListItem,
   type RepeaterCalendar,
   type RepeaterElement,
@@ -78,6 +80,8 @@ export interface RepeaterDriverOptions {
   clock?: RuntimeClock | undefined;
   /** Show a sample calendar day outside the authored range on Designer surfaces. */
   authorCalendarSample?: boolean;
+  /** Derived from the scheduled field's clock binding in the row composition. */
+  targetPrecision?: ClockTargetPrecision | undefined;
 }
 
 interface ScheduleCandidate {
@@ -446,7 +450,7 @@ export class RepeaterDriver {
         ? candidates.flatMap((item) => {
             const target = parseClockTarget(item[config.targetFieldId]);
             if (target?.kind !== 'datetime') return [];
-            const deadline = Date.parse(target.iso);
+            const deadline = Date.parse(truncateClockTarget(target.iso, this.o.targetPrecision));
             return deadline + config.lingerMs > now ? [{ item, deadline }] : [];
           })
         : this.selectCalendarRows(config, config.calendar, candidates, now);
@@ -511,6 +515,13 @@ export class RepeaterDriver {
     this.armScheduleTimer();
   }
 
+  /** Published timetable cells already carry whole minutes in the calendar's own zone. */
+  private tableMinute(minute: number | undefined): number | undefined {
+    return minute !== undefined && this.o.targetPrecision === 'hour'
+      ? minute - (minute % 60)
+      : minute;
+  }
+
   private selectCalendarRows(
     config: RepeaterSchedule,
     calendar: RepeaterCalendar,
@@ -528,10 +539,14 @@ export class RepeaterDriver {
     const overrides = new Map<ListItem, number>();
     if (calendar.rowKeyFieldId !== undefined) {
       for (const item of items) {
-        const deadline = calendarOverrideDeadline(item[config.targetFieldId], calendar);
+        const deadline = calendarOverrideDeadline(
+          item[config.targetFieldId],
+          calendar,
+          this.o.targetPrecision,
+        );
         if (deadline === undefined) continue;
         const index = dayIndex(deadline);
-        const minute = calendarMinuteForDay(item, calendar, index);
+        const minute = this.tableMinute(calendarMinuteForDay(item, calendar, index));
         // A sample workbook can carry the table's exact deadline already.
         if (minute === undefined || deadline !== firstDay + index * DAY_MS + minute * MINUTE_MS) {
           overrides.set(item, deadline);
@@ -546,7 +561,7 @@ export class RepeaterDriver {
       this.calendarSampleClock === undefined &&
       (liveIndex < 0 || liveIndex >= calendar.dayCount)
     ) {
-      const firstMinute = firstCalendarMinute(items, calendar);
+      const firstMinute = this.tableMinute(firstCalendarMinute(items, calendar));
       if (firstMinute !== undefined) {
         this.calendarSampleClock = {
           firstDayIndex: Math.floor(firstMinute / MINUTES_PER_DAY),
@@ -582,7 +597,7 @@ export class RepeaterDriver {
         return [{ item, deadline: override, displayMinute }];
       }
       if (!inTimetable) return [];
-      const displayMinute = calendarMinuteForDay(item, calendar, index);
+      const displayMinute = this.tableMinute(calendarMinuteForDay(item, calendar, index));
       if (displayMinute === undefined) return [];
       const deadline = dayStart + displayMinute * MINUTE_MS;
       return deadline + config.lingerMs > now ? [{ item, deadline, displayMinute }] : [];
@@ -598,7 +613,11 @@ export class RepeaterDriver {
   ): ScheduleCandidate[] {
     const dayIndex = (time: number): number => Math.floor((time - firstDay) / DAY_MS);
     const entered = items.flatMap((item) => {
-      const deadline = calendarOverrideDeadline(item[config.targetFieldId], calendar);
+      const deadline = calendarOverrideDeadline(
+        item[config.targetFieldId],
+        calendar,
+        this.o.targetPrecision,
+      );
       if (deadline === undefined) return [];
       const day = dayIndex(deadline);
       const displayMinute = Math.floor((deadline - firstDay - day * DAY_MS) / MINUTE_MS);
@@ -611,7 +630,7 @@ export class RepeaterDriver {
       sampleDay !== undefined &&
       sampleDay !== dayIndex(now) &&
       entered.every(({ item, day, deadline }) => {
-        const publishedMinute = calendarMinuteForDay(item, calendar, day);
+        const publishedMinute = this.tableMinute(calendarMinuteForDay(item, calendar, day));
         return (
           day === sampleDay &&
           publishedMinute !== undefined &&

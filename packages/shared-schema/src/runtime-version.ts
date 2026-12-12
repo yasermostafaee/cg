@@ -66,8 +66,9 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.5 supports configurable blink periods and alternate colours in countdown Steps.
  * 1.3.6 plays the active composition backwards between Loop Cycle passes.
  * 1.3.7 schedules explicit calendar Repeater deadlines without a timetable fallback.
+ * 1.3.8 applies authored hour and minute precision to absolute countdown targets.
  */
-export const CG_RUNTIME_VERSION = '1.3.7';
+export const CG_RUNTIME_VERSION = '1.3.8';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -81,6 +82,7 @@ const SCHEDULED_REPEATER_EXIT_RUNTIME_VERSION = '1.3.4';
 const CONFIGURABLE_STEP_BLINK_RUNTIME_VERSION = '1.3.5';
 const PING_PONG_CYCLE_RUNTIME_VERSION = '1.3.6';
 const EXPLICIT_CALENDAR_DEADLINE_RUNTIME_VERSION = '1.3.7';
+const CLOCK_TARGET_PRECISION_RUNTIME_VERSION = '1.3.8';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -103,6 +105,17 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'clock' &&
+        element.mode === 'countdown' &&
+        (element.target?.kind === 'datetime' || element.target?.kind === 'timeofday') &&
+        (element.targetPrecision === 'hour' || element.targetPrecision === 'minute'),
+    )
+  ) {
+    return CLOCK_TARGET_PRECISION_RUNTIME_VERSION;
+  }
   if (
     hasElement(
       (element) =>

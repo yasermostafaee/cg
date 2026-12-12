@@ -12,8 +12,8 @@ import {
   LUNAR_ADJUST_MAX,
   LUNAR_ADJUST_MIN,
   MONTH_NAMES,
-  NOW_PLUS_SHORTCUTS,
   nowPlus,
+  nowPlusShortcuts,
   partsOfInstant,
   toGregorian,
   pickerMonth,
@@ -24,6 +24,7 @@ import {
   type CalendarSystem,
   type DateTimeParts,
   type DigitSet,
+  type TimePrecision,
 } from '@cg/text-shaping';
 import { Button } from './Button.js';
 import { Control } from './Control.js';
@@ -74,6 +75,8 @@ function writeStored(key: string, value: string): void {
 export interface DateTimeInputProps {
   /** `datetime` — a full date and time; `timeofday` — the time input only. */
   mode: 'datetime' | 'timeofday';
+  /** Smallest editable time unit. Defaults to seconds. */
+  precision?: TimePrecision | undefined;
   /** The stored value: ISO (`datetime`) or `HH:mm[:ss]` (`timeofday`). */
   value: string;
   onCommit: (value: string) => void;
@@ -87,6 +90,7 @@ export interface DateTimeInputProps {
 
 export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
   const { mode, value, onCommit, ariaLabel, digits = 'latin', utcOffsetMinutes } = props;
+  const precision = props.precision ?? 'second';
   const [calendar, setCalendar] = useState<CalendarSystem>(() =>
     readStored(CALENDAR_KEY, (v) => (isCalendarSystem(v) ? v : DEFAULT_CALENDAR)),
   );
@@ -95,6 +99,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
   );
   const m = useMaskedDateTime({
     mode,
+    precision,
     value,
     onChange: onCommit,
     calendar,
@@ -119,6 +124,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
         spellCheck={false}
         autoComplete="off"
         data-datetime-mask={kind}
+        data-time-precision={kind === 'time' ? precision : undefined}
         value={input.value}
         placeholder={input.placeholder}
         maxLength={input.maxLength}
@@ -204,6 +210,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
         >
           <TimePicker
             parts={m.parts}
+            precision={precision}
             digits={digits}
             onPick={m.setTime}
             onNow={() => {
@@ -256,7 +263,7 @@ export function DateTimeInput(props: DateTimeInputProps): JSX.Element {
             })}
           </Select>
         )}
-        {NOW_PLUS_SHORTCUTS.map((sc) => (
+        {nowPlusShortcuts(precision).map((sc) => (
           <Button
             key={sc.label}
             variant="ghost"
@@ -493,6 +500,7 @@ const SIXTY = Array.from({ length: 60 }, (_, i) => i);
 /** `RUN-NEXT-VERSION-03` 2.1 — the time picker: hours, minutes and seconds, the time held pressed; `Now`. */
 function TimePicker(props: {
   parts: Partial<DateTimeParts>;
+  precision: TimePrecision;
   digits: DigitSet;
   onPick: (time: { hour: number; minute: number; second: number }) => void;
   onNow: () => void;
@@ -513,20 +521,24 @@ function TimePicker(props: {
           focus
           onPick={(hour) => props.onPick({ ...time, hour })}
         />
-        <TimeColumn
-          label="Minutes"
-          values={SIXTY}
-          picked={props.parts.minute}
-          digits={props.digits}
-          onPick={(minute) => props.onPick({ ...time, minute })}
-        />
-        <TimeColumn
-          label="Seconds"
-          values={SIXTY}
-          picked={props.parts.second}
-          digits={props.digits}
-          onPick={(second) => props.onPick({ ...time, second })}
-        />
+        {props.precision !== 'hour' && (
+          <TimeColumn
+            label="Minutes"
+            values={SIXTY}
+            picked={props.parts.minute}
+            digits={props.digits}
+            onPick={(minute) => props.onPick({ ...time, minute })}
+          />
+        )}
+        {props.precision === 'second' && (
+          <TimeColumn
+            label="Seconds"
+            values={SIXTY}
+            picked={props.parts.second}
+            digits={props.digits}
+            onPick={(second) => props.onPick({ ...time, second })}
+          />
+        )}
       </div>
       <Button variant="secondary" size="sm" data-datetime-clock-now="" onClick={props.onNow}>
         Now

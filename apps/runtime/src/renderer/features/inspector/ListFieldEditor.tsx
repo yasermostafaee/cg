@@ -25,6 +25,7 @@ import { NumericInput } from '../../ui/NumericInput.js';
 import { SelectInput } from '../../ui/SelectInput.js';
 import { TextInput } from '../../ui/TextInput.js';
 import { Modal, ModalAction } from '../../ui/Modal.js';
+import { CountdownTargetField } from './CountdownTargetField.js';
 import { ImageFieldControl } from './ImageFieldControl.js';
 import {
   addItem,
@@ -182,6 +183,33 @@ function StructuredRowEditor({
         const label = field.label.trim() === '' ? field.id : field.label;
         const editable = fieldOperatorEditable(field);
         const ariaLabel = `${fieldId} item ${rowNumber} ${label}`;
+        const cellClass = modalForm ? 'cg-form-field cg-list-cell' : 'cg-list-cell';
+        const heading = (
+          <span title={field.id}>
+            {label}
+            {!editable && <small className="cg-list-cell__lock"> {localizeUi('· locked')}</small>}
+          </span>
+        );
+        if (field.type === 'text' && field.countdown !== undefined) {
+          // Done edits this cell of the rows dialog's draft. Only Apply stages the whole list.
+          return (
+            <div key={field.id} className={cellClass} role="group" aria-label={ariaLabel}>
+              {heading}
+              <CountdownTargetField
+                compact
+                disabled={!editable}
+                field={field}
+                countdown={field.countdown}
+                fieldId={ariaLabel}
+                value={typeof value === 'string' ? value : ''}
+                dirty={false}
+                onStage={(next) => {
+                  if (editable && typeof next === 'string') onChange(field.id, next);
+                }}
+              />
+            </div>
+          );
+        }
         const allowedNumberValues =
           field.type === 'number' ? numberFieldAllowedValues(field) : undefined;
         const selectId =
@@ -201,15 +229,8 @@ function StructuredRowEditor({
             />
           ) : null;
         return (
-          <label
-            key={field.id}
-            className={modalForm ? 'cg-form-field cg-list-cell' : 'cg-list-cell'}
-            htmlFor={selectId}
-          >
-            <span title={field.id}>
-              {label}
-              {!editable && <small className="cg-list-cell__lock"> {localizeUi('· locked')}</small>}
-            </span>
+          <label key={field.id} className={cellClass} htmlFor={selectId}>
+            {heading}
             {field.type === 'boolean' ? (
               <Checkbox
                 checked={value === true}

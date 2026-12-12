@@ -29,7 +29,7 @@ import {
   refineChangeList,
 } from './element-changes.js';
 import { ValueRuleSetSchema } from './value-rules.js';
-import { AfterZeroSchema } from './countdown.js';
+import { AfterZeroSchema, ClockTargetPrecisionSchema } from './countdown.js';
 import { UpcomingProgramsCardStyleSchema } from './upcoming-programs.js';
 
 const TextDirectionSchema = z.enum(['auto', 'ltr', 'rtl']);
@@ -620,6 +620,8 @@ export const ClockElementSchema = ElementBaseSchema.extend({
   digits: z.enum(['latin', 'persian', 'arabic-indic']).default('persian'),
   /** Countdown target; ignored by `wall`/`countup`. */
   target: ClockTargetSchema.optional(),
+  /** Absolute target entry and scheduling only. Omitted retains the original seconds. */
+  targetPrecision: ClockTargetPrecisionSchema.optional(),
   /**
    * D-141 — ⚠ LEGACY input only (`DELTA-RUN-NEXT-VERSION-01-A`): colour zones, superseded by
    * {@link steps}. Kept PARSEABLE because the shape shipped in the schema of `0.11.6` and a scene
@@ -680,6 +682,17 @@ export const ClockElementSchema = ElementBaseSchema.extend({
 })
   .merge(BoxStyleSchema)
   .superRefine((el, ctx) => {
+    if (
+      el.targetPrecision !== undefined &&
+      (el.mode !== 'countdown' ||
+        (el.target?.kind !== 'datetime' && el.target?.kind !== 'timeofday'))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['targetPrecision'],
+        message: 'Target precision requires a date/time or time-of-day countdown.',
+      });
+    }
     if (el.mode === 'countdown' && !el.target) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

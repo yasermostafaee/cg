@@ -1,4 +1,5 @@
 import { parseIsoInstant } from '@cg/text-shaping';
+import type { ClockTargetPrecision } from './countdown.js';
 import type { RepeaterCalendar } from './elements.js';
 import type { ListItem } from './fields.js';
 
@@ -47,11 +48,18 @@ export function calendarDeadlineForDate(
 export function calendarOverrideDeadline(
   raw: unknown,
   calendar: RepeaterCalendar,
+  precision?: ClockTargetPrecision,
 ): number | undefined {
   const iso = parseIsoInstant(raw);
   if (iso === undefined) return undefined;
-  if (/(?:Z|[+-]\d{2}:\d{2})$/u.test(iso)) return Date.parse(iso);
-  return Date.parse(`${iso}Z`) - calendar.utcOffsetMinutes * MINUTE_MS;
+  const offset = calendar.utcOffsetMinutes * MINUTE_MS;
+  const instant = /(?:Z|[+-]\d{2}:\d{2})$/u.test(iso)
+    ? Date.parse(iso)
+    : Date.parse(`${iso}Z`) - offset;
+  if (precision === undefined || precision === 'second') return instant;
+  // An Excel wall time and its UTC serialization must select the same local hour.
+  const unit = precision === 'hour' ? 60 * MINUTE_MS : MINUTE_MS;
+  return Math.floor((instant + offset) / unit) * unit - offset;
 }
 
 /** Find the first populated timetable instant in minutes from its opening local midnight. */

@@ -10,6 +10,12 @@ is **Jalali**.
 
 ## What Changes
 
+- Let the author choose whether a date-and-time or time-of-day countdown target includes
+  seconds, stops at minutes or uses only hours. Keep seconds as the default for existing clocks.
+  Show only the requested units in Designer, Preview, Repeater and CG Control. Use zero for
+  omitted units throughout scheduling and playback, including bound and Excel values.
+  Keep countdown display and duration settings independent.
+
 - **Compact CG Control target entry.** Keep the current target in the Inspector and open a dialog
   for date, time, calendars, relative presets and a custom duration from now. Done stages the
   dialog's valid target for the Inspector's existing Update action.
@@ -34,10 +40,10 @@ is **Jalali**.
   remain until manual Stop; it is not a full-screen auto-closing example.
 
 - **2.1 — one masked date input and one masked time input, each with a picker.** `YYYY/MM/DD` in the
-  calendar shown and `HH:MM:SS`, 24-hour: digits in any set, the separators the mask's, an impossible
+  calendar shown and a 24-hour time mask (`HH:MM:SS` by default), digits in any set, the separators the mask's, an impossible
   value refused with its reason (month 13, the 31st of a 30-day month, 25 o'clock), typing in the
   middle, Up / Down on the part under the caret, paste. A calendar icon opens the month (right to left
-  for Jalali and Lunar Hijri), a clock icon opens hours / minutes / seconds and `Now`. The rules are
+  for Jalali and Lunar Hijri), a clock icon opens the enabled time units and `Now`. The rules are
   `@cg/text-shaping`'s (`date-time-mask`), the behaviour `@cg/gesture`'s (`useMaskedDateTime`) — one
   shared implementation for both apps — and the markup stays app-local (`@cg/ui` is tokens-only by
   rule), each app's own primitives: CG Control's `NumericInput` and `Popover`, the Designer's `<input>`
@@ -60,4 +66,6 @@ is **Jalali**.
 - **Specs:** `designer-clock-element` (MODIFIED), `runtime-ui` (MODIFIED).
 - **Code:** `@cg/text-shaping` (`CALENDAR_LABELS`, `date-time-mask`, `pickerMonth`); `@cg/gesture`
   (`useMaskedDateTime`); both apps' `DateTimeInput`; the Designer's `ui/Popover`.
-- **Stored values / wire:** unchanged — ISO with the machine's offset, or `HH:mm[:ss]`.
+- Add optional `ClockElement.targetPrecision` and bound field `countdown.precision` metadata.
+  Existing ISO and `HH:mm[:ss]` values remain readable. Preserve the local offset used for the target.
+- Require runtime 1.3.8 or later for minute and hour target precision. Keep the existing minimum for default and explicit second precision.

@@ -291,6 +291,59 @@ describe('a deadline uses the timetable’s offset', () => {
     window.localStorage.setItem('cg.designer.calendar.v1', 'gregorian');
   });
 
+  it('D-141 changes the mask and picker without rewriting a saved full timestamp', () => {
+    const onCommit = vi.fn();
+    const props = {
+      mode: 'datetime',
+      value: '2027-02-08T14:12:59Z',
+      onCommit,
+      ariaLabel: 'Target',
+      utcOffsetMinutes: 210,
+    } as const;
+    const host = mount(props);
+    expect(mask(host, 'time').value).toBe('17:42:59');
+    mount({ ...props, precision: 'minute' });
+    expect(mask(host, 'time').value).toBe('17:42');
+    expect(mask(host, 'date').value).toBe('2027/02/08');
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Pick a time"]')?.click());
+    const clock = document.querySelector('[data-datetime-clock]');
+    const columns = () =>
+      [...(clock?.querySelectorAll('[role="group"]') ?? [])].map((g) =>
+        g.getAttribute('aria-label'),
+      );
+    expect(columns()).toEqual(['Hours', 'Minutes']);
+    expect(clock?.querySelector('[data-clock-focus]')?.getAttribute('aria-label')).toBe('Hours 17');
+    mount({ ...props, precision: 'hour' });
+    expect(columns()).toEqual(['Hours']);
+    expect(mask(host, 'time').value).toBe('17');
+    expect(onCommit).not.toHaveBeenCalled();
+    act(() => clock?.querySelector<HTMLButtonElement>('[aria-label="Hours 20"]')?.click());
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-08T20:00:00+03:30');
+  });
+
+  it('D-141 hour-only Now and +1 h use whole hours in the timetable zone', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-02-08T20:28:57.500Z'));
+    const onCommit = vi.fn();
+    const host = mount({
+      mode: 'datetime',
+      precision: 'hour',
+      value: '2027-02-08T17:58:52',
+      onCommit,
+      ariaLabel: 'Target',
+      utcOffsetMinutes: 210,
+    });
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Pick a time"]')?.click());
+    act(() => document.querySelector<HTMLButtonElement>('[data-datetime-clock-now]')?.click());
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-08T23:00:00+03:30');
+    const shortcuts = [...host.querySelectorAll('button')].filter((b) =>
+      b.textContent?.startsWith('+'),
+    );
+    expect(shortcuts.map((b) => b.textContent)).toEqual(['+1 h']);
+    act(() => shortcuts[0]?.click());
+    expect(onCommit).toHaveBeenLastCalledWith('2027-02-09T00:00:00+03:30');
+  });
+
   it('shows the same clock for an Excel wall time and its explicit instant', () => {
     const onCommit = vi.fn();
     const props = {

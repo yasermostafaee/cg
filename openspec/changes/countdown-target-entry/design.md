@@ -4,6 +4,26 @@ Target entry uses the shared date/time parsing and masked-control behavior, whil
 its own UI primitives. A fresh accelerated rehearsal rebases only its session clock; authored
 absolute deadlines and real-time output remain unchanged.
 
+## Precision of a countdown target
+
+The author selects `second`, `minute` or `hour` for `datetime` and `timeofday` targets.
+The optional clock property `targetPrecision` and projected field property `countdown.precision`
+default to `second`. Propagate the choice to bound and nested fields, including Repeater cells.
+Use it to set mask length, picker units and the visible parts required for a valid edit.
+Keep the remaining-time format and duration controls separate.
+
+Resolve each target in its applicable local wall time. At minute precision use zero seconds,
+and at hour precision use zero minutes and seconds. Use the resulting boundary exactly,
+including for offsets such as UTC+03:30. For a time of day, apply this rule before choosing
+the daily occurrence. Keep saved data intact during evaluation. Apply the same rule to a
+new manual edit, picker choice, relative action, binding update and workbook deadline.
+The scheduled Repeater and child clock use that same local deadline for sorting, displayed
+time, arrival, Steps and expiry. A calendar switch alone leaves the underlying value untouched.
+
+An older player could interpret hidden seconds as part of the deadline. Raise the minimum
+runtime to at least 1.3.8 for an active minute or hour target, preserving any higher requirement.
+Explicit and implicit second precision keep the prior minimum.
+
 ## CG Control target dialog
 
 The summary uses the same mask formatting, calendar preference and station adjustment as the

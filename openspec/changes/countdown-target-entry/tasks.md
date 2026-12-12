@@ -1,5 +1,16 @@
 # Tasks — countdown-target-entry (RUN-NEXT-VERSION-03 Part 2)
 
+## 2026-12-12 — Countdown target precision (D-141, FULL lane)
+
+- [x] Record precision choices, backward compatibility, scheduling and operator entry in both PRDs and specs.
+- [x] Add optional clock and field precision to the schema and carry it through bindings and export. Default to seconds.
+- [x] Require at least runtime 1.3.8 for active minute and hour targets. Verify that explicit and default second precision do not raise the minimum.
+- [x] Offer precision for Date & time and Time of day in Designer. Match the clock mask, visible picker units and edit validation in Designer, Preview, Repeater rows and CG Control.
+- [x] Resolve hidden units to zero before evaluating typed, picked, relative, bound, imported and scheduled values. Preserve stored values during evaluation and keep durations and display formats independent.
+- [x] Test all three precisions, old saved targets, local offsets including UTC+03:30, daily rollover, nested bindings, Excel rows, Steps and expiry in Preview and exported playback.
+- [x] Check Designer and CG Control in Chromium, including RTL, the shorter masks and picker columns, Cancel, Done and explicit Update.
+- [ ] Run the full gate and record a completed Linux E2E job URL covering these changes.
+
 ## 2026-11-04 — Expired targets remain editable in stopped Canvas (FULL lane)
 
 - [x] Register the stopped-authoring/live-playback distinction in D-141 and this active change.

@@ -52,7 +52,14 @@ const mask = {
 
 export const dateMask = style({ ...mask, width: '6.4em' });
 
-export const timeMask = style({ ...mask, width: '5.2em' });
+export const timeMask = style({
+  ...mask,
+  width: '5.2em',
+  selectors: {
+    '&[data-time-precision="minute"]': { width: '3.6em' },
+    '&[data-time-precision="hour"]': { width: '2.2em' },
+  },
+});
 
 /** Why a keystroke or a paste was refused — the field's own line. */
 export const refusal = style({
@@ -82,7 +89,7 @@ export const weekday = style({
   fontSize: '0.62rem',
 });
 
-/** The time picker: three columns (hours, minutes, seconds) that scroll on their own, then `Now`. */
+/** The time picker: one scrolling column per editable unit, then `Now`. */
 export const clock = style({
   display: 'flex',
   flexDirection: 'column',
@@ -91,7 +98,8 @@ export const clock = style({
 
 export const clockCols = style({
   display: 'grid',
-  gridTemplateColumns: 'repeat(3, 3rem)',
+  gridAutoFlow: 'column',
+  gridAutoColumns: '3rem',
   gap: '0.3rem',
   direction: 'ltr',
 });

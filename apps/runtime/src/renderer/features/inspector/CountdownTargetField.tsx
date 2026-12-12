@@ -4,12 +4,20 @@ import { masksOfValue } from '@cg/gesture';
 import { clockWords, machineClock, sameClock, type BridgeClock } from '@cg/shared-ipc';
 import {
   fieldDigitsOf,
+  truncateClockTarget,
   type AfterZero,
   type CountdownTargetField as CountdownTarget,
   type DynamicField,
   type FieldValue,
 } from '@cg/shared-schema';
-import { isEmptyMask, maskText, nowPlus, parseDurationMs, parseIsoInstant } from '@cg/text-shaping';
+import {
+  isEmptyMask,
+  maskText,
+  nowPlus,
+  parseDurationMs,
+  parseIsoInstant,
+  timeMaskKind,
+} from '@cg/text-shaping';
 import { useAuthCapabilities } from '../../hooks/useAuthCapabilities.js';
 import { Button } from '../../ui/Button.js';
 import { DateTimeInput } from '../../ui/DateTimeInput.js';
@@ -99,6 +107,8 @@ export function CountdownTargetField({
   value,
   fieldId,
   dirty,
+  disabled = false,
+  compact = false,
   onStage,
 }: {
   field: Extract<DynamicField, { type: 'text' }>;
@@ -106,6 +116,8 @@ export function CountdownTargetField({
   value: FieldValue | undefined;
   fieldId: string;
   dirty: boolean;
+  disabled?: boolean;
+  compact?: boolean;
   onStage: (next: FieldValue) => void;
 }): JSX.Element {
   const localizeUi = useUiText();
@@ -119,34 +131,36 @@ export function CountdownTargetField({
   const durationHintId = useId();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (countdown.target !== 'datetime') return undefined;
+    if (compact || countdown.target !== 'datetime') return undefined;
     const timer = window.setInterval(() => setNow(Date.now()), PAST_TARGET_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [countdown.target]);
+  }, [compact, countdown.target]);
 
-  const text = typeof value === 'string' ? value : '';
+  const text = truncateClockTarget(typeof value === 'string' ? value : '', countdown.precision);
   const mode = countdown.target;
   const digits = fieldDigitsOf(field);
   const shown = segmentDigits(digits, calendar);
-  const masks = masksOfValue(text, mode, calendar, lunarAdjust);
+  const masks = masksOfValue(text, mode, calendar, lunarAdjust, undefined, countdown.precision);
   const target = isEmptyMask(masks.time)
     ? 'No target'
     : [
         ...(mode === 'datetime' ? [maskText('date', masks.date, shown)] : []),
-        maskText('time', masks.time, shown),
+        maskText(timeMaskKind(countdown.precision), masks.time, shown),
       ].join(' · ');
   const durationInvalid = duration.trim() !== '' && targetAfterDuration(duration, mode) === null;
   const addDuration = (): void => {
     const next = targetAfterDuration(duration, mode);
     if (next === null) return;
-    setDraft(next);
+    setDraft(truncateClockTarget(next, countdown.precision));
     // Clear the visible incomplete edit even when a repeated add lands on the same second.
     setEditorRevision((revision) => revision + 1);
     setDuration('');
   };
   const past =
-    countdown.target === 'datetime' ? pastTargetLine(text, countdown.afterZero, now) : null;
-  const clocks = clocksToState(caps?.bridgeClock, machineClock());
+    !compact && countdown.target === 'datetime'
+      ? pastTargetLine(text, countdown.afterZero, now)
+      : null;
+  const clocks = compact ? null : clocksToState(caps?.bridgeClock, machineClock());
 
   return (
     <>
@@ -156,6 +170,7 @@ export function CountdownTargetField({
         </bdi>
         <Button
           variant="neutral"
+          disabled={disabled}
           aria-haspopup="dialog"
           aria-label={localizeUi('Edit countdown target')}
           onClick={() => {
@@ -167,7 +182,7 @@ export function CountdownTargetField({
           {localizeUi('Edit…')}
         </Button>
       </div>
-      {draft !== null && (
+      {!disabled && draft !== null && (
         <Modal
           title={localizeUi('Edit countdown target')}
           onClose={() => setDraft(null)}
@@ -193,6 +208,7 @@ export function CountdownTargetField({
             <DateTimeInput
               key={editorRevision}
               mode={mode}
+              precision={countdown.precision}
               value={draft}
               onChange={setDraft}
               onReadyChange={setReady}

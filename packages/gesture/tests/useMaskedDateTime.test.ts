@@ -3,7 +3,13 @@ import { createElement, useState, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { emptySlots, isoOfInstant, slotsOfParts, type CalendarSystem } from '@cg/text-shaping';
+import {
+  emptySlots,
+  isoOfInstant,
+  slotsOfParts,
+  type CalendarSystem,
+  type TimePrecision,
+} from '@cg/text-shaping';
 import {
   masksOfValue,
   useMaskedDateTime,
@@ -37,6 +43,8 @@ const at = (y: number, m: number, d: number, h = 0, mi = 0, s = 0): string =>
 
 function Harness(props: {
   mode: MaskedMode;
+  precision?: TimePrecision;
+  utcOffsetMinutes?: number;
   initial: string;
   onChange: (v: string) => void;
   calendar: CalendarSystem;
@@ -46,6 +54,8 @@ function Harness(props: {
   const [value, setValue] = useState(props.initial);
   const m = useMaskedDateTime({
     mode: props.mode,
+    precision: props.precision,
+    utcOffsetMinutes: props.utcOffsetMinutes,
     value,
     onChange: (v) => {
       setValue(v);
@@ -359,6 +369,78 @@ describe('🔴 2.2 — beside a store read in the same component, every switch r
     expect(shown()).toEqual(['lunar-hijri', '1448/05/04']);
     act(() => store.set('solar-hijri'));
     expect(shown()).toEqual(['solar-hijri', '1405/07/23']);
+  });
+});
+
+describe('D-141 — target precision', () => {
+  it('hour-only typing, stepping, paste and autofill never commit hidden units', () => {
+    const { onChange } = mount({ mode: 'timeofday', precision: 'hour', digits: 'persian' });
+    const time = input('time');
+    expect([time.placeholder, time.maxLength]).toEqual(['HH', 2]);
+    type(time, '۲');
+    expect(latest?.complete).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    key(time, '٣');
+    expect(latest?.complete).toBe(true);
+    expect(time.selectionStart).toBe(2);
+    expect(onChange).toHaveBeenLastCalledWith('23:00');
+    key(time, 'ArrowUp');
+    expect(time.value).toBe('۰۰');
+    expect(onChange).toHaveBeenLastCalledWith('00:00');
+    paste(time, '17:42:59');
+    expect(time.value).toBe('۱۷');
+    expect(onChange).toHaveBeenLastCalledWith('17:00');
+    paste(time, '25');
+    expect(refusal()).toBe('That is not a time.');
+    expect(time.value).toBe('۱۷');
+    paste(time, '۱۸');
+    expect(refusal()).toBe('');
+    expect(onChange).toHaveBeenLastCalledWith('18:00');
+    change(time, '06:07:08');
+    expect(onChange).toHaveBeenLastCalledWith('06:00');
+  });
+
+  it('hour-only dates and shortcuts use the local day and hour at UTC+03:30', () => {
+    const { onChange } = mount({
+      mode: 'datetime',
+      precision: 'hour',
+      utcOffsetMinutes: 210,
+      initial: '2027-02-08T14:12:59Z',
+      calendar: 'gregorian',
+    });
+    expect(input('time').value).toBe('17');
+    expect(onChange).not.toHaveBeenCalled();
+    paste(input('date'), '۲۰۲۷/۰۲/۱۰ ۱۹');
+    expect(onChange).toHaveBeenLastCalledWith('2027-02-10T19:00:00+03:30');
+    act(() => latest?.setValue('2027-02-08T20:45:59Z'));
+    expect(input('date').value).toBe('2027/02/09');
+    expect(input('time').value).toBe('00');
+    expect(onChange).toHaveBeenLastCalledWith('2027-02-09T00:00:00+03:30');
+  });
+
+  it('minute targets require both minutes digits and truncate seconds on date or time edits', () => {
+    const { onChange } = mount({
+      mode: 'datetime',
+      precision: 'minute',
+      initial: at(2026, 10, 15, 17, 42, 59),
+    });
+    const time = input('time');
+    expect([time.value, time.placeholder, time.maxLength]).toEqual(['17:42', 'HH:MM', 5]);
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => latest?.setDate({ year: 1405, month: 7, day: 24 }));
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 16, 17, 42));
+    type(time, '5', 3);
+    expect(latest?.complete).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    key(time, '9');
+    expect(time.selectionStart).toBe(5);
+    expect(latest?.complete).toBe(true);
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 16, 17, 59));
+    key(time, 'ArrowUp');
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 16, 17, 0));
+    paste(time, '۰۷:۰۸:۵۹');
+    expect(time.value).toBe('07:08');
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 16, 7, 8));
   });
 });
 

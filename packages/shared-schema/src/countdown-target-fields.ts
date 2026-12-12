@@ -27,7 +27,7 @@ export function countdownTargetFieldsOf(
 
 function markField(doc: FieldDoc, field: DynamicField): DynamicField {
   if (field.type !== 'text') return field;
-  const countdown = countdownOf(doc, field.id);
+  const countdown = countdownTargetForField(doc, field.id);
   if (countdown !== undefined) {
     const pattern = field.pattern?.split('\\d').join('[0-9]');
     const standard = ['time', 'time-seconds', 'datetime'].some(
@@ -55,7 +55,11 @@ function markField(doc: FieldDoc, field: DynamicField): DynamicField {
   return rest;
 }
 
-function countdownOf(doc: FieldDoc, fieldId: string): CountdownTargetField | undefined {
+/** The same child binding drives row editors and scheduled Repeater ordering. */
+export function countdownTargetForField(
+  doc: FieldDoc,
+  fieldId: string,
+): CountdownTargetField | undefined {
   const aimed: { kind: 'datetime' | 'timeofday'; clock: ClockElement }[] = [];
   for (const binding of doc.bindings ?? []) {
     if (binding.fieldId !== fieldId || binding.target.kind !== 'clock-target') continue;
@@ -69,6 +73,9 @@ function countdownOf(doc: FieldDoc, fieldId: string): CountdownTargetField | und
   return {
     target: aimed.every((a) => a.kind === 'timeofday') ? 'timeofday' : 'datetime',
     afterZero: afterZeroOf(first.clock.afterZero),
+    ...(first.clock.targetPrecision === undefined
+      ? {}
+      : { precision: first.clock.targetPrecision }),
   };
 }
 

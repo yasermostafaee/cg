@@ -694,6 +694,7 @@ function renderInput(
         return (
           <DateTimeInput
             mode={field.countdown.target}
+            precision={field.countdown.precision}
             value={asString(value)}
             onCommit={onChange}
             ariaLabel={label}

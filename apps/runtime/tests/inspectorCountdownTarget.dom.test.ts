@@ -59,7 +59,10 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
-async function boot(bridgeClock?: AuthCapabilities['bridgeClock']): Promise<void> {
+async function boot(
+  bridgeClock?: AuthCapabilities['bridgeClock'],
+  precision?: 'hour' | 'minute',
+): Promise<void> {
   (globalThis as { CG_E2E?: boolean }).CG_E2E = true;
   (globalThis as { CG_E2E_FIXED_BANK?: boolean }).CG_E2E_FIXED_BANK = true;
   installMemoryStorage();
@@ -85,7 +88,11 @@ async function boot(bridgeClock?: AuthCapabilities['bridgeClock']): Promise<void
           type: 'text',
           required: false,
           default: PAST,
-          countdown: { target: 'datetime', afterZero: 'count-past' },
+          countdown: {
+            target: 'datetime',
+            afterZero: 'count-past',
+            ...(precision ? { precision } : {}),
+          },
         },
         { id: 'headline', label: 'Headline', type: 'text', required: false, default: '' },
       ],
@@ -191,6 +198,28 @@ async function typeAt(
 }
 
 describe('the Inspector renders the date and time control for a countdown target field', () => {
+  it.each([
+    ['hour', '۱۲'],
+    ['minute', '۱۲:۰۰'],
+  ] as const)('shows only %s target units before and during editing', async (precision, time) => {
+    await boot(undefined, precision);
+    const summary = () =>
+      inspector().querySelector('[data-countdown-target]')?.textContent?.split(' · ').at(-1);
+    expect(summary()).toBe(time);
+    await openEditor();
+    const input = group()?.querySelector<HTMLInputElement>('[data-datetime-mask="time"]');
+    if (!input) throw new Error('Missing target input');
+    expect(input.value).toBe(time);
+    await typeAt(input, '13', 0);
+    await finishEdit('Cancel');
+    expect(summary()).toBe(time);
+    await openEditor();
+    const again = group()?.querySelector<HTMLInputElement>('[data-datetime-mask="time"]');
+    if (!again) throw new Error('Missing target input');
+    await typeAt(again, '13', 0);
+    await finishEdit('Done');
+    expect(summary()).toBe(time.replace('۱۲', '۱۳'));
+  });
   it('a marked field shows a compact target and opens the editor, while ordinary text stays inline', async () => {
     await boot();
     expect(inspector().querySelector('[data-countdown-target]')?.textContent).toContain('۱۲:۰۰:۰۰');

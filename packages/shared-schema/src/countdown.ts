@@ -1,4 +1,23 @@
 import { z } from 'zod';
+import { parseIsoInstant, parseTimeOfDay } from '@cg/text-shaping';
+
+export const ClockTargetPrecisionSchema = z.enum(['hour', 'minute', 'second']);
+export type ClockTargetPrecision = z.infer<typeof ClockTargetPrecisionSchema>;
+
+/**
+ * Floor the entered wall time, before any timezone conversion. In particular 18:47+03:30
+ * floors to 18:00+03:30, not 14:00Z. Preserve legacy seconds, fractions and invalid input.
+ */
+export function truncateClockTarget(value: string, precision?: ClockTargetPrecision): string {
+  if (precision === undefined || precision === 'second') return value;
+  const target = parseTimeOfDay(value) ?? parseIsoInstant(value);
+  if (target === undefined) return value;
+  const minute = target.indexOf(':') + 1;
+  const head =
+    target.slice(0, minute) + (precision === 'hour' ? '00' : target.slice(minute, minute + 2));
+  const tail = target.slice(minute + 2).replace(/^:\d{2}(?:\.\d+)?/u, ':00');
+  return head + tail;
+}
 
 /**
  * 🔴 `DELTA-RUN-NEXT-VERSION-01-D` §1 / `-E` — **WHAT A COUNTDOWN DOES AFTER ZERO**, chosen by its
@@ -51,5 +70,6 @@ export const CountdownTargetFieldSchema = z.object({
   /** `datetime` — an ISO instant; `timeofday` — `HH:mm[:ss]`, the next occurrence. */
   target: z.enum(['datetime', 'timeofday']),
   afterZero: AfterZeroSchema,
+  precision: ClockTargetPrecisionSchema.optional(),
 });
 export type CountdownTargetField = z.infer<typeof CountdownTargetFieldSchema>;

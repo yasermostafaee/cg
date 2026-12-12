@@ -419,6 +419,7 @@ function StructuredCellEditor({
         <span className={s.structuredLabel}>{column.label}</span>
         <DateTimeInput
           mode={column.dateTimeMode}
+          precision={column.precision}
           utcOffsetMinutes={column.utcOffsetMinutes}
           ariaLabel={ariaLabel}
           digits={digits === 'as-typed' ? 'latin' : digits}

@@ -2,7 +2,7 @@
 import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isoOfInstant } from '@cg/text-shaping';
+import { isoOfInstant, type TimePrecision } from '@cg/text-shaping';
 import { DateTimeInput } from '../src/renderer/ui/DateTimeInput.js';
 import {
   CALENDAR_CHOICE_KEY,
@@ -47,6 +47,7 @@ const at = (y: number, m: number, d: number, h = 0, mi = 0, s = 0): string =>
 /** A host that STAGES what the control emits, the way the Inspector does. */
 function Host(props: {
   mode: 'datetime' | 'timeofday';
+  precision?: TimePrecision;
   initial: string;
   onChange: (v: string) => void;
   now?: () => number;
@@ -55,6 +56,7 @@ function Host(props: {
   const [value, setValue] = useState(props.initial);
   return createElement(DateTimeInput, {
     mode: props.mode,
+    precision: props.precision,
     value,
     onChange: (v: string) => {
       setValue(v);
@@ -284,6 +286,59 @@ describe('three calendars', () => {
 });
 
 describe('Now + …, the month grid and the time picker', () => {
+  it('D-141 minute targets omit seconds and stage whole minutes for picks, Now and +5 min', async () => {
+    const onChange = vi.fn();
+    await render(
+      createElement(Host, {
+        mode: 'datetime',
+        precision: 'minute',
+        initial: at(2026, 10, 15, 17, 42, 59),
+        onChange,
+        now: () => new Date(2026, 9, 15, 23, 58, 59).getTime(),
+      }),
+    );
+    expect(mask('time').value).toBe('۱۷:۴۲');
+    expect(mask('time').placeholder).toBe('HH:MM');
+    expect(onChange).not.toHaveBeenCalled();
+    await click(button('[data-datetime-clock-button]'));
+    expect(
+      [...document.querySelectorAll('[data-datetime-clock] [role="group"]')].map((g) =>
+        g.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Hours', 'Minutes']);
+    expect(button('[data-clock-focus]').getAttribute('aria-label')).toBe('Hours 17');
+    await click(button('[aria-label="Minutes 05"]'));
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 15, 17, 5));
+    await click(button('[data-datetime-clock-now]'));
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 15, 23, 58));
+    await click(button('[data-now-plus="+5 min"]'));
+    expect(onChange).toHaveBeenLastCalledWith(at(2026, 10, 16, 0, 3));
+  });
+
+  it('D-141 hour-only daily targets expose one picker column and only +1 h', async () => {
+    const onChange = vi.fn();
+    await render(
+      createElement(Host, {
+        mode: 'timeofday',
+        precision: 'hour',
+        initial: '17:42:59',
+        onChange,
+        now: () => new Date(2026, 9, 15, 8, 9, 10).getTime(),
+      }),
+    );
+    expect(mask('time').value).toBe('۱۷');
+    expect(mask('time').placeholder).toBe('HH');
+    expect(container?.querySelectorAll('[data-now-plus]')).toHaveLength(1);
+    await click(button('[data-datetime-clock-button]'));
+    expect(document.querySelectorAll('[data-datetime-clock] [role="group"]')).toHaveLength(1);
+    await click(button('[aria-label="Hours 06"]'));
+    expect(onChange).toHaveBeenLastCalledWith('06:00');
+    await click(button('[data-datetime-clock-now]'));
+    expect(onChange).toHaveBeenLastCalledWith('08:00');
+    await click(button('[data-now-plus="+1 h"]'));
+    expect(onChange).toHaveBeenLastCalledWith('09:00');
+  });
+
   it('+5 min sets now plus five minutes, to the second', async () => {
     const onChange = vi.fn();
     const now = new Date(2026, 9, 15, 21, 40, 30, 600).getTime();

@@ -26,6 +26,28 @@ function snapshot(rows: readonly ListItem[], at: string): ListItem[] {
 }
 
 describe('the dated Repeater workbook sample', () => {
+  it('uses the calendar clock for hourly and minute values without changing imported seconds', () => {
+    const config: RepeaterCalendar = { ...calendar, explicitDeadlines: true };
+    const row = { id: 'tabriz', target: '2027-02-08T14:12:59Z' };
+    const sample = (precision: 'hour' | 'minute' | 'second') =>
+      rowsForCalendarWorkbook([row], 'target', config, 0, undefined, precision)[0]?.['target'];
+    expect(calendarWorkbookEditorTime(row, 'target', config, undefined, 'hour')?.time).toBe(
+      '17:00',
+    );
+    expect(sample('hour')).toBe('2027-02-08T17:00:00');
+    expect(sample('minute')).toBe('2027-02-08T17:42:00');
+    expect(sample('second')).toBe('2027-02-08T17:42:59');
+    expect(row.target).toBe('2027-02-08T14:12:59Z');
+    const legacy = { id: 'tabriz', minutes: [1062] };
+    const date = '2027-02-08';
+    expect(calendarWorkbookEditorTime(legacy, 'target', calendar, date, 'hour')?.time).toBe(
+      '17:00',
+    );
+    expect(
+      rowsForCalendarWorkbook([legacy], 'target', calendar, 0, date, 'hour')[0]?.['target'],
+    ).toBe('2027-02-08T17:00:00');
+  });
+
   it('uses the current local day across midnight and includes deadlines that already elapsed', () => {
     const rows = [
       { id: 'tehran', city: 'تهران', minutes: [1078, 1079, 1080] },

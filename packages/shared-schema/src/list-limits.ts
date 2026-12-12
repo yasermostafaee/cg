@@ -7,6 +7,7 @@ import {
   type ListItemField,
 } from './fields.js';
 import type { Scene } from './scene.js';
+import { countdownTargetFieldsOf } from './countdown-target-fields.js';
 
 /**
  * `RUN-NEXT-VERSION-02` Q3 / Q4 — the field form with every `list` field's `maxItems` as its own doc's
@@ -94,7 +95,11 @@ export function listFieldItemFields(
       (composition) => composition.id === repeater.compositionId,
     );
     if (child === undefined) continue;
-    return (child.fields ?? [])
+    const { fields } = countdownTargetFieldsOf(scene, child, {
+      fields: child.fields ?? [],
+      groups: [],
+    });
+    return fields
       .filter((field): field is ListItemField => field.type !== 'list')
       .map((field) =>
         field.type === 'image' ? (withImageAssets(field, imageAssets) as ListItemField) : field,

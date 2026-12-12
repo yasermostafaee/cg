@@ -3,6 +3,8 @@ import {
   calendarMinuteForDay,
   calendarOverrideDeadline,
   firstCalendarMinute,
+  truncateClockTarget,
+  type ClockTargetPrecision,
   type ListItem,
   type RepeaterCalendar,
 } from '@cg/shared-schema';
@@ -26,8 +28,12 @@ function selectedDayStart(date: string | undefined): number | undefined {
   return Number.isFinite(dayStart) && localDateAt(dayStart) === date ? dayStart : undefined;
 }
 
-function enteredDeadlineWallTime(value: unknown, calendar: RepeaterCalendar): number | undefined {
-  const deadline = calendarOverrideDeadline(value, calendar);
+function enteredDeadlineWallTime(
+  value: unknown,
+  calendar: RepeaterCalendar,
+  precision?: ClockTargetPrecision,
+): number | undefined {
+  const deadline = calendarOverrideDeadline(value, calendar, precision);
   return deadline === undefined ? undefined : deadline + calendar.utcOffsetMinutes * MINUTE_MS;
 }
 
@@ -110,14 +116,21 @@ export function calendarWorkbookEditorTime(
   targetFieldId: string,
   calendar: RepeaterCalendar,
   selectedDate: string | undefined,
+  precision?: ClockTargetPrecision,
 ): { time: string; date: string; source: 'timetable' | 'deadline' } | undefined {
   const value = row[targetFieldId];
   if (blankDeadline(value)) {
     if (selectedDate === undefined) return undefined;
     const fallback = calendarWorkbookTime(row, targetFieldId, calendar, selectedDate);
-    return fallback === undefined ? undefined : { ...fallback, date: selectedDate };
+    return fallback === undefined
+      ? undefined
+      : {
+          ...fallback,
+          time: truncateClockTarget(fallback.time, precision),
+          date: selectedDate,
+        };
   }
-  const wallTime = enteredDeadlineWallTime(value, calendar);
+  const wallTime = enteredDeadlineWallTime(value, calendar, precision);
   if (wallTime === undefined) return undefined;
   const localIso = new Date(wallTime).toISOString();
   return { time: localIso.slice(11, 16), date: localIso.slice(0, 10), source: 'deadline' };
@@ -190,10 +203,11 @@ export function rowsForCalendarWorkbook(
   calendar: RepeaterCalendar,
   now: number,
   date?: string,
+  precision?: ClockTargetPrecision,
 ): ListItem[] {
   if (calendar.explicitDeadlines === true) {
     return rows.map((row) => {
-      const wallTime = enteredDeadlineWallTime(row[targetFieldId], calendar);
+      const wallTime = enteredDeadlineWallTime(row[targetFieldId], calendar, precision);
       return wallTime === undefined
         ? row
         : {
@@ -212,6 +226,6 @@ export function rowsForCalendarWorkbook(
       (dayStart === undefined ? undefined : bundledWallTime(row, calendar, dayStart));
     const value =
       wallTime === undefined ? '' : new Date(wallTime).toISOString().replace(/(?:\.000)?Z$/u, '');
-    return { ...row, [targetFieldId]: value };
+    return { ...row, [targetFieldId]: truncateClockTarget(value, precision) };
   });
 }

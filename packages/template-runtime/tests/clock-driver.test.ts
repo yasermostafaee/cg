@@ -84,6 +84,34 @@ beforeEach(() => {
 });
 
 describe('ClockDriver (D-027)', () => {
+  it('uses the entered hour before resolving the next daily occurrence, even after reset', () => {
+    const target = { kind: 'timeofday', time: '17:42:59' } as const;
+    const { clock, driver } = make({ mode: 'countdown', target, targetPrecision: 'hour' });
+    const now = new Date(2027, 1, 8, 17, 1, 0).getTime();
+    clock.advance(now);
+    driver.start();
+    expect(driver.remainingMs()).toBe(new Date(2027, 1, 9, 17, 0, 0).getTime() - now);
+    expect(target.time).toBe('17:42:59');
+    driver.reset();
+    expect(driver.remainingMs()).toBe(new Date(2027, 1, 9, 17, 0, 0).getTime() - now);
+    driver.destroy();
+  });
+
+  it('paints from an offset target at the selected precision without truncating the displayed remainder or duration', () => {
+    const target = { kind: 'datetime', iso: '2027-02-08T17:42:59+03:30' } as const;
+    const options = { mode: 'countdown', target, format: 'HH:mm:ss', digits: 'latin' } as const;
+    const now = Date.parse('2027-02-08T16:59:58+03:30');
+    expect(clockInitialText(options, now)).toBe('00:43:01');
+    expect(clockInitialText({ ...options, targetPrecision: 'minute' }, now)).toBe('00:42:02');
+    expect(clockInitialText({ ...options, targetPrecision: 'hour' }, now)).toBe('00:00:02');
+    expect(
+      clockInitialText(
+        { ...options, targetPrecision: 'hour', target: { kind: 'duration', ms: 3100 } },
+        now,
+      ),
+    ).toBe('00:00:04');
+  });
+
   it('countdown to a duration: full value at start, ceil display, completes exactly at 0', async () => {
     const h = make({ mode: 'countdown', target: { kind: 'duration', ms: 2000 } });
     const done = completionFlag(h.driver);

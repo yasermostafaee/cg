@@ -2786,6 +2786,9 @@ function ClockSections({
               ...(mode === 'countdown' && target === undefined
                 ? { target: DEFAULT_CLOCK_TARGET }
                 : {}),
+              ...(mode !== 'countdown' && element.targetPrecision !== undefined
+                ? { targetPrecision: undefined }
+                : {}),
               ...(mode !== 'countdown' && element.steps !== undefined ? { steps: undefined } : {}),
               ...(mode !== 'countdown' && element.afterZero !== undefined
                 ? { afterZero: undefined }
@@ -2987,13 +2990,29 @@ function ClockSections({
                       ? { kind: 'timeofday', time: seedTimeOfDay(Date.now()) }
                       : { kind: 'datetime', iso: isoOfInstant(nowPlus(Date.now(), 3_600_000)) };
                 designerStore.runAsSingleHistoryEntry(() => {
-                  designerStore.updateElement(id, { target: next } as Partial<Element>);
+                  designerStore.updateElement(id, {
+                    target: next,
+                    ...(kind === 'duration' ? { targetPrecision: undefined } : {}),
+                  } as Partial<Element>);
                   // DELTA-RUN-NEXT-VERSION-01-C §2 — a countdown's target is the operator's to set,
                   // by default: a time of day or a date and time becomes a "Target time" field.
                   if (next.kind !== 'duration') exposeClockTarget(id, clockTargetValue(next));
                 });
               }}
             />
+            {target !== undefined && target.kind !== 'duration' && (
+              <SelectField
+                label="target precision"
+                options={['second', 'minute', 'hour'] as const}
+                labels={['Seconds', 'Minutes', 'Hours']}
+                value={element.targetPrecision ?? 'second'}
+                onCommit={(precision) =>
+                  designerStore.updateElement(id, {
+                    targetPrecision: precision === 'second' ? undefined : precision,
+                  } as Partial<Element>)
+                }
+              />
+            )}
             {target?.kind === 'timeofday' ? (
               <>
                 {/*
@@ -3003,6 +3022,7 @@ function ClockSections({
                 */}
                 <DateTimeInput
                   mode="timeofday"
+                  precision={element.targetPrecision}
                   ariaLabel="Countdown target time of day"
                   value={target.time}
                   digits={element.digits}
@@ -3031,6 +3051,7 @@ function ClockSections({
                 {/* DELTA-RUN-NEXT-VERSION-01-B §2 — typed segments, three calendars, ISO stored. */}
                 <DateTimeInput
                   mode="datetime"
+                  precision={element.targetPrecision}
                   ariaLabel="Countdown target date and time"
                   value={target?.kind === 'datetime' ? target.iso : isoOfInstant(Date.now())}
                   digits={element.digits}

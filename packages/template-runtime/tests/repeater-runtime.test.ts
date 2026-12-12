@@ -897,6 +897,39 @@ describe('calendar repeater', () => {
   const firstDay = Date.parse('2027-02-08T00:00:00+03:30');
   const oneDay = 86_400_000;
 
+  it.each(['author', 'output'] as const)(
+    'uses the local hour for the label, arrival, and expiry of the same two rows in %s',
+    async (mode) => {
+      const clock = makeClock(Date.parse('2027-02-08T16:59:58+03:30'));
+      const scene = repeaterCalendarScene(true, true);
+      const child = scene.compositions?.[0]?.layers[0]?.children.find((el) => el.type === 'clock');
+      if (child === undefined) throw new Error('Missing clock');
+      child.target = { kind: 'datetime', iso: '2027-02-08T17:42:59+03:30' };
+      child.targetPrecision = 'hour';
+      const runtime = createRuntime(scene, { skipFontLoad: true, mode, clock });
+      const rows = [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T17:42:59' },
+        { id: 'file-2', name: 'Qom', target: '2027-02-08T14:12:59Z' },
+        { id: 'file-3', name: 'Tehran', target: '2027-02-08T18:42:59+03:30' },
+      ];
+      await runtime.play({ rows });
+      expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+      expect(scheduledTimes()).toEqual(['17:00', '17:00']);
+      await run(clock, 1999);
+      expect(cells().map(countdownStep)).toEqual(['b', 'b']);
+      clock.advance(1);
+      expect(cells().map(countdownStep)).toEqual(['0', '0']);
+      clock.advance(29_999);
+      expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+      clock.advance(1);
+      expect(rowTexts()).toEqual(['Tehran']);
+      expect(scheduledTimes()).toEqual(['18:00']);
+      expect(rows[0]?.target).toBe('2027-02-08T17:42:59');
+      runtime.remove();
+      expect(clock.pendingTimers()).toBe(0);
+    },
+  );
+
   it('schedules only entered deadlines in output and wakes at their local midnight', async () => {
     const clock = makeClock(firstDay - 1000);
     const runtime = createRuntime(repeaterCalendarScene(true, true), {

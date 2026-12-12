@@ -13,6 +13,8 @@ import { parseIsoInstant, type DigitSet } from './numerals.js';
  */
 
 export type DateTimeSegment = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second';
+/** Smallest time unit an operator can enter for a target. */
+export type TimePrecision = 'hour' | 'minute' | 'second';
 
 export const DATE_SEGMENTS: readonly DateTimeSegment[] = ['year', 'month', 'day'];
 export const TIME_SEGMENTS: readonly DateTimeSegment[] = ['hour', 'minute', 'second'];
@@ -230,7 +232,8 @@ export function formatTimeOfDay(
  * - `YYYY/MM/DD` or `YYYY.MM.DD` — in the SHOWN calendar, unless its year is 1900 or later while a
  *   Hijri calendar is shown, which can only be a Gregorian date;
  * - either date followed by `HH:MM` or `HH:MM:SS` (a space or `T` between);
- * - `HH:MM` / `HH:MM:SS` alone — the time segments only.
+ * - `HH:MM` / `HH:MM:SS` alone — the time segments only. An hour-only control also accepts
+ *   `HH` on its own or after a date.
  *
  * Anything else is `null`: nothing is filled from a paste that is not a date or a time.
  */
@@ -239,8 +242,10 @@ export function parsePastedDateTime(
   system: CalendarSystem,
   adjust = 0,
   utcOffsetMinutes?: number,
+  precision: TimePrecision = 'second',
 ): Partial<DateTimeParts> | null {
-  const s = latinDigits(text).trim().replace(/\s+/g, ' ');
+  let s = latinDigits(text).trim().replace(/\s+/g, ' ');
+  if (precision === 'hour' && /(?:^|[ T])\d{1,2}$/.test(s)) s += ':00';
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
     return partsOfIso(s, system, adjust, utcOffsetMinutes);
   }
@@ -277,6 +282,13 @@ export const NOW_PLUS_SHORTCUTS: readonly { label: string; ms: number }[] = [
   { label: '+5 min', ms: 300_000 },
   { label: '+1 h', ms: 3_600_000 },
 ];
+
+/** Minute shortcuts would produce a target in the past on an hours-only clock. */
+export function nowPlusShortcuts(precision: TimePrecision): typeof NOW_PLUS_SHORTCUTS {
+  return precision === 'hour'
+    ? NOW_PLUS_SHORTCUTS.filter(({ ms }) => ms >= 3_600_000)
+    : NOW_PLUS_SHORTCUTS;
+}
 
 /**
  * The instant a shortcut sets: `nowMs + addMs`, rounded DOWN to the whole second the segments can

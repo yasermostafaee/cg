@@ -2,6 +2,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { DynamicField, ListItem } from '@cg/shared-schema';
+import { isoOfInstant } from '@cg/text-shaping';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ListFieldEditor } from '../src/renderer/features/inspector/ListFieldEditor.js';
 
@@ -62,6 +63,112 @@ function render(
 }
 
 describe('D-180 — structured Repeater rows in CG Control', () => {
+  describe('D-141 — countdown columns', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      ['datetime', 'minute', 'HH:MM', '17:42', '09:07'],
+      ['timeofday', 'hour', 'HH', '17', '09'],
+    ] as const)(
+      'edits the %s cell at %s precision and stages only on Apply',
+      (target, precision, placeholder, initial, edited) => {
+        vi.stubGlobal('cg', {
+          auth: { capabilities: () => null, onCapabilitiesChanged: () => () => undefined },
+        });
+        const onStage = vi.fn<(next: ListItem[]) => void>();
+        const deadline = {
+          id: 'target',
+          type: 'text',
+          label: 'Target',
+          required: false,
+          default: '',
+          digits: 'latin',
+          countdown: { target, precision, afterZero: 'hold' },
+        } as const;
+        const field: DynamicField = {
+          ...FIELD,
+          itemFields: [
+            { id: 'city', type: 'text', label: 'City', required: false, default: '' },
+            deadline,
+            { ...deadline, id: 'locked', label: 'Locked time', operatorEditable: false },
+          ],
+        };
+        const at = (h: number, m: number, s: number) =>
+          isoOfInstant(new Date(2027, 1, 8, h, m, s).getTime());
+        const saved = target === 'datetime' ? at(17, 42, 59) : '17:42:59';
+        const rows = [
+          { id: 'one', city: 'تبریز', target: saved, locked: saved, extra: 'retain' },
+          { id: 'two', city: 'ارومیه', target: saved, locked: saved },
+        ];
+        const el = render(rows, onStage, field);
+        const click = (parent: Element, caption: string) => {
+          const action = [...parent.querySelectorAll('button')].find(
+            (button) => button.textContent?.trim() === caption,
+          );
+          if (!action) throw new Error(`Missing action ${caption}`);
+          act(() => action.click());
+        };
+        click(el, 'Edit rows…');
+        const dialog = document.querySelector('[role="dialog"][aria-label="Edit weather rows"]');
+        if (!dialog) throw new Error('Missing rows dialog');
+        const targetCell = dialog.querySelector(
+          '[role="group"][aria-label="weather item 1 Target"]',
+        );
+        const locked = dialog.querySelector(
+          '[role="group"][aria-label="weather item 1 Locked time"]',
+        );
+        if (!targetCell || !locked) throw new Error('Missing countdown cells');
+        const summary = (cell: Element) =>
+          cell.querySelector('[data-countdown-target]')?.textContent?.split(' · ').at(-1);
+        expect(summary(targetCell)).toBe(initial);
+        expect(summary(locked)).toBe(initial);
+        expect(locked.querySelector<HTMLButtonElement>('button')?.disabled).toBe(true);
+        expect(
+          dialog.querySelector<HTMLInputElement>('[aria-label="weather item 1 City"]')?.value,
+        ).toBe('تبریز');
+        expect(
+          dialog.querySelector<HTMLButtonElement>('[aria-label="Add weather item"]')?.disabled,
+        ).toBe(true);
+
+        const edit = (action: 'Cancel' | 'Done') => {
+          click(targetCell, 'Edit…');
+          const editor = document.querySelector(
+            '[role="dialog"][aria-label="Edit countdown target"]',
+          );
+          const time = editor?.querySelector<HTMLInputElement>('[data-datetime-mask="time"]');
+          if (!editor || !time) throw new Error('Missing countdown editor');
+          expect(time.placeholder).toBe(placeholder);
+          expect(time.value).toBe(initial);
+          expect(editor.querySelectorAll('[data-datetime-mask="date"]')).toHaveLength(
+            target === 'datetime' ? 1 : 0,
+          );
+          act(() => {
+            const ev = new Event('paste', { bubbles: true, cancelable: true });
+            Object.defineProperty(ev, 'clipboardData', { value: { getData: () => '۰۹:۰۷:۵۹' } });
+            time.dispatchEvent(ev);
+          });
+          expect(time.value).toBe(edited);
+          click(editor, action);
+        };
+
+        edit('Cancel');
+        expect(summary(targetCell)).toBe(initial);
+        edit('Done');
+        expect(summary(targetCell)).toBe(edited);
+        expect(onStage).not.toHaveBeenCalled();
+        click(dialog, 'Apply');
+        expect(onStage).toHaveBeenCalledTimes(1);
+        expect(onStage).toHaveBeenCalledWith([
+          { ...rows[0], target: target === 'datetime' ? at(9, 7, 0) : '09:00' },
+          rows[1],
+        ]);
+        expect(rows[0]?.target).toBe(saved);
+      },
+    );
+  });
+
   it('renders one typed control per child field and seeds a new row from child defaults', () => {
     const onStage = vi.fn<(next: ListItem[]) => void>();
     const el = render(

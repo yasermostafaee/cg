@@ -73,6 +73,36 @@ describe('withListLimits', () => {
     expect(out.fields[1]).not.toHaveProperty('maxItems');
   });
 
+  it('derives precision from the clock inside the row composition, retaining the original value', () => {
+    const target = '2027-02-08T17:42:59+03:30';
+    const row = doc(
+      [
+        {
+          type: 'clock',
+          id: 'arrival',
+          mode: 'countdown',
+          target: { kind: 'datetime', iso: target },
+          targetPrecision: 'minute',
+        },
+      ],
+      [{ id: 'at', label: 'Arrival', required: false, type: 'text', default: target }],
+      [{ fieldId: 'at', target: { kind: 'clock-target', elementId: 'arrival' } }],
+    );
+    const d = doc([repeater('r')], [], [drives('cities', 'r')]);
+    d.compositions = [{ ...row, id: 'row', name: 'row' }] as Scene['compositions'];
+    const out = withListLimits(d, d, { fields: [list('cities')], groups: [] });
+    expect(out.fields[0]).toMatchObject({
+      itemFields: [
+        {
+          id: 'at',
+          default: target,
+          countdown: { target: 'datetime', precision: 'minute', afterZero: 'hold' },
+        },
+      ],
+    });
+    expect(row.fields?.[0]).not.toHaveProperty('countdown');
+  });
+
   it('derives the flat child field schema for a Repeater list', () => {
     const row = doc(
       [],

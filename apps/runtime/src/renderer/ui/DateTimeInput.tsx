@@ -7,9 +7,9 @@ import {
   CALENDAR_LABELS,
   CALENDAR_SYSTEMS,
   MONTH_NAMES,
-  NOW_PLUS_SHORTCUTS,
   lunarHijriCalculation,
   nowPlus,
+  nowPlusShortcuts,
   partsOfInstant,
   toGregorian,
   weekStartOf,
@@ -18,6 +18,7 @@ import {
   type DateTimeParts,
   type DigitSet,
   type FieldDigits,
+  type TimePrecision,
 } from '@cg/text-shaping';
 import { Button } from './Button.js';
 import { Icon } from './Icon.js';
@@ -64,6 +65,8 @@ import {
 export interface DateTimeInputProps {
   /** `datetime` — date and time; `timeofday` — the time input only. */
   mode: DateTimeMode;
+  /** Smallest editable time unit. Defaults to seconds. */
+  precision?: TimePrecision | undefined;
   /** The stored value: ISO, or `HH:mm[:ss]`; `''` shows empty inputs. */
   value: string;
   /** Receives every WHOLE, possible value the operator makes — never a half-typed one. */
@@ -84,6 +87,7 @@ export interface DateTimeInputProps {
 
 export function DateTimeInput({
   mode,
+  precision = 'second',
   value,
   onChange,
   onReadyChange,
@@ -98,6 +102,7 @@ export function DateTimeInput({
   const shown = segmentDigits(digits, calendar);
   const m = useMaskedDateTime({
     mode,
+    precision,
     value,
     onChange,
     calendar,
@@ -132,6 +137,7 @@ export function DateTimeInput({
       aria-label={label}
       aria-describedby={m.refusal !== null ? refusalId : undefined}
       data-datetime-mask={kind}
+      data-time-precision={kind === 'time' ? precision : undefined}
     />
   );
 
@@ -161,6 +167,7 @@ export function DateTimeInput({
           {field('time', 'Time', m.time)}
           <TimePickerButton
             parts={m.parts}
+            precision={precision}
             shown={shown}
             now={now}
             calendar={calendar}
@@ -191,7 +198,7 @@ export function DateTimeInput({
           </div>
         )}
         <div className="cg-datetime__shortcuts" role="group" aria-label={localizeUi('From now')}>
-          {NOW_PLUS_SHORTCUTS.map((s) => (
+          {nowPlusShortcuts(precision).map((s) => (
             <Button
               key={s.label}
               variant="neutral"
@@ -434,11 +441,12 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const SIXTY = Array.from({ length: 60 }, (_, i) => i);
 
 /**
- * `RUN-NEXT-VERSION-03` 2.1 — the clock icon and its time picker: hours, minutes and seconds as three
- * columns (the time the input holds pressed), and `Now`. A press sets that part at once.
+ * The clock icon and its time picker: one column per editable unit and `Now`.
+ * A press sets that part at once.
  */
 function TimePickerButton({
   parts,
+  precision,
   shown,
   now,
   calendar,
@@ -446,6 +454,7 @@ function TimePickerButton({
   onPick,
 }: {
   parts: Partial<DateTimeParts>;
+  precision: TimePrecision;
   shown: DigitSet;
   now: () => number;
   calendar: CalendarSystem;
@@ -477,7 +486,7 @@ function TimePickerButton({
           onClose={() => setOpen(false)}
           id={panelId}
           aria-label={localizeUi('Pick a time')}
-          minWidth={240}
+          minWidth={precision === 'hour' ? 100 : precision === 'minute' ? 170 : 240}
           maxHeight={340}
           initialFocusSelector="[data-clock-focus]"
         >
@@ -491,20 +500,24 @@ function TimePickerButton({
                 focus
                 onPick={(hour) => onPick({ ...time, hour })}
               />
-              <TimeColumn
-                label={localizeUi('Minutes')}
-                values={SIXTY}
-                picked={parts.minute}
-                shown={shown}
-                onPick={(minute) => onPick({ ...time, minute })}
-              />
-              <TimeColumn
-                label={localizeUi('Seconds')}
-                values={SIXTY}
-                picked={parts.second}
-                shown={shown}
-                onPick={(second) => onPick({ ...time, second })}
-              />
+              {precision !== 'hour' && (
+                <TimeColumn
+                  label={localizeUi('Minutes')}
+                  values={SIXTY}
+                  picked={parts.minute}
+                  shown={shown}
+                  onPick={(minute) => onPick({ ...time, minute })}
+                />
+              )}
+              {precision === 'second' && (
+                <TimeColumn
+                  label={localizeUi('Seconds')}
+                  values={SIXTY}
+                  picked={parts.second}
+                  shown={shown}
+                  onPick={(second) => onPick({ ...time, second })}
+                />
+              )}
             </div>
             <Button
               variant="neutral"

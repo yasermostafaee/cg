@@ -30,6 +30,7 @@ export interface ListItemColumn {
   digits?: FieldDigits;
   /** Clock-target binding determines how a text cell edits its canonical value. */
   dateTimeMode?: CountdownTargetField['target'];
+  precision?: CountdownTargetField['precision'];
   /** Calendar deadlines use the timetable's configured offset. */
   utcOffsetMinutes?: number;
   /** Canonical child-field default used when the author adds a row. */
@@ -167,7 +168,10 @@ export function columnsForFields(
           digits: fieldDigitsOf(f),
           defaultValue: f.default,
           ...(f.type === 'text' && f.countdown !== undefined
-            ? { dateTimeMode: f.countdown.target }
+            ? {
+                dateTimeMode: f.countdown.target,
+                ...(f.countdown.precision ? { precision: f.countdown.precision } : {}),
+              }
             : {}),
         };
       case 'list':

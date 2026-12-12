@@ -10,7 +10,9 @@ import {
   ZoneOverridesSchema,
 } from '../src/elements.js';
 import { FieldBindingSchema } from '../src/bindings.js';
-import { SceneSchema } from '../src/scene.js';
+import { LayerSchema, SceneSchema } from '../src/scene.js';
+import { requiredRuntimeVersionForScene } from '../src/runtime-version.js';
+import { truncateClockTarget } from '../src/countdown.js';
 
 /**
  * D-141 — the schema half of the azan countdown: the `timeofday` target kind, a
@@ -58,6 +60,54 @@ const preset = {
     { atOrBelowMs: 600_000, key: 'critical', color: '#d50000' },
   ],
 };
+
+describe('D-141 — absolute countdown precision', () => {
+  const target = { kind: 'datetime', iso: '2027-02-08T17:42:59.999+03:30' };
+  const countdown = { ...clockProps, mode: 'countdown', target };
+
+  it('floors only the selected units and keeps the original zone and shape', () => {
+    expect(truncateClockTarget(target.iso)).toBe(target.iso);
+    expect(truncateClockTarget(target.iso, 'second')).toBe(target.iso);
+    expect(truncateClockTarget(target.iso, 'hour')).toBe('2027-02-08T17:00:00+03:30');
+    expect(truncateClockTarget('2027-02-08T17:42:59Z', 'minute')).toBe('2027-02-08T17:42:00Z');
+    expect(truncateClockTarget('2027-02-08T17:42', 'hour')).toBe('2027-02-08T17:00');
+    expect(truncateClockTarget('۱۷:۴۲:۵۹', 'minute')).toBe('17:42:00');
+    expect(truncateClockTarget('17:42', 'hour')).toBe('17:00');
+    expect(truncateClockTarget('17:79:00', 'hour')).toBe('17:79:00');
+  });
+
+  it('requires a compatible runtime only for reduced precision and keeps the authored target', () => {
+    for (const targetPrecision of [undefined, 'second', 'minute', 'hour'] as const) {
+      const clock = ClockElementSchema.parse({ ...countdown, targetPrecision });
+      expect(clock.target).toEqual(target);
+      expect(clock.targetPrecision).toBe(targetPrecision);
+      const layer = LayerSchema.parse({
+        id: 'l',
+        name: 'L',
+        visible: true,
+        locked: false,
+        children: [clock],
+        blendMode: 'normal',
+      });
+      expect(requiredRuntimeVersionForScene({ layers: [layer] })).toBe(
+        targetPrecision === 'hour' || targetPrecision === 'minute' ? '1.3.8' : '1.1.0',
+      );
+    }
+    const hourly = { ...countdown, targetPrecision: 'hour' };
+    expect(
+      ClockElementSchema.parse({ ...hourly, target: { kind: 'timeofday', time: '17:42' } })
+        .targetPrecision,
+    ).toBe('hour');
+    expect(ClockElementSchema.safeParse({ ...hourly, mode: 'wall' }).success).toBe(false);
+    expect(ClockElementSchema.safeParse({ ...hourly, mode: 'countup' }).success).toBe(false);
+    expect(
+      ClockElementSchema.safeParse({ ...hourly, target: { kind: 'duration', ms: 59000 } }).success,
+    ).toBe(false);
+    expect(ClockElementSchema.safeParse({ ...countdown, targetPrecision: 'day' }).success).toBe(
+      false,
+    );
+  });
+});
 
 describe("ClockTarget — the 'timeofday' kind (D-141)", () => {
   it.each(['20:32', '20:32:45', '00:00', '00:00:00', '23:59', '23:59:59', '09:05'])(

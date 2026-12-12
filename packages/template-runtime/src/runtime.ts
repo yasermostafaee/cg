@@ -2,6 +2,7 @@ import {
   activeRangeOf,
   collectOperatorFrameTargets,
   collectPresetFrameTargets,
+  countdownTargetForField,
   elementLoopsOnHold,
   flattenElements,
   followsComposition,
@@ -1164,6 +1165,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
     doc_: FieldDocLite,
     values: NestedFieldValues,
     scope: FieldScope,
+    resolvedCalendarField?: string,
   ): void => {
     const drivers = clockDriversByScope.get(scope);
     if (drivers !== undefined && drivers.size > 0) {
@@ -1191,7 +1193,10 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           }
           continue;
         }
-        driver.retarget(target);
+        driver.retarget(
+          target,
+          binding.fieldId === resolvedCalendarField ? 'resolved-calendar' : 'input',
+        );
       }
     }
     for (const child of scope.children) {
@@ -1445,6 +1450,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           format: c.element.format,
           digits: c.element.digits,
           target: effTarget,
+          targetPrecision: c.element.targetPrecision,
           timezone: c.element.timezone,
           utcOffsetMinutes: c.element.utcOffsetMinutes,
           blinkColon: c.element.blinkColon,
@@ -2798,6 +2804,11 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       // aggregation; the single bound list field is the data surface.
       for (const entry of scope.repeaters) {
         const comp = scene.compositions?.find((c) => c.id === entry.element.compositionId);
+        const schedule = entry.element.schedule;
+        const targetPrecision =
+          comp && schedule
+            ? countdownTargetForField(comp, schedule.targetFieldId)?.precision
+            : undefined;
         const stampRows = (items: ListItem[], firstIndex = 0): RepeaterRowHandle[] => {
           const rows = buildRepeaterRows(
             scene,
@@ -2833,7 +2844,14 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
               if (comp !== undefined) {
                 const nestedValues = values as NestedFieldValues;
                 applyScopedFieldValues(scene, comp, nestedValues, row.scope, options.assetUrls);
-                applyClockTargets(comp, nestedValues, row.scope);
+                // The calendar driver has already applied the child's precision in local time
+                // and converted to an instant, including the Designer sample-day shift.
+                applyClockTargets(
+                  comp,
+                  nestedValues,
+                  row.scope,
+                  schedule?.calendar && schedule.targetFieldId,
+                );
               }
             };
             const item = items[i];
@@ -2872,6 +2890,7 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
           stampRows,
           clock: options.clock,
           authorCalendarSample: mode === 'author',
+          targetPrecision,
         });
         registerRepeaterDriver(entry.host, driver);
         repeaters.push(driver);

@@ -3998,6 +3998,14 @@ own design.md.**
 
 — owner decision 2026-10-14 (DESIGNER-DECISIONS Q24): **needed for the next version.** Its Designer half (the 21 open tasks of `add-azan-countdown`) is in scope.
 
+**[~] Target precision follow-up (2026-12-12) — `openspec/changes/countdown-target-entry/`**
+
+- WHEN the author sets a countdown to Date & time or Time of day THEN they can choose second, minute or hour precision. Existing clocks default to seconds. Duration targets and remaining-time display formats are independent of this setting.
+- WHEN a target is edited in Designer, Preview, Repeater or CG Control THEN the time mask and picker offer only the selected units. A minute target uses `HH:MM` and an hour target uses `HH`.
+- WHEN a target comes from a saved value, manual entry, the picker, a binding, a scheduled row or Excel THEN the effective deadline uses zero for omitted units in the target’s local time. At minute precision 17:42:59 becomes 17:42:00, and at hour precision it becomes 17:00:00. Evaluation leaves the source value intact.
+- WHEN a countdown is exported THEN the clock and its bound field communicate the same precision. Preview and on-air playback apply the same deadline to countdowns, Steps, scheduled arrivals and expiry.
+- WHEN a template uses minute or hour target precision THEN export requires runtime 1.3.8 or later. Second precision and omitted precision retain the template’s existing runtime requirement.
+
 **Preview replay correction (2026-11-04):** each fresh Play in accelerated rehearsal starts its
 clock from the current real time, rather than reusing the preceding run's accelerated future.
 Resume retains the current rehearsal clock. Duration replay needs no value edit, while real-time
@@ -7292,6 +7300,7 @@ the same element.
 - WHEN the author sets **Preview background colour** in the result caption THEN the color appears behind the result alone, including after changing frames or cropping. **Checkerboard** restores the default. Neither control alters the source, sampled colors, output alpha or previously prepared PNGs.
 - WHEN the author uses **Zoom result in** or **Zoom result out** in **Result zoom** THEN the result steps between **Fit**, **2×** and **4×** and scrolls independently. The Original view, palette, color areas, crop and prepared PNGs stay unchanged.
 - WHEN the author opens the editor THEN each zoom group sits in the caption directly above its own preview. The two preview frames remain equal, aligned and fixed while each image zooms and scrolls independently.
+- WHEN either preview scrolls THEN its scrollbar tracks and corner use an opaque theme background independent of the checkerboard and the preview color.
 - WHEN the author sets a **Free** crop in the preview THEN every frame uses the same relative rectangle at the original pixel scale. Background removal uses the full source image before cropping. Turning off **Remove matching colour** keeps the original colors inside the crop.
 - WHEN the author selects **Original**, **1:1**, **16:9**, **9:16**, **4:3** or **3:4** under **Aspect ratio** THEN **Keep** turns on and the largest centered rectangle of the chosen ratio fits inside the current crop.
 - WHEN the author enables **Keep** THEN the current pixel ratio is locked, showing **Custom** for a ratio outside the presets. Corner resizing anchors the opposite corner. Editing W or H adjusts the other dimension. X and Y only move the rectangle. Selecting **Free** or clearing **Keep** unlocks it.
@@ -7299,4 +7308,3 @@ the same element.
 - WHEN **Prepare PNGs** finishes THEN **Import images** adds the processed frames directly to Project Assets with ordinary image deduplication, and **Download PNG ZIP** packages those same PNGs. The prepared files preserve the filename stems and numbering, and use the original dimensions when crop is off.
 - WHEN a prepared batch contains a sequence of at least two numbered PNGs THEN **Use for video…** opens the standard sequence review with the prepared files and keeps the selected frame rate.
 - WHEN conversion is cancelled, a source cannot be processed or output names collide THEN Designer produces no partial ZIP and identifies any file error.
-- WHEN either preview scrolls THEN its scrollbar tracks and corner use an opaque theme background independent of the checkerboard and the preview color.

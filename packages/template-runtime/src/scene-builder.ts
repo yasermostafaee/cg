@@ -1050,6 +1050,7 @@ function buildClock(element: ClockElement, ctx: BuildCtx): HTMLElement {
       format: element.format,
       digits: element.digits,
       target: element.target,
+      targetPrecision: element.targetPrecision,
       timezone: element.timezone,
       utcOffsetMinutes: element.utcOffsetMinutes,
       countupStartSeconds: element.countupStartSeconds,

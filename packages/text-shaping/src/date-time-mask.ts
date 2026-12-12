@@ -4,6 +4,7 @@ import {
   stepSegment,
   type DateTimeParts,
   type DateTimeSegment,
+  type TimePrecision,
 } from './date-segments.js';
 import { arabicIndicDigits, latinDigits, persianDigits } from './digits.js';
 import type { DigitSet } from './numerals.js';
@@ -27,7 +28,13 @@ import type { DigitSet } from './numerals.js';
  * apps' control reads them through `@cg/gesture`'s `useMaskedDateTime`.
  */
 
-export type MaskKind = 'date' | 'time';
+export type MaskKind = 'date' | 'time' | 'hours-minutes' | 'hours';
+
+/** The visible segments define the slots, validation, caret movement and picker values together. */
+export function timeMaskKind(precision: TimePrecision = 'second'): Exclude<MaskKind, 'date'> {
+  if (precision === 'hour') return 'hours';
+  return precision === 'minute' ? 'hours-minutes' : 'time';
+}
 
 /** One digit per position, in reading order; `null` — not typed yet. */
 export type MaskSlots = readonly (number | null)[];
@@ -36,14 +43,23 @@ export type MaskSlots = readonly (number | null)[];
 export const MASK_SEGMENTS: Readonly<Record<MaskKind, readonly DateTimeSegment[]>> = {
   date: ['year', 'month', 'day'],
   time: ['hour', 'minute', 'second'],
+  'hours-minutes': ['hour', 'minute'],
+  hours: ['hour'],
 };
 
-export const MASK_SEPARATOR: Readonly<Record<MaskKind, string>> = { date: '/', time: ':' };
+export const MASK_SEPARATOR: Readonly<Record<MaskKind, string>> = {
+  date: '/',
+  time: ':',
+  'hours-minutes': ':',
+  hours: ':',
+};
 
-/** The mask as a placeholder: `YYYY/MM/DD`, `HH:MM:SS`. */
+/** The mask as a placeholder, through the last editable segment. */
 export const MASK_PLACEHOLDER: Readonly<Record<MaskKind, string>> = {
   date: 'YYYY/MM/DD',
   time: 'HH:MM:SS',
+  'hours-minutes': 'HH:MM',
+  hours: 'HH',
 };
 
 const WIDTH: Readonly<Record<DateTimeSegment, number>> = {
@@ -102,14 +118,16 @@ function spansOf(kind: MaskKind): readonly Span[] {
 const SPANS: Readonly<Record<MaskKind, readonly Span[]>> = {
   date: spansOf('date'),
   time: spansOf('time'),
+  'hours-minutes': spansOf('hours-minutes'),
+  hours: spansOf('hours'),
 };
 
-/** How many digits a mask holds: 8 for a date, 6 for a time. */
+/** How many digits a mask holds: 8 for a date, 2/4/6 for a time. */
 export function maskSlotCount(kind: MaskKind): number {
   return MASK_SEGMENTS[kind].reduce((n, s) => n + WIDTH[s], 0);
 }
 
-/** How long a mask's text is: 10 for a date, 8 for a time. */
+/** How long a mask's text is: 10 for a date, 2/5/8 for a time. */
 export function maskTextLength(kind: MaskKind): number {
   return maskSlotCount(kind) + MASK_SEGMENTS[kind].length - 1;
 }
@@ -271,7 +289,7 @@ function dayMax(p: Partial<Record<DateTimeSegment, number>>, ctx: MaskContext): 
  */
 export function maskRefusal(kind: MaskKind, slots: MaskSlots, ctx: MaskContext): string | null {
   const p = partsOfSlots(kind, slots);
-  if (kind === 'time') {
+  if (kind !== 'date') {
     if (p.hour !== undefined && p.hour > 23) return 'Hours run from 00 to 23.';
     if (p.minute !== undefined && p.minute > 59) return 'Minutes run from 00 to 59.';
     if (p.second !== undefined && p.second > 59) return 'Seconds run from 00 to 59.';
