@@ -708,6 +708,11 @@
               "ar": "يعرض عدّاد الوقت زمن الإطار المحدد عند تحريك المؤشر على الخط الزمني أو التنقل إطارًا بإطار."
             },
             {
+              "fa": "اندازهٔ قاب پیش‌نمایش ویدئو در پنل تنظیمات هنگام تغییر زمان ثابت می‌ماند.",
+              "en": "The video poster in the Inspector stays the same size while you adjust timing.",
+              "ar": "يبقى حجم معاينة الفيديو في لوحة الخصائص ثابتًا عند تغيير التوقيت."
+            },
+            {
               "fa": "دکمهٔ Follow composition برای ویدئو و Lottie با آیکون اتصال و رنگ متمایز مشخص‌تر شده است.",
               "en": "Follow composition is easier to find in the Video and Lottie inspectors.",
               "ar": "أصبح زر ربط الفيديو وملفات Lottie بالتكوين أوضح بفضل أيقونة الربط واللون المميّز."

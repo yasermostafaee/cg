@@ -2372,7 +2372,12 @@ function VideoSections({
 }: SectionProps<VideoElement>): JSX.Element {
   const id = element.id;
   const url = useAssetUrl(element.assetId);
-  const provenance = useAssets().find((a) => a.assetId === element.assetId)?.provenance;
+  const asset = useAssets().find((a) => a.assetId === element.assetId);
+  const provenance = asset?.provenance;
+  // Keep the poster's space reserved while the decoder switches frames. A video
+  // can briefly report its default 300 × 150 size between seeks.
+  const posterWidth = asset?.width ?? provenance?.crop?.width ?? provenance?.sourceWidth;
+  const posterHeight = asset?.height ?? provenance?.crop?.height ?? provenance?.sourceHeight;
   const phases = element.phases;
   const duration = element.durationMs;
   const anchors = useFollowAnchors();
@@ -2425,6 +2430,10 @@ function VideoSections({
             style={{
               display: 'block',
               width: '100%',
+              aspectRatio:
+                posterWidth && posterHeight ? `${posterWidth} / ${posterHeight}` : '16 / 9',
+              flexShrink: 0,
+              minHeight: 0,
               maxHeight: 140,
               objectFit: 'contain',
               borderRadius: 4,

@@ -178,6 +178,40 @@ async function createFollowProject(app: DesignerApp, name: string): Promise<void
   await app.dragContentStartMarkerToFraction(0);
 }
 
+test('B-491 — Inspector reserves video geometry even while metadata is unavailable', async ({
+  app,
+}) => {
+  await app.newProject('StablePoster');
+  await app.setSceneDuration(150);
+  await importAndPlaceVideo(app);
+  const poster = app.inspector.locator('video[aria-label^="Poster frame of"]');
+  await expect.poll(() => poster.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(64);
+  await expect(poster).toHaveCSS('object-fit', 'contain');
+  // A metadata reset can temporarily replace the decoded size by the browser's
+  // default dimensions. The poster must already have its own reserved ratio.
+  const result = await poster.evaluate((v: HTMLVideoElement) => {
+    const source = v.src;
+    const measure = () => ({
+      top: v.getBoundingClientRect().top,
+      height: v.getBoundingClientRect().height,
+      next: v.nextElementSibling?.getBoundingClientRect().top,
+    });
+    const ratio = getComputedStyle(v).aspectRatio;
+    const ready = measure();
+    v.removeAttribute('src');
+    v.load();
+    const pending = measure();
+    v.src = source;
+    return { ratio, ready, pending };
+  });
+  const [width, height] = result.ratio.split('/').map(Number);
+  expect(width).toBeGreaterThan(0);
+  expect(width).toBe(height);
+  expect(result.ready.height).toBeGreaterThan(0);
+  expect(result.ready.height).toBeLessThanOrEqual(140);
+  expect(result.pending).toEqual(result.ready);
+});
+
 test('Static video Hold can repeat or play once without adding an Outro marker', async ({
   app,
 }) => {

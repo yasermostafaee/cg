@@ -5075,6 +5075,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Give the Follow action a link icon and contrasting full-sized button while preserving timing and availability.
 
+## [~] B-491 — Stabilise the Video Inspector poster ⟨priority: medium⟩ — `openspec/changes/stabilize-inspector-video-poster/`
+
+**Repro / Actual:** Dragging a timing field while the clip poster updates can move the Inspector rows.
+
+**Expected / regression:** Reserve the converted frame's aspect ratio so decoder metadata changes cannot shift the fields. Preserve the 140 px cap and contain fit.
+
 ## [~] B-488 — Size the Auto editing box while typing ⟨priority: medium⟩ — `openspec/changes/resize-auto-text-while-typing/`
 
 **Repro / Actual:** Double-click a short Auto title on the canvas and type a longer Persian line. The inline editor keeps its fixed width and height until commit.
