@@ -96,8 +96,15 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(date).toHaveValue('2027-02-08');
   await expect(date.locator('option')).toHaveCount(30);
   const firstHour = rowsDialog.getByRole('group', { name: /item 1 ساعت اذان$/ });
-  await expect(firstHour).toContainText('From timetable');
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
+  const updatePublished = rowsDialog.getByRole('button', { name: 'Update timetable deadlines' });
+  const fillBlank = rowsDialog.getByRole('button', { name: 'Fill blank deadlines' });
+  await expect(updatePublished).toBeDisabled();
+  await expect(fillBlank).toBeDisabled();
   await date.selectOption('2027-02-09');
+  await expect(firstHour).toContainText('From deadline · 2027-02-08 · Timetable');
+  await updatePublished.click();
+  await expect(firstHour).toContainText('From deadline · 2027-02-09 · Timetable');
   const download = page.waitForEvent('download');
   await rowsDialog
     .getByRole('button', { name: 'Save and connect Excel file…', exact: true })
@@ -122,10 +129,19 @@ test('B-476 — one Excel date and time supplies both the city deadline and the 
   await expect(date.locator('option')).toHaveCount(30);
   await expect(firstHour).toContainText('۱۷:۳۲');
   await expect(firstHour).toContainText('From deadline · 2027-02-08');
+  const secondHour = rowsDialog.getByRole('group', { name: /item 2 ساعت اذان$/ });
+  await expect(secondHour).toContainText('No deadline');
+  await expect(updatePublished).toBeDisabled();
   await importedTime.press('Control+a');
   await importedTime.pressSequentially('173320');
   await importedTime.press('Tab');
   await expect.poll(async () => latinDigits(await importedTime.inputValue())).toBe('17:33:20');
+  await expect(firstHour).toContainText('۱۷:۳۳');
+  await date.selectOption('2027-02-08');
+  await expect(secondHour).toContainText('No deadline');
+  await fillBlank.click();
+  await expect(secondHour).toContainText('۱۷:۵۸');
+  await expect(secondHour).toContainText('From deadline · 2027-02-08 · Timetable');
   await expect(firstHour).toContainText('۱۷:۳۳');
   await rowsDialog.getByRole('button', { name: 'Apply rows', exact: true }).click();
   await app.openComposition('اذان مغرب مراکز استان‌ها');

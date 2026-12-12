@@ -2,9 +2,9 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { formatOffset } from '@cg/text-shaping';
 import {
   CircleCheck,
-  FilePlus,
   FolderOpen,
   RefreshCw,
+  Save,
   TriangleAlert,
   Unlink2,
   Unplug,
@@ -43,6 +43,9 @@ import {
   calendarWorkbookDates,
   calendarWorkbookDefaultDate,
   calendarWorkbookEditorTime,
+  clearEditedCalendarDeadlineSources,
+  copyCalendarDeadlines,
+  hasPublishedCalendarDeadline,
   rowsForCalendarWorkbook,
 } from './repeater-workbook.js';
 import {
@@ -238,6 +241,23 @@ export function RepeaterDataControl({
       : open && calendar !== undefined
         ? (calendarWorkbookDefaultDate(draft, calendar, Date.now()) ?? availableDates[0])
         : undefined;
+  const filledDraft =
+    calendar?.explicitDeadlines === true && selectedDate !== undefined
+      ? copyCalendarDeadlines(draft, targetFieldId, calendar, selectedDate, 'blank')
+      : draft;
+  const filledCount = filledDraft.filter((item, index) => item !== draft[index]).length;
+  const updatedDraft =
+    calendar?.explicitDeadlines === true && selectedDate !== undefined
+      ? copyCalendarDeadlines(draft, targetFieldId, calendar, selectedDate, 'published')
+      : draft;
+  const updatedCount = updatedDraft.filter((item, index) => item !== draft[index]).length;
+  const applyPublishedDraft = (items: ListItem[], count: number): void => {
+    setDraft(items);
+    setError(null);
+    setNotice(
+      `${String(count)} ${count === 1 ? 'deadline' : 'deadlines'} set from ${selectedDate ?? ''}.`,
+    );
+  };
   const hourColumn =
     calendar === undefined
       ? undefined
@@ -250,16 +270,22 @@ export function RepeaterDataControl({
               const detail =
                 typeof entry === 'string' && entry.trim() !== ''
                   ? 'Check the deadline'
-                  : 'No time on this date';
+                  : calendar.explicitDeadlines === true
+                    ? 'No deadline'
+                    : 'No time on this date';
               return { text: '—', detail };
             }
             const detail =
               hour.source === 'timetable'
                 ? 'From timetable'
-                : hour.date === selectedDate
+                : calendar.explicitDeadlines !== true && hour.date === selectedDate
                   ? 'From deadline'
                   : 'From deadline · ' + hour.date;
-            return { text: shown(hour.time, fieldDigitsOf(shownField)), detail };
+            const published = hasPublishedCalendarDeadline(item, targetFieldId, calendar);
+            return {
+              text: shown(hour.time, fieldDigitsOf(shownField)),
+              detail: published ? `${detail} · Timetable` : detail,
+            };
           },
         };
 
@@ -576,12 +602,12 @@ export function RepeaterDataControl({
                 <Icon icon={FolderOpen} size={14} />
               </Control>
               <Control
-                variant="primary"
+                variant="secondary"
                 aria-label={saveLabel}
                 title={saveLabel}
                 onClick={() => void saveAndConnect()}
               >
-                <Icon icon={FilePlus} size={14} />
+                <Icon icon={Save} size={14} />
               </Control>
               {attachment !== null && (
                 <Control
@@ -668,24 +694,45 @@ export function RepeaterDataControl({
                 Its clock time is shown in <strong dir="auto">{timeLabel}</strong>.
               </p>
               {availableDates.length > 0 && (
-                <label className={s.timetableDate}>
-                  Default date for blank deadlines
-                  <Select
-                    value={selectedDate ?? ''}
-                    onChange={(event) => setTimetableDate(event.target.value)}
-                    aria-label="Default date for blank deadlines"
-                  >
-                    {availableDates.map((date) => (
-                      <option key={date} value={date}>
-                        {date}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
+                <div className={s.sourceRow}>
+                  <label className={s.timetableDate}>
+                    Default date for blank deadlines
+                    <Select
+                      value={selectedDate ?? ''}
+                      onChange={(event) => setTimetableDate(event.target.value)}
+                      aria-label="Default date for blank deadlines"
+                    >
+                      {availableDates.map((date) => (
+                        <option key={date} value={date}>
+                          {date}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  {calendar.explicitDeadlines === true && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        disabled={filledCount === 0}
+                        onClick={() => applyPublishedDraft(filledDraft, filledCount)}
+                      >
+                        Fill blank deadlines
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={updatedCount === 0}
+                        onClick={() => applyPublishedDraft(updatedDraft, updatedCount)}
+                      >
+                        Update timetable deadlines
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
               <p className={s.timetableHint}>
-                Designer looks up blank deadlines for this day and fills them when you save a new
-                Excel file. Entered deadlines keep their own date. Times use{' '}
+                {calendar.explicitDeadlines === true
+                  ? 'Update timetable deadlines applies the selected date only to rows marked Timetable. Excel saves the deadlines entered below. Times use '
+                  : 'Designer looks up blank deadlines for this day and fills them when you save a new Excel file. Entered deadlines keep their own date. Times use '}
                 <bdi>UTC{formatOffset(calendar.utcOffsetMinutes)}</bdi>.
               </p>
             </section>
@@ -695,7 +742,13 @@ export function RepeaterDataControl({
           {error !== null && <p className={s.error}>{error}</p>}
           <ListItemsEditor
             items={draft}
-            onChange={setDraft}
+            onChange={(items) =>
+              setDraft((previous) =>
+                calendar?.explicitDeadlines === true
+                  ? clearEditedCalendarDeadlineSources(previous, items, targetFieldId, calendar)
+                  : items,
+              )
+            }
             label={repeater.name || 'Repeater row'}
             columns={columns}
             readOnlyColumn={hourColumn}

@@ -290,7 +290,7 @@ function scheduledCity(id: number, time: number) {
   return { id: String(id), target: new Date(time).toISOString(), name: `City ${String(id)}` };
 }
 
-function repeaterCalendarScene(editable = false): Scene {
+function repeaterCalendarScene(editable = false, explicit = false): Scene {
   const child = scheduledChild(true);
   const [layer] = child.layers;
   const label = layer?.children.find((element) => element.type === 'text');
@@ -324,6 +324,7 @@ function repeaterCalendarScene(editable = false): Scene {
           timesFieldId: 'minutes',
           displayFieldId: 'time',
           ...(editable ? { rowKeyFieldId: 'name' } : {}),
+          ...(explicit ? { explicitDeadlines: true } : {}),
         },
       },
       items,
@@ -895,6 +896,84 @@ describe('scheduled repeater', () => {
 describe('calendar repeater', () => {
   const firstDay = Date.parse('2027-02-08T00:00:00+03:30');
   const oneDay = 86_400_000;
+
+  it('schedules only entered deadlines in output and wakes at their local midnight', async () => {
+    const clock = makeClock(firstDay - 1000);
+    const runtime = createRuntime(repeaterCalendarScene(true, true), {
+      skipFontLoad: true,
+      mode: 'output',
+      clock,
+    });
+    await runtime.play({
+      rows: [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T17:00:00', time: '21:00' },
+        { id: 'file-2', name: 'Qom' },
+        { id: 'file-3', name: 'Tehran', target: '2027-02-09T14:00:00Z' },
+      ],
+    });
+    expect(rowTexts()).toEqual([]);
+    clock.advance(1000);
+    expect(rowTexts()).toEqual(['Yazd']);
+    expect(scheduledTimes()).toEqual(['17:00']);
+    clock.advance(oneDay - 1);
+    expect(rowTexts()).toEqual([]);
+    clock.advance(1);
+    expect(rowTexts()).toEqual(['Tehran']);
+    expect(scheduledTimes()).toEqual(['17:30']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('rehearses the entered sample deadline without inventing a deadline for a blank row', async () => {
+    const clock = makeClock(Date.parse('2026-12-09T14:00:00Z'));
+    const runtime = createRuntime(repeaterCalendarScene(true, true), {
+      skipFontLoad: true,
+      mode: 'author',
+      clock,
+    });
+    await runtime.play({
+      rows: [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T17:00:00' },
+        { id: 'file-2', name: 'Qom' },
+      ],
+    });
+    expect(rowTexts()).toEqual(['Yazd']);
+    expect(scheduledTimes()).toEqual(['17:00']);
+    await run(clock, 9999);
+    const [city] = cells();
+    expect(countdownStep(city)).toBe('b');
+    clock.advance(1);
+    expect(countdownStep(city)).toBe('0');
+    clock.advance(30_000);
+    expect(rowTexts()).toEqual([]);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
+
+  it('keeps an entered deadline visible through local midnight for its full retention', async () => {
+    const midnight = firstDay + oneDay;
+    const clock = makeClock(midnight - 11_000);
+    const runtime = createRuntime(repeaterCalendarScene(true, true), {
+      skipFontLoad: true,
+      mode: 'output',
+      clock,
+    });
+    await runtime.play({
+      rows: [
+        { id: 'file-1', name: 'Yazd', target: '2027-02-08T23:59:50' },
+        { id: 'file-2', name: 'Qom', target: '2027-02-09T17:00:00' },
+      ],
+    });
+    expect(rowTexts()).toEqual(['Yazd']);
+    clock.advance(11_000);
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    clock.advance(19_999);
+    expect(rowTexts()).toEqual(['Yazd', 'Qom']);
+    clock.advance(1);
+    expect(rowTexts()).toEqual(['Qom']);
+    runtime.remove();
+    expect(clock.pendingTimers()).toBe(0);
+  });
 
   it('holds a reached city for 30 seconds before running its authored exit', async () => {
     const deadline = Date.parse('2027-02-08T17:00:00+03:30');

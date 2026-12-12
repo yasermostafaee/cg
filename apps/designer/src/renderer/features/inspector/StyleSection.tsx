@@ -3732,7 +3732,12 @@ function RepeaterSections({
                   tip={
                     <InfoTip title="Calendar Repeater data flow">
                       <p>
-                        {calendar.rowKeyFieldId !== undefined ? (
+                        {calendar.explicitDeadlines === true ? (
+                          <>
+                            The Repeater gets its deadline from{' '}
+                            <bdi>{sourceField?.label || schedule.targetFieldId}</bdi>.
+                          </>
+                        ) : calendar.rowKeyFieldId !== undefined ? (
                           <>
                             The Repeater gets a deadline from{' '}
                             <bdi>{sourceField?.label || schedule.targetFieldId}</bdi> or uses the

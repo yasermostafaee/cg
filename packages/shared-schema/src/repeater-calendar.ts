@@ -4,11 +4,43 @@ import type { ListItem } from './fields.js';
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_DAY = 1_440;
+const DAY_MS = MINUTES_PER_DAY * MINUTE_MS;
+
+export const MAGHRIB_DEADLINE_SOURCE_FIELD = '_maghribPublishedDeadline';
 
 export function isMinuteOfDay(value: unknown): value is number {
   return (
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < MINUTES_PER_DAY
   );
+}
+
+/** A published local minute for a row and a zero-based day of its timetable. */
+export function calendarMinuteForDay(
+  item: ListItem,
+  calendar: RepeaterCalendar,
+  day: number,
+): number | undefined {
+  if (!Number.isInteger(day) || day < 0 || day >= calendar.dayCount) return undefined;
+  const times = item[calendar.timesFieldId];
+  const minute = Array.isArray(times) ? times[day] : undefined;
+  return isMinuteOfDay(minute) ? minute : undefined;
+}
+
+/** Materialize a published timetable minute as an editable local ISO date and time. */
+export function calendarDeadlineForDate(
+  item: ListItem,
+  calendar: RepeaterCalendar,
+  date: string,
+): string | undefined {
+  const dayStart = Date.parse(`${date}T00:00:00Z`);
+  const firstDay = Date.parse(`${calendar.firstDate}T00:00:00Z`);
+  if (!Number.isFinite(dayStart) || new Date(dayStart).toISOString().slice(0, 10) !== date) {
+    return undefined;
+  }
+  const minute = calendarMinuteForDay(item, calendar, (dayStart - firstDay) / DAY_MS);
+  return minute === undefined
+    ? undefined
+    : new Date(dayStart + minute * MINUTE_MS).toISOString().slice(0, 19);
 }
 
 /** Interpret a dated row deadline, using the timetable's offset for local Excel values. */

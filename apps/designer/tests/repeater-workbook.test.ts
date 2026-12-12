@@ -5,6 +5,9 @@ import {
   calendarWorkbookDefaultDate,
   calendarWorkbookEditorTime,
   calendarWorkbookTime,
+  clearEditedCalendarDeadlineSources,
+  copyCalendarDeadlines,
+  hasPublishedCalendarDeadline,
   rowsForCalendarWorkbook,
 } from '../src/renderer/features/fields/repeater-workbook.js';
 
@@ -176,5 +179,64 @@ describe('the dated Repeater workbook sample', () => {
       { ...rows[2], target: '2027-02-08T18:38:00' },
     ]);
     expect(rows).toEqual(original);
+  });
+});
+
+describe('explicit calendar Repeater deadlines', () => {
+  const explicit: RepeaterCalendar = {
+    ...calendar,
+    explicitDeadlines: true,
+    deadlineSourceFieldId: 'published',
+  };
+  const tehran = { id: 'tehran', minutes: [1078, 1079, 1080] };
+  const imported = { id: 'imported', minutes: [1095, 1096], target: '2027-02-08T18:15:00' };
+  const otherDate = { id: 'manual', target: '2027-02-08T22:45:06.250Z' };
+
+  it('displays and writes only the values already in the editable cells', () => {
+    expect(calendarWorkbookEditorTime(tehran, 'target', explicit, '2027-02-10')).toBeUndefined();
+    expect(calendarWorkbookTime(tehran, 'target', explicit, '2027-02-10')).toBeUndefined();
+    expect(calendarWorkbookEditorTime(otherDate, 'target', explicit, '2027-02-10')).toEqual({
+      time: '02:15',
+      date: '2027-02-09',
+      source: 'deadline',
+    });
+    expect(
+      rowsForCalendarWorkbook([tehran, imported, otherDate], 'target', explicit, 0, '2027-02-10'),
+    ).toEqual([tehran, imported, { ...otherDate, target: '2027-02-09T02:15:06.250' }]);
+  });
+
+  it('fills only blanks and updates only unchanged published deadlines', () => {
+    const blank = { id: 'no-time' };
+    const bad = { id: 'invalid', minutes: [10], target: 'check me' };
+    const filled = copyCalendarDeadlines(
+      [tehran, imported, blank, bad],
+      'target',
+      explicit,
+      '2027-02-08',
+      'blank',
+    );
+    expect(filled).toEqual([
+      { ...tehran, target: '2027-02-08T17:58:00', published: '2027-02-08T17:58:00' },
+      imported,
+      blank,
+      bad,
+    ]);
+    const updated = copyCalendarDeadlines(filled, 'target', explicit, '2027-02-09', 'published');
+    expect(updated).toEqual([
+      { ...tehran, target: '2027-02-09T17:59:00', published: '2027-02-09T17:59:00' },
+      imported,
+      blank,
+      bad,
+    ]);
+    const updatedTehran = updated[0];
+    if (updatedTehran === undefined) throw new Error('The Tehran row must be retained.');
+    expect(hasPublishedCalendarDeadline(updatedTehran, 'target', explicit)).toBe(true);
+    expect(hasPublishedCalendarDeadline(imported, 'target', explicit)).toBe(false);
+    const changes = [{ ...updatedTehran, target: '2027-02-08T17:58:00' }, imported];
+    const edited = clearEditedCalendarDeadlineSources(updated, changes, 'target', explicit);
+    expect(edited[0]).toEqual({ ...tehran, target: '2027-02-08T17:58:00' });
+    expect(copyCalendarDeadlines(edited, 'target', explicit, '2027-02-10', 'published')).toEqual(
+      edited,
+    );
   });
 });

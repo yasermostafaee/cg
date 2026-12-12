@@ -4,6 +4,9 @@ import {
   type CountdownStep,
   type CountdownSteps,
   type Element,
+  type RepeaterCalendar,
+  type RepeaterElement,
+  type RepeaterSchedule,
   type TextElement,
   type ZoneColor,
 } from './elements.js';
@@ -11,6 +14,7 @@ import type { Composition, Layer, Scene } from './scene.js';
 import { migrateScenePaths } from './path-migration.js';
 import { migratePageListMarks } from './page-lists.js';
 import { colorPropertiesOf, type ElementChange } from './element-changes.js';
+import { MAGHRIB_DEADLINE_SOURCE_FIELD } from './repeater-calendar.js';
 
 /**
  * 🔴 **THE REGISTERED SCENE MIGRATIONS — every load runs these, in order.**
@@ -299,29 +303,49 @@ export function withUpcomingProgramsOutputItems(scene: Scene): Scene {
 /** Make the original Maghrib starter's city roster safe to update from a workbook. */
 export function migrateMaghribCityKey(scene: Scene): Scene {
   return mapSceneElements(scene, (element) => {
-    if (
-      element.type !== 'repeater' ||
-      element.id !== 'maghrib-cities' ||
-      element.compositionId !== 'comp-iran-maghrib-city'
-    ) {
+    if (!isMaghribRepeater(element) || element.schedule.calendar.rowKeyFieldId !== undefined) {
       return element;
     }
-    const schedule = element.schedule;
-    const calendar = schedule?.calendar;
-    if (
-      calendar === undefined ||
-      calendar.rowKeyFieldId !== undefined ||
-      schedule?.targetFieldId !== 'targetTime' ||
-      calendar.timesFieldId !== 'maghribMinutes' ||
-      calendar.displayFieldId !== 'maghrib'
-    ) {
-      return element;
-    }
+    const { schedule } = element;
     return {
       ...element,
-      schedule: { ...schedule, calendar: { ...calendar, rowKeyFieldId: 'city' } },
+      schedule: { ...schedule, calendar: { ...schedule.calendar, rowKeyFieldId: 'city' } },
     };
   });
+}
+
+/** Designer-only upgrade. Existing exported templates retain their authored daily lookup. */
+export function migrateMaghribAuthorDeadlines(scene: Scene): Scene {
+  return mapSceneElements(scene, (element) => {
+    if (!isMaghribRepeater(element) || element.schedule.calendar.explicitDeadlines === true) {
+      return element;
+    }
+    const { schedule } = element;
+    return {
+      ...element,
+      schedule: {
+        ...schedule,
+        calendar: {
+          ...schedule.calendar,
+          explicitDeadlines: true,
+          deadlineSourceFieldId: MAGHRIB_DEADLINE_SOURCE_FIELD,
+        },
+      },
+    };
+  });
+}
+
+function isMaghribRepeater(
+  element: Element,
+): element is RepeaterElement & { schedule: RepeaterSchedule & { calendar: RepeaterCalendar } } {
+  return (
+    element.type === 'repeater' &&
+    element.id === 'maghrib-cities' &&
+    element.compositionId === 'comp-iran-maghrib-city' &&
+    element.schedule?.targetFieldId === 'targetTime' &&
+    element.schedule.calendar?.timesFieldId === 'maghribMinutes' &&
+    element.schedule.calendar.displayFieldId === 'maghrib'
+  );
 }
 
 /** Map every element of the scene (root, compositions, containers), preserving identity. */

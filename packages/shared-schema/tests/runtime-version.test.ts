@@ -228,6 +228,15 @@ describe('CG_RUNTIME_VERSION', () => {
       available: '1.3.2',
     });
     expect(runtimeShortfall(versionFor(editableCalendar))).toBeNull();
+    const explicitCalendar = RepeaterElementSchema.parse({
+      ...scheduled,
+      schedule: { ...scheduled.schedule, calendar: { ...calendar, explicitDeadlines: true } },
+    });
+    expect(runtimeShortfall(versionFor(explicitCalendar), '1.3.6')).toEqual({
+      required: '1.3.7',
+      available: '1.3.6',
+    });
+    expect(runtimeShortfall(versionFor(explicitCalendar))).toBeNull();
     expect(
       RepeaterElementSchema.safeParse({
         ...scheduled,

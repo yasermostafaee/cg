@@ -1,5 +1,15 @@
-import type { ClockElement, Element, RepeaterElement, Scene } from '@cg/shared-schema';
-import { withoutEditorBackdrop } from '@cg/shared-schema';
+import type {
+  ClockElement,
+  Element,
+  RepeaterCalendar,
+  RepeaterElement,
+  Scene,
+} from '@cg/shared-schema';
+import {
+  calendarDeadlineForDate,
+  MAGHRIB_DEADLINE_SOURCE_FIELD,
+  withoutEditorBackdrop,
+} from '@cg/shared-schema';
 import {
   galleryScene,
   gradient,
@@ -167,6 +177,17 @@ const card: NonNullable<Scene['compositions']>[number] = {
   ],
 };
 
+const maghribCalendar: RepeaterCalendar = {
+  firstDate: FIRST_DATE,
+  dayCount: 30,
+  utcOffsetMinutes: 210,
+  timesFieldId: 'maghribMinutes',
+  displayFieldId: 'maghrib',
+  rowKeyFieldId: 'city',
+  explicitDeadlines: true,
+  deadlineSourceFieldId: MAGHRIB_DEADLINE_SOURCE_FIELD,
+};
+
 const cities: RepeaterElement = {
   id: 'maghrib-cities',
   name: 'مراکز استان‌ها به‌ترتیب اذان',
@@ -190,16 +211,14 @@ const cities: RepeaterElement = {
     targetFieldId: 'targetTime',
     visibleCount: SLOT_COUNT,
     lingerMs: 30_000,
-    calendar: {
-      firstDate: FIRST_DATE,
-      dayCount: 30,
-      utcOffsetMinutes: 210,
-      timesFieldId: 'maghribMinutes',
-      displayFieldId: 'maghrib',
-      rowKeyFieldId: 'city',
-    },
+    calendar: maghribCalendar,
   },
-  items: iranMaghribItems,
+  items: iranMaghribItems.map((item) => {
+    const deadline = calendarDeadlineForDate(item, maghribCalendar, FIRST_DATE);
+    return deadline === undefined
+      ? item
+      : { ...item, targetTime: deadline, [MAGHRIB_DEADLINE_SOURCE_FIELD]: deadline };
+  }),
 };
 
 const children: Element[] = [

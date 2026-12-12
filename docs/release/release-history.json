@@ -655,9 +655,9 @@
               "ar": "يتضمن قالب أذان المغرب في واجهة Designer الرئيسية جدول رمضان ١٤٤٨ كاملاً لعواصم محافظات إيران الـ٣١. يعرض الشريط أقرب ستة مواقيت ثابتة ويستبدل كل مدينة بعد ٣٠ ثانية من موعدها."
             },
             {
-              "fa": "در جدول اذان، موعد واردشده هم زمان رسیدن و هم ساعت روی کارت را تعیین می‌کند. در فایل اکسل جدید، ساعت شهرهایی که موعدشان خالی است از روز انتخاب‌شدهٔ جدول تکمیل می‌شود.",
-              "en": "An entered Maghrib deadline supplies both the trigger and the displayed hour. When saving a new Excel workbook, blank deadlines are filled from the selected timetable date.",
-              "ar": "يحدد موعد أذان المغرب المدخل وقت التفعيل والساعة المعروضة معًا. وعند حفظ مصنف Excel جديد، تُملأ المواعيد الفارغة من يوم الجدول المحدد."
+              "fa": "در قالب اذان، موعدهای نمونه در ردیف‌ها دیده می‌شوند و هم زمان رسیدن و هم ساعت روی کارت را تعیین می‌کنند. با «Fill blank deadlines» می‌توانید موعدهای خالی را از روز انتخاب‌شدهٔ جدول پر کنید.",
+              "en": "Maghrib sample deadlines appear in the rows and drive both the trigger and the displayed hour. Use Fill blank deadlines to copy the selected timetable date into the empty deadline cells.",
+              "ar": "تظهر المواعيد النموذجية لأذان المغرب في الصفوف وتحدّد وقت التفعيل والساعة المعروضة معًا. استخدم Fill blank deadlines لملء خانات المواعيد الفارغة من تاريخ الجدول المحدّد."
             }
           ]
         },

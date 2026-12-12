@@ -1,7 +1,8 @@
 import {
+  calendarDeadlineForDate,
+  calendarMinuteForDay,
   calendarOverrideDeadline,
   firstCalendarMinute,
-  isMinuteOfDay,
   type ListItem,
   type RepeaterCalendar,
 } from '@cg/shared-schema';
@@ -48,10 +49,8 @@ function bundledWallTime(
   dayStart: number,
 ): number | undefined {
   const index = (dayStart - localMidnight(calendar.firstDate)) / DAY_MS;
-  if (index < 0 || index >= calendar.dayCount) return undefined;
-  const times = row[calendar.timesFieldId];
-  const minute = Array.isArray(times) ? times[index] : undefined;
-  return isMinuteOfDay(minute) ? dayStart + minute * MINUTE_MS : undefined;
+  const minute = calendarMinuteForDay(row, calendar, index);
+  return minute === undefined ? undefined : dayStart + minute * MINUTE_MS;
 }
 
 /** Only the dates that the built-in timetable can supply as defaults. */
@@ -89,12 +88,15 @@ export function calendarWorkbookTime(
   const dayStart = selectedDayStart(date);
   if (dayStart === undefined) return undefined;
   const deadline =
-    calendar.rowKeyFieldId === undefined
-      ? undefined
-      : authoredDeadlineWallTime(row, targetFieldId, calendar);
+    calendar.explicitDeadlines === true
+      ? enteredDeadlineWallTime(row[targetFieldId], calendar)
+      : calendar.rowKeyFieldId === undefined
+        ? undefined
+        : authoredDeadlineWallTime(row, targetFieldId, calendar);
   if (deadline !== undefined && localDateAt(deadline) === date) {
     return { time: new Date(deadline).toISOString().slice(11, 16), source: 'deadline' };
   }
+  if (calendar.explicitDeadlines === true) return undefined;
   const bundled = bundledWallTime(row, calendar, dayStart);
   return bundled === undefined
     ? undefined
@@ -109,7 +111,7 @@ export function calendarWorkbookEditorTime(
   selectedDate: string | undefined,
 ): { time: string; date: string; source: 'timetable' | 'deadline' } | undefined {
   const value = row[targetFieldId];
-  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+  if (blankDeadline(value)) {
     if (selectedDate === undefined) return undefined;
     const fallback = calendarWorkbookTime(row, targetFieldId, calendar, selectedDate);
     return fallback === undefined ? undefined : { ...fallback, date: selectedDate };
@@ -120,7 +122,66 @@ export function calendarWorkbookEditorTime(
   return { time: localIso.slice(11, 16), date: localIso.slice(0, 10), source: 'deadline' };
 }
 
-/** Snapshot a selected timetable day, preserving each row's single authored deadline. */
+function blankDeadline(value: unknown): boolean {
+  return value == null || (typeof value === 'string' && value.trim() === '');
+}
+
+/** A published source marker is meaningful only while its exact value remains in the editable cell. */
+export function hasPublishedCalendarDeadline(
+  row: ListItem,
+  targetFieldId: string,
+  calendar: RepeaterCalendar,
+): boolean {
+  const field = calendar.deadlineSourceFieldId;
+  const source = field === undefined ? undefined : row[field];
+  return typeof source === 'string' && source === row[targetFieldId];
+}
+
+/** Apply one explicit timetable lookup to blank or previously published deadlines. */
+export function copyCalendarDeadlines(
+  rows: readonly ListItem[],
+  targetFieldId: string,
+  calendar: RepeaterCalendar,
+  date: string,
+  scope: 'blank' | 'published',
+): ListItem[] {
+  return rows.map((row) => {
+    const matches =
+      scope === 'blank'
+        ? blankDeadline(row[targetFieldId])
+        : hasPublishedCalendarDeadline(row, targetFieldId, calendar);
+    if (!matches) return row;
+    const deadline = calendarDeadlineForDate(row, calendar, date);
+    if (deadline === undefined || deadline === row[targetFieldId]) return row;
+    const sourceFieldId = calendar.deadlineSourceFieldId;
+    return {
+      ...row,
+      [targetFieldId]: deadline,
+      ...(sourceFieldId === undefined ? {} : { [sourceFieldId]: deadline }),
+    };
+  });
+}
+
+/** A changed date/time belongs to the author even if it matches another timetable date. */
+export function clearEditedCalendarDeadlineSources(
+  previous: readonly ListItem[],
+  next: ListItem[],
+  targetFieldId: string,
+  calendar: RepeaterCalendar,
+): ListItem[] {
+  const sourceFieldId = calendar.deadlineSourceFieldId;
+  if (sourceFieldId === undefined) return next;
+  const previousDeadlines = new Map(previous.map((row) => [row.id, row[targetFieldId]]));
+  return next.map((row) => {
+    if (row[sourceFieldId] === undefined || row[targetFieldId] === previousDeadlines.get(row.id)) {
+      return row;
+    }
+    const { [sourceFieldId]: _published, ...edited } = row;
+    return { ...edited, id: row.id };
+  });
+}
+
+/** Export explicit rows as entered; old calendars can still snapshot a selected timetable day. */
 export function rowsForCalendarWorkbook(
   rows: readonly ListItem[],
   targetFieldId: string,
@@ -128,6 +189,17 @@ export function rowsForCalendarWorkbook(
   now: number,
   date?: string,
 ): ListItem[] {
+  if (calendar.explicitDeadlines === true) {
+    return rows.map((row) => {
+      const wallTime = enteredDeadlineWallTime(row[targetFieldId], calendar);
+      return wallTime === undefined
+        ? row
+        : {
+            ...row,
+            [targetFieldId]: new Date(wallTime).toISOString().replace(/(?:\.000)?Z$/u, ''),
+          };
+    });
+  }
   const dayStart = selectedDayStart(date ?? calendarWorkbookDefaultDate(rows, calendar, now));
 
   return rows.map((row) => {

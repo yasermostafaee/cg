@@ -214,6 +214,7 @@ describe('starter templates', () => {
           timesFieldId: 'maghribMinutes',
           displayFieldId: 'maghrib',
           rowKeyFieldId: 'city',
+          explicitDeadlines: true,
         },
       },
     });
@@ -221,6 +222,7 @@ describe('starter templates', () => {
     expect(new Set(cities?.items.map((item) => item['province'])).size).toBe(31);
     for (const item of cities?.items ?? []) {
       expect(item['maghribMinutes']).toHaveLength(30);
+      expect(item['targetTime']).toMatch(/^2027-02-08T\d{2}:\d{2}:00$/u);
     }
     const card = compositions.find((comp) => comp.id === 'comp-iran-maghrib-city');
     const artwork = card?.layers.flatMap((layer) => layer.children) ?? [];

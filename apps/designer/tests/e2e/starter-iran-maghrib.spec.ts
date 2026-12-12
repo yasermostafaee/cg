@@ -53,7 +53,7 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
     app.page.getByRole('button', { name: 'Export .vcg', exact: true }).click(),
   ]);
   const { manifest, scene } = await unpack(await readFile(await download.path()));
-  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.4');
+  expect(manifest.compatibility.minRuntimeVersion).toBe('1.3.7');
   expect(scene.editorBackdrop).toBe('transparent');
   expect(scene.compositions?.every((comp) => comp.editorBackdrop === 'transparent')).toBe(true);
   const dusk = manifest.assetIndex.find((asset) => asset.filename === 'کاشی نیلی.png');
@@ -80,9 +80,13 @@ test('D-221 — Home opens the Ramadan timetable and Preview highlights and repl
       dayCount: 30,
       utcOffsetMinutes: 210,
       rowKeyFieldId: 'city',
+      explicitDeadlines: true,
     },
   });
   expect(repeater?.items).toHaveLength(31);
+  expect(
+    repeater?.items.every(({ targetTime }) => String(targetTime).startsWith('2027-02-08T')),
+  ).toBe(true);
   expect(repeater?.items.find((item) => item['city'] === 'تهران')?.['maghribMinutes']).toHaveLength(
     30,
   );

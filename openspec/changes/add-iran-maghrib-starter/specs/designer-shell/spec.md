@@ -17,6 +17,7 @@ lane and masthead. The default on-air title SHALL omit the Hijri year.
 
 - **WHEN** an author opens the Maghrib starter from Home outside its dated season
 - **THEN** Designer opens the editable project and Preview demonstrates six upcoming cards using a bundled day
+- **AND** the Repeater rows already contain editable deadlines for the first day of the bundled timetable
 - **AND** the card faces show fixed local times in Persian digits
 - **AND** at zero the affected tile switches to a different artwork palette with the same silhouette
 - **AND** the masthead remains unchanged through city countdowns

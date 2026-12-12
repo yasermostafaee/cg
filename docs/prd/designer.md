@@ -7209,12 +7209,14 @@ engine media and audio readiness, and both scheduled air paths retain their own 
 **Acceptance:**
 
 - WHEN an author opens the Home card THEN Designer opens an editable, title-safe RTL graphic with six shaped city tiles over a shared background and a real rendered poster. The 1920 × 1080 frame is transparent outside the city lane and title. The on-air title names Ramadan without displaying a Hijri year.
-- WHEN the graphic plays during the Ramadan timetable THEN it uses the current Iran date and displays each city's fixed Maghrib time in Persian digits.
+- WHEN the graphic plays THEN it shows rows with entered deadlines for the current Iran date and displays each city's fixed Maghrib time in Persian digits.
 - WHEN a visible city reaches its Maghrib time THEN its tile switches palette and its name and displayed time blink together for three seconds. After 30 seconds the city runs its configured Item exit and makes room for the next eligible city. None refills immediately.
-- WHEN Designer previews the unedited timetable outside its dates THEN it rehearses a bundled day. The exported runtime uses the bundled times during the season and explicit file deadlines on their own dates.
-- WHEN an author enters a city date and time together in the Repeater workbook THEN the timetable uses that deadline and derives the displayed local time from it. The generated workbook offers a single deadline column and leaves the bundled times for other dates available.
-- WHEN an author saves the Maghrib workbook THEN it fills the native date-and-time column with the current Iran date’s deadlines, or the first available Ramadan date outside the season. Explicit overrides use Tehran wall time. Reloading unchanged times preserves the bundled timetable and Designer rehearsal.
-- WHEN an author inspects the calendar Repeater THEN Designer names the deadline source, displayed-hour destination and countdown steps. The row editor uses the timetable timezone when entering and displaying deadlines, and shows each entered deadline's hour and its date. The date picker lists the published days and supplies default times for blank deadlines in the editor and new worksheets.
+- WHEN Designer opens the starter THEN its rows show editable deadlines for the first computed timetable date, February 8, 2027. Designer can rehearse those entered sample deadlines outside the timetable dates.
+- WHEN an author enters a city date and time together in the Repeater or connected workbook THEN the row uses that deadline and derives its displayed local time from it. A blank deadline leaves the row unscheduled and its derived hour empty.
+- WHEN an author chooses a timetable date and selects **Fill blank deadlines** THEN the matching values appear in blank draft cells, preserving any manual or imported deadlines.
+- WHEN an author changes the timetable date THEN the draft waits for an explicit action. **Update timetable deadlines** replaces only rows tagged **Timetable** whose current deadline still matches the previously copied value.
+- WHEN an author saves the Maghrib workbook THEN Designer writes the current deadline cells as one native date-and-time column using Tehran wall time. It preserves empty cells. The save icon shares the visual treatment of the adjacent file actions.
+- WHEN an author inspects the calendar Repeater THEN Designer names the deadline source, displayed-hour destination and countdown steps. The row editor uses the timetable timezone when entering and displaying deadlines, and shows each entered deadline's hour and date.
 - WHEN a user inspects the timetable THEN it has 30 times for each of the 31 provincial capitals. The published documentation records the date range, coordinate sources and calculation method.
 
 ## [~] D-222 — Configure Steps blink and group changes by element ⟨priority: high — owner, 2026-12-09⟩ — `openspec/changes/order-countdown-steps/`

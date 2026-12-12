@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   RepeaterElementSchema,
+  migrateMaghribAuthorDeadlines,
   migrateScene,
   preserveRepeaterCalendarTimes,
   type RepeaterCalendar,
@@ -85,7 +86,10 @@ describe('calendar Repeater workbook rows', () => {
         targetFieldId: 'targetTime',
         calendar: { ...calendar, rowKeyFieldId: undefined },
       },
-      items: [{ id: 'tehran', city: 'تهران', maghribMinutes: [1078, 1079] }],
+      items: [
+        { id: 'tehran', city: 'تهران', maghribMinutes: [1078, 1079] },
+        { id: 'qom', city: 'قم', maghribMinutes: [1079, 1080], targetTime: '2027-02-08T18:00:00' },
+      ],
     });
     const unrelated = { ...authored, id: 'other-repeater' };
     const scene = {
@@ -99,5 +103,17 @@ describe('calendar Repeater workbook rows', () => {
     });
     expect(otherRows).toBe(unrelated);
     expect(migrateScene(migrated)).toBe(migrated);
+    expect(
+      cityRows?.type === 'repeater' && cityRows.schedule?.calendar?.explicitDeadlines,
+    ).toBeUndefined();
+
+    const author = migrateMaghribAuthorDeadlines(migrated);
+    const [authorCities, authorOther] = author.layers[0]?.children ?? [];
+    expect(authorCities).toMatchObject({
+      schedule: { calendar: { rowKeyFieldId: 'city', explicitDeadlines: true } },
+      items: authored.items,
+    });
+    expect(authorOther).toBe(unrelated);
+    expect(migrateMaghribAuthorDeadlines(author)).toBe(author);
   });
 });

@@ -1147,6 +1147,13 @@ midnight the runtime selects the next date at the configured UTC offset.
 Outside the timetable the output has no calendar rows. In author mode Designer
 can rehearse the first populated date, keeping sample deadlines local to Preview.
 
+With `schedule.calendar.explicitDeadlines`, the runtime schedules only valid
+values in `schedule.targetFieldId` for the local playback date. One parsed
+deadline determines both the displayed hour and when the row reaches zero and
+expires. Designer rehearsal can shift a batch of entered deadlines that matches
+one bundled timetable day while preserving those displayed hours. This mode
+requires template runtime 1.3.7.
+
 ### animation-applier + keyframe-eval — per-frame writes
 
 `applyAnimationAtFrame` walks an element's `animation.tracks` and writes the

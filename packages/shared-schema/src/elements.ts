@@ -1041,6 +1041,10 @@ const RepeaterCalendarSchema = z.object({
   timesFieldId: IdSchema,
   displayFieldId: IdSchema,
   rowKeyFieldId: IdSchema.optional(),
+  /** Use only entered deadlines on air. The printed timetable can still fill blank rows in Designer. */
+  explicitDeadlines: z.literal(true).optional(),
+  /** Designer identifies editable deadlines it copied from the timetable in this metadata field. */
+  deadlineSourceFieldId: IdSchema.optional(),
 });
 export type RepeaterCalendar = z.infer<typeof RepeaterCalendarSchema>;
 
@@ -1057,11 +1061,12 @@ export const RepeaterScheduleSchema = z
       if (calendar === undefined) return true;
       const fields = ['id', targetFieldId, calendar.timesFieldId, calendar.displayFieldId];
       if (calendar.rowKeyFieldId !== undefined) fields.push(calendar.rowKeyFieldId);
+      if (calendar.deadlineSourceFieldId !== undefined) fields.push(calendar.deadlineSourceFieldId);
       return new Set(fields).size === fields.length;
     },
     {
       path: ['calendar'],
-      message: 'Calendar time, display, target and row key fields must be distinct row values',
+      message: 'Calendar fields must be distinct row values',
     },
   );
 export type RepeaterSchedule = z.infer<typeof RepeaterScheduleSchema>;

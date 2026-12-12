@@ -65,8 +65,9 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.4 ends a countdown Step's timed blink and animates a scheduled Repeater's item exit.
  * 1.3.5 supports configurable blink periods and alternate colours in countdown Steps.
  * 1.3.6 plays the active composition backwards between Loop Cycle passes.
+ * 1.3.7 schedules explicit calendar Repeater deadlines without a timetable fallback.
  */
-export const CG_RUNTIME_VERSION = '1.3.6';
+export const CG_RUNTIME_VERSION = '1.3.7';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
 export const LIVE_PRESET_FIT_RUNTIME_VERSION = '1.2.11';
 const UPCOMING_PROGRAMS_RUNTIME_VERSION = '1.2.13';
@@ -79,6 +80,7 @@ const TIMED_STEP_BLINK_RUNTIME_VERSION = '1.3.4';
 const SCHEDULED_REPEATER_EXIT_RUNTIME_VERSION = '1.3.4';
 const CONFIGURABLE_STEP_BLINK_RUNTIME_VERSION = '1.3.5';
 const PING_PONG_CYCLE_RUNTIME_VERSION = '1.3.6';
+const EXPLICIT_CALENDAR_DEADLINE_RUNTIME_VERSION = '1.3.7';
 const LEGACY_CONTROL_LIVE_LAYOUT_FRAME_LIMIT = 4;
 
 /** Declare the minimum runtime that can reproduce all authored behavior in a package. */
@@ -96,6 +98,19 @@ export function requiredRuntimeVersionForScene(
   requiresLivePlatePaintOrder = false,
 ): string {
   const compositions = [scene, ...(scene.compositions ?? [])];
+  const hasElement = (matches: (element: Element) => boolean): boolean => {
+    const visit = (element: Element): boolean =>
+      matches(element) || (element.type === 'container' && element.children.some(visit));
+    return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
+  };
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'repeater' && element.schedule?.calendar?.explicitDeadlines === true,
+    )
+  ) {
+    return EXPLICIT_CALENDAR_DEADLINE_RUNTIME_VERSION;
+  }
   if (
     compositions.some((composition) => {
       const playout = playoutOf(composition);
@@ -104,11 +119,6 @@ export function requiredRuntimeVersionForScene(
   ) {
     return PING_PONG_CYCLE_RUNTIME_VERSION;
   }
-  const hasElement = (matches: (element: Element) => boolean): boolean => {
-    const visit = (element: Element): boolean =>
-      matches(element) || (element.type === 'container' && element.children.some(visit));
-    return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
-  };
   const hasCountdownChange = (matches: (change: ElementChange) => boolean): boolean =>
     hasElement(
       (element) =>

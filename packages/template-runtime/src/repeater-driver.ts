@@ -1,7 +1,7 @@
 import {
+  calendarMinuteForDay,
   calendarOverrideDeadline,
   firstCalendarMinute,
-  isMinuteOfDay,
   preserveRepeaterCalendarTimes,
   repeaterRowLimit,
   type ListItem,
@@ -520,6 +520,9 @@ export class RepeaterDriver {
     this.calendarBoundaryMs = undefined;
     const firstDay = this.calendarStartMs;
     if (firstDay === undefined || !Number.isFinite(firstDay)) return [];
+    if (calendar.explicitDeadlines === true) {
+      return this.selectEnteredCalendarRows(config, calendar, items, now, firstDay);
+    }
     const dayIndex = (time: number): number => Math.floor((time - firstDay) / DAY_MS);
     const liveIndex = dayIndex(now);
     const overrides = new Map<ListItem, number>();
@@ -584,6 +587,64 @@ export class RepeaterDriver {
       const deadline = dayStart + displayMinute * MINUTE_MS;
       return deadline + config.lingerMs > now ? [{ item, deadline, displayMinute }] : [];
     });
+  }
+
+  private selectEnteredCalendarRows(
+    config: RepeaterSchedule,
+    calendar: RepeaterCalendar,
+    items: readonly ListItem[],
+    now: number,
+    firstDay: number,
+  ): ScheduleCandidate[] {
+    const dayIndex = (time: number): number => Math.floor((time - firstDay) / DAY_MS);
+    const entered = items.flatMap((item) => {
+      const deadline = calendarOverrideDeadline(item[config.targetFieldId], calendar);
+      if (deadline === undefined) return [];
+      const day = dayIndex(deadline);
+      const displayMinute = Math.floor((deadline - firstDay - day * DAY_MS) / MINUTE_MS);
+      return [{ item, deadline, day, displayMinute }];
+    });
+
+    const sampleDay = entered[0]?.day;
+    const canSample =
+      this.o.authorCalendarSample === true &&
+      sampleDay !== undefined &&
+      sampleDay !== dayIndex(now) &&
+      entered.every(({ item, day, deadline }) => {
+        const publishedMinute = calendarMinuteForDay(item, calendar, day);
+        return (
+          day === sampleDay &&
+          publishedMinute !== undefined &&
+          deadline === firstDay + day * DAY_MS + publishedMinute * MINUTE_MS
+        );
+      });
+    if (!canSample) {
+      this.calendarSampleClock = undefined;
+    } else if (this.calendarSampleClock?.firstDayIndex !== sampleDay) {
+      const earliest = entered.reduce((min, row) => Math.min(min, row.deadline), Infinity);
+      this.calendarSampleClock = {
+        firstDayIndex: sampleDay,
+        shiftMs: earliest - now - SAMPLE_LEAD_MS,
+      };
+    }
+
+    const sample = this.calendarSampleClock;
+    const shiftMs = sample?.shiftMs ?? 0;
+    const activeDay = Math.max(sample?.firstDayIndex ?? -Infinity, dayIndex(now + shiftMs));
+    const upcoming: ScheduleCandidate[] = [];
+    let nextBoundary = Infinity;
+    for (const { item, deadline, day, displayMinute } of entered) {
+      if (day > activeDay) {
+        nextBoundary = Math.min(nextBoundary, day);
+      } else if (deadline - shiftMs + config.lingerMs > now) {
+        upcoming.push({ item, deadline: deadline - shiftMs, displayMinute });
+        if (day === activeDay) nextBoundary = Math.min(nextBoundary, day + 1);
+      }
+    }
+    if (Number.isFinite(nextBoundary)) {
+      this.calendarBoundaryMs = firstDay + nextBoundary * DAY_MS - shiftMs;
+    }
+    return upcoming;
   }
 
   private entranceEdge(): SequenceEdge {
@@ -850,17 +911,6 @@ function exitPoseFrom(start: MotionPose, frame: SequenceTransitionFrame): Motion
       y: start.offset.y * (1 - frame.in.opacity) + frame.out.offset.y,
     },
   };
-}
-
-function calendarMinuteForDay(
-  item: ListItem,
-  calendar: RepeaterCalendar,
-  index: number,
-): number | undefined {
-  if (index < 0 || index >= calendar.dayCount) return undefined;
-  const times = item[calendar.timesFieldId];
-  const minute = Array.isArray(times) ? times[index] : undefined;
-  return isMinuteOfDay(minute) ? minute : undefined;
 }
 
 function scheduleRowValues(
