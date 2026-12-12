@@ -22,6 +22,8 @@ percentage lines in `cg.designer.safe-guides.v1`. These view preferences survive
 project changes/restarts, use validated defaults for missing or invalid data, and
 remain independent from CG Control's preferences and all scene data.
 
+`timelineSeeked` selects the idle time at the cursor after a ruler seek or step. It resets on playback.
+
 `timelinePlaybackMode` is session-only (`lifecycle`, `playhead` or `null`), paired with
 `timelinePlaying` by `setTimelinePlayback`. Ordinary Canvas Play and explicit authoring
 loops/reverse use the local frame clock; D-199's opt-in Rehearse controls use the runtime and

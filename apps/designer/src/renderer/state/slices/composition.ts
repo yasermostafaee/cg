@@ -58,6 +58,7 @@ export const compositionSlice = {
       selectedKeyframes: [],
       keyframeInspectorOpen: false,
       currentFrame: doc?.frameRange.in ?? 0,
+      timelineSeeked: false,
       timelinePlaying: false,
       timelinePlaybackMode: null,
     });
@@ -108,6 +109,7 @@ export const compositionSlice = {
       selectedKeyframes: [],
       keyframeInspectorOpen: false,
       currentFrame: child.frameRange.in,
+      timelineSeeked: false,
       timelinePlaying: false,
       timelinePlaybackMode: null,
     });
@@ -205,6 +207,7 @@ export const compositionSlice = {
             selectedKeyframes: [],
             keyframeInspectorOpen: false,
             currentFrame: result.scene.frameRange.in,
+            timelineSeeked: false,
             timelinePlaying: false,
             timelinePlaybackMode: null,
           }

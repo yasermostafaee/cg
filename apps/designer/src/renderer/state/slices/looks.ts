@@ -403,6 +403,7 @@ export const looksSlice = {
             selectedKeyframes: [],
             keyframeInspectorOpen: false,
             currentFrame: home?.frameRange.in ?? nextScene.frameRange.in,
+            timelineSeeked: false,
             timelinePlaying: false,
             timelinePlaybackMode: null,
           }

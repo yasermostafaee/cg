@@ -102,6 +102,7 @@ export const documentSlice = {
         selectedKeyframes: [],
         keyframeInspectorOpen: false,
         currentFrame: 0,
+        timelineSeeked: false,
         timelinePlaying: false,
         timelinePlaybackMode: null,
         snapGuides: { x: [], y: [] },

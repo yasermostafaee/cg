@@ -225,7 +225,7 @@ function TrackRowLane(props: Props): JSX.Element {
               } else {
                 designerStore.openKeyframeInspector(ref);
               }
-              designerStore.setCurrentFrame(k.frame);
+              designerStore.setCurrentFrame(k.frame, 'seek');
             }}
           >
             <div
@@ -285,7 +285,7 @@ function TrackRowLane(props: Props): JSX.Element {
               } else {
                 designerStore.openKeyframeInspector(ref);
               }
-              designerStore.setCurrentFrame(k.frame);
+              designerStore.setCurrentFrame(k.frame, 'seek');
               // Drag to move this specific point (by id) — moving it onto
               // another keeps both (stacking). The listeners live on
               // `window`, not on the diamond, which React unmounts mid-drag
@@ -300,7 +300,7 @@ function TrackRowLane(props: Props): JSX.Element {
                 } else {
                   designerStore.moveKeyframe(element.id, row.property, from, nf);
                 }
-                designerStore.setCurrentFrame(nf);
+                designerStore.setCurrentFrame(nf, 'seek');
                 from = nf;
               };
               const onUp = (): void => {

@@ -123,6 +123,8 @@ export interface DesignerStoreState {
    * frameRange at write time.
    */
   currentFrame: number;
+  /** Show the ruler's time after an author seek, including a seek to the stopped frame. */
+  timelineSeeked: boolean;
   /** Whether the selected canvas transport path is actively playing (false while paused/settled). */
   timelinePlaying: boolean;
   /**
@@ -283,6 +285,7 @@ export const initialState: DesignerStoreState = {
   editingPathId: null,
   bindModeFieldId: null,
   currentFrame: 0,
+  timelineSeeked: false,
   timelinePlaying: false,
   timelinePlaybackMode: null,
   soundMuted: false,
@@ -674,6 +677,7 @@ export function _resetCore(): void {
     editingPathId: null,
     bindModeFieldId: null,
     currentFrame: 0,
+    timelineSeeked: false,
     timelinePlaying: false,
     timelinePlaybackMode: null,
     soundMuted: false,

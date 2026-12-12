@@ -7045,6 +7045,9 @@ Rehearse. Keep the elapsed readout available while stopped.
 - WHEN the playhead freezes and the ticker keeps moving THEN elapsed time continues.
 - WHEN the operator pauses ordinary playback THEN elapsed time stands still until Resume.
 - WHEN playback ends, including after a Rehearse outro, THEN elapsed time resets.
+- WHEN the author clicks or drags the ruler, selects a timeline keyframe or steps while idle THEN
+  the elapsed readout shows the selected frame time in minutes, seconds and hundredths at project fps.
+  At 25 fps, frame 136 reads `00:05:44`. A new playback session starts its own clock.
 
 ## [~] D-218 — Author Focus controls for Designer live layouts ⟨priority: medium — owner, 2026-11-15⟩
 

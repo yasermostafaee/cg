@@ -19,3 +19,10 @@ Designer SHALL display elapsed playback time alongside the actual frame position
 
 - **WHEN** the current playback session stops
 - **THEN** the elapsed readout returns to zero once any outro has finished
+
+#### Scenario: An author seeks or steps
+
+- **WHEN** the author moves the timeline cursor by clicking, dragging or stepping
+- **THEN** the idle clock shows the cursor time at the composition rate on each movement
+- **AND** frame 136 at 25 fps reads `00:05:44` and frame 37 at 50 fps reads `00:00:74`
+- **AND** the next playback session starts a fresh elapsed clock

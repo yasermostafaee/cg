@@ -236,7 +236,7 @@ export const timelineSlice = {
     if (current.timelinePlaybackMode === mode && current.timelinePlaying === nextPlaying) {
       return;
     }
-    set({ timelinePlaybackMode: mode, timelinePlaying: nextPlaying });
+    set({ timelinePlaybackMode: mode, timelinePlaying: nextPlaying, timelineSeeked: false });
   },
 
   /** `DELTA-RUN-NEXT-VERSION-01-G` — the one sound switch, shared by the timeline and the Preview. */
@@ -264,12 +264,13 @@ export const timelineSlice = {
   },
 
   /** Move the authoring cursor frame, clamped to the scene's frame range. */
-  setCurrentFrame(frame: number): void {
+  setCurrentFrame(frame: number, source: 'transport' | 'seek' = 'transport'): void {
     if (current.scene === null) return;
     const { in: lo, out: hi } = activeDocOf(current.scene).frameRange;
     const clamped = Math.max(lo, Math.min(hi, Math.round(frame)));
-    if (clamped === current.currentFrame) return;
-    set({ currentFrame: clamped });
+    const timelineSeeked = source === 'seek';
+    if (clamped === current.currentFrame && current.timelineSeeked === timelineSeeked) return;
+    set({ currentFrame: clamped, timelineSeeked });
   },
 
   /**

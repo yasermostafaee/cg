@@ -54,6 +54,7 @@ type LoopMode = 'off' | 'loop' | 'bounce';
  */
 export function TransportBar({ scene }: Props): JSX.Element {
   const currentFrame = useDesignerSelector((s) => s.currentFrame);
+  const timelineSeeked = useDesignerSelector((s) => s.timelineSeeked);
   const playing = useDesignerSelector((s) => s.timelinePlaying);
   const playbackMode = useDesignerSelector((s) => s.timelinePlaybackMode);
   // Playback is bounded by the active region (the resized scene bar), while
@@ -322,7 +323,7 @@ export function TransportBar({ scene }: Props): JSX.Element {
 
   function leavePlaybackAt(frame: number): void {
     designerStore.setTimelinePlayback(null, false);
-    designerStore.setCurrentFrame(frame);
+    designerStore.setCurrentFrame(frame, 'seek');
   }
 
   function togglePlayback(): void {
@@ -419,6 +420,9 @@ export function TransportBar({ scene }: Props): JSX.Element {
     <div className={s.bar} aria-label="Playback transport">
       <PlaybackElapsed
         key={playbackMode ?? 'idle'}
+        seekMs={
+          playbackMode === null && timelineSeeked ? (currentFrame * 1000) / scene.frameRate : null
+        }
         running={playing || (playbackMode === 'lifecycle' && playoutStopping)}
       />
       <div className={s.group}>
@@ -575,8 +579,14 @@ export function TransportBar({ scene }: Props): JSX.Element {
   );
 }
 
-/** A monotonic session clock, independent of the frame painted on the timeline. */
-function PlaybackElapsed({ running }: { running: boolean }): JSX.Element {
+/** Only explicit idle seeks display a frame time. Playback and Pause use the session clock. */
+function PlaybackElapsed({
+  running,
+  seekMs,
+}: {
+  running: boolean;
+  seekMs: number | null;
+}): JSX.Element {
   const accumulated = useRef(0);
   const [elapsed, setElapsed] = useState(0);
 
@@ -597,9 +607,13 @@ function PlaybackElapsed({ running }: { running: boolean }): JSX.Element {
       className={s.elapsedReadout}
       role="timer"
       aria-label="Elapsed playback time"
-      title="Playback time (minutes:seconds:hundredths)"
+      title={
+        seekMs === null
+          ? 'Playback time (minutes:seconds:hundredths)'
+          : 'Timeline position (minutes:seconds:hundredths)'
+      }
     >
-      Elapsed <strong>{formatElapsed(elapsed)}</strong>
+      Elapsed <strong>{formatElapsed(seekMs ?? elapsed)}</strong>
     </span>
   );
 }

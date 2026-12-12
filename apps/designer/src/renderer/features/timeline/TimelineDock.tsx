@@ -600,7 +600,7 @@ export function TimelineDock({
                   // the frame. CanvasArea then rebuilds the static authoring runtime once and the
                   // scrub reaches media.positionAt instead of being discarded as runtime-owned.
                   designerStore.setTimelinePlayback(null, false);
-                  designerStore.setCurrentFrame(f);
+                  designerStore.setCurrentFrame(f, 'seek');
                   // A click on the final frame can be a real seek without a store change.
                   sendCanvasPlayoutCommand('ruler-scrub');
                 }}
