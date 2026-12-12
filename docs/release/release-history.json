@@ -698,6 +698,11 @@
               "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
             },
             {
+              "fa": "در حالت Auto با گزینهٔ Keep fixed مشخص کنید هنگام تغییر طول متن، لبهٔ راست، مرکز یا لبهٔ چپ کادر ثابت بماند.",
+              "en": "Use Keep fixed on Auto text to pin the left edge, centre or right edge as the text changes.",
+              "ar": "حدّد الحافة اليمنى أو الوسط أو الحافة اليسرى لتبقى ثابتة عند تغيّر طول النص التلقائي."
+            },
+            {
               "fa": "در حالت Auto، شکستن خودکار سطر و تغییر دستی ابعاد غیرفعال است. با برگشت به Fixed تنظیم قبلی سطربندی برمی‌گردد.",
               "en": "Auto text disables wrapping and manual dimensions. Switching back to Fixed restores the previous wrapping preference.",
               "ar": "يعطّل الحجم التلقائي التفاف النص والأبعاد اليدوية ويستعيد إعداد الالتفاف السابق عند العودة إلى الحجم الثابت."

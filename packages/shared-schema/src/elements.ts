@@ -250,6 +250,8 @@ export const TextElementSchema = ElementBaseSchema.extend({
    * decides (`@cg/template-runtime`'s `text-fit.ts`).
    */
   fitMode: z.enum(['fixed', 'shrink-to-fit', 'autosize']),
+  /** D-227 — the horizontal point pinned to position.x while Auto text changes width. */
+  autoSizeAnchor: z.enum(['left', 'center', 'right']).optional(),
   /**
    * `TEXT-FIT-01` — what a `shrink-to-fit` text does when it still does not fit at its smallest:
    * `clip` or `ellipsis` (one line). Read ONLY under `shrink-to-fit`: a `fixed` text renders exactly
@@ -291,6 +293,14 @@ export const TextElementSchema = ElementBaseSchema.extend({
   digits: FieldDigitsSchema.optional(),
 }).merge(BoxStyleSchema);
 export type TextElement = z.infer<typeof TextElementSchema>;
+
+/** Fraction of the Auto box to the left of X. Older scenes follow the D-060 reading start. */
+export function autoTextAnchorFraction(
+  element: Pick<TextElement, 'direction' | 'autoSizeAnchor'>,
+): 0 | 0.5 | 1 {
+  const anchor = element.autoSizeAnchor ?? (element.direction === 'rtl' ? 'right' : 'left');
+  return anchor === 'center' ? 0.5 : anchor === 'right' ? 1 : 0;
+}
 
 /**
  * One authored ticker item. Stable `id` is the reconcile key: a runtime

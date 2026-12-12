@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  autoTextAnchorFraction,
   elementDigitsOf,
   FieldDigitsSchema,
   type AnimatableProperty,
@@ -13,13 +14,19 @@ import { effectiveColorAt, effectiveNumberAt } from '../timeline/keyframe-helper
 import { KeyframeDot } from './keyframe-diamond.js';
 import { isAutoSizedText } from './field-registry.js';
 import { applyFillModeChange } from './fill-commit.js';
-import { hasSizeKeyframes, switchTextToAutoSize, switchTextToFixedSize } from './sizing-commit.js';
+import {
+  hasSizeKeyframes,
+  setAutoTextAnchor,
+  switchTextToAutoSize,
+  switchTextToFixedSize,
+} from './sizing-commit.js';
 import { SizingAutoConfirmModal } from './SizingAutoConfirmModal.js';
 import { CollapseSection } from './CollapseSection.js';
 import { FillField } from './FillPopover.js';
 import { FontFamilySelect } from './FontFamilySelect.js';
 import { AlignButtonGroup, H_ALIGN_OPTIONS, V_ALIGN_OPTIONS } from './AlignButtonGroup.js';
-import { RealtimeNumberInput } from './controls.js';
+import { RealtimeNumberInput, SelectField } from './controls.js';
+import { InfoTip } from './InfoTip.js';
 import { TextSettingsButton } from './TextSettingsPopover.js';
 import { TextVerticalOffsetField } from './TextVerticalOffsetField.js';
 import { cx } from '../../cx.js';
@@ -123,6 +130,32 @@ export function TextStyleSection({
               onChange={onSizingChange}
             />
           </div>
+
+          {sizingValue === 'auto' && (
+            <div className={s.labeledRow}>
+              <span className={s.label}>Keep fixed</span>
+              <SelectField
+                bare
+                label="Keep fixed"
+                value={
+                  element.autoSizeAnchor ??
+                  (autoTextAnchorFraction(element) === 1 ? 'right' : 'left')
+                }
+                options={['left', 'center', 'right'] as const}
+                labels={['Left', 'Centre', 'Right']}
+                onCommit={(anchor) => setAutoTextAnchor(element, anchor)}
+                trailing={
+                  <InfoTip title="Auto text anchor">
+                    <p>Choose which part of the text box stays at X when the text changes.</p>
+                    <p>
+                      Left grows to the right. Centre grows equally on both sides. Right grows to
+                      the left.
+                    </p>
+                  </InfoTip>
+                }
+              />
+            </div>
+          )}
 
           {/* 🔴 `TEXT-FIT-01` (`B-147`, owner Q8 (b)) — SHRINK TO FIT, the one spelling
               (`fitMode: 'shrink-to-fit'`). It replaces the interim "not available" fact: the page now

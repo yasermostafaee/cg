@@ -12,6 +12,7 @@ import { itemsInDigits, typedDigitsOf } from './typed-digits.js';
 import { coerceRepeaterItems, repeaterDriverFor } from './repeater-driver.js';
 import { coerceSequenceItems, sequenceDriverFor } from './sequence-driver.js';
 import { textRenderNode } from './text-render-node.js';
+import { setElementTransform, setElementX } from './auto-text-anchor.js';
 import { fitText } from './text-fit.js';
 import { coerceTickerItems, tickerDriverFor } from './ticker-driver.js';
 import { lottiePlayerFor } from './lottie-registry.js';
@@ -282,7 +283,7 @@ function applyOne(
           el.style.opacity = String(num);
           return;
         case 'x':
-          el.style.left = `${num}px`;
+          setElementX(el, num);
           return;
         case 'y':
           el.style.top = `${num}px`;
@@ -292,7 +293,10 @@ function applyOne(
           // Composes with the baseline transform — for M3.2-α we set a
           // single CSS transform that overrides the baseline. M3.2-β
           // will multiply against the element's declared transform.
-          el.style.transform = target.property === 'scale' ? `scale(${num})` : `rotate(${num}deg)`;
+          setElementTransform(
+            el,
+            target.property === 'scale' ? `scale(${num})` : `rotate(${num}deg)`,
+          );
           return;
       }
       return;

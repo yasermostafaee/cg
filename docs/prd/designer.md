@@ -7328,3 +7328,9 @@ the same element.
 **What:** Save a per-composition timer origin in Playback. The owner simplified the choice to Hold start and Outro start. Use Outro start by default in both Freeze and Loop middle, including when a project has no stored choice. Preserve explicit choices.
 
 **Acceptance:** Count in playback time and finish the initial traversal. A timed loop completes the current pass before flowing directly into Outro, including on the last forward pass of Loop cycle. An exact boundary never adds a pass. Freeze waits only for any remaining time. Pause preserves position and Stop remains immediate. Preview, Rehearse and exported players agree. The empty-content timed fallback respects the same origin.
+
+## [~] D-227 — Pin the left edge, centre or right edge of Auto text ⟨priority: medium — owner, 2026-12-12⟩ — `openspec/changes/choose-auto-text-fixed-edge/`
+
+**What:** When an author shortens or lengthens a field, keep a clearly chosen point of the Auto box in place, independently of text direction and line alignment.
+
+**Acceptance:** Preserve the visible pose on anchor changes. Keep legacy direction defaults. Verify the same point during Persian field updates in Designer and Preview, selection at the new edge and versioned runtime output.

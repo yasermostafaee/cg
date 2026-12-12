@@ -70,8 +70,10 @@ import { playoutOf, REFERENCE_FRAME, type Scene } from './scene.js';
  * 1.3.9 honours the timed Hold origin and completes the last Middle pass.
  * 1.3.10 starts internal keyframes at the instance layer's left edge when enabled.
  * 1.3.11 counts implicit timed Loop middle holds from Outro start.
+ * 1.3.12 supports choosing the fixed edge or centre of an Auto text box.
  */
-export const CG_RUNTIME_VERSION = '1.3.11';
+export const CG_RUNTIME_VERSION = '1.3.12';
+const AUTO_TEXT_ANCHOR_RUNTIME_VERSION = '1.3.12';
 const DEFAULT_OUTRO_TIMER_RUNTIME_VERSION = '1.3.11';
 const LAYER_START_KEYFRAMES_RUNTIME_VERSION = '1.3.10';
 export const OUTPUT_REFERENCE_RUNTIME_VERSION = '1.2.12';
@@ -111,6 +113,16 @@ export function requiredRuntimeVersionForScene(
       matches(element) || (element.type === 'container' && element.children.some(visit));
     return compositions.some((comp) => comp.layers.some((layer) => layer.children.some(visit)));
   };
+  if (
+    hasElement(
+      (element) =>
+        element.type === 'text' &&
+        element.fitMode === 'autosize' &&
+        element.autoSizeAnchor !== undefined,
+    )
+  ) {
+    return AUTO_TEXT_ANCHOR_RUNTIME_VERSION;
+  }
   if (
     compositions.some((composition) => {
       const playout = playoutOf(composition);

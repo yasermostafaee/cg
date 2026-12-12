@@ -1,4 +1,5 @@
 import {
+  autoTextAnchorFraction,
   flattenElements,
   sceneRect,
   type Element,
@@ -71,10 +72,10 @@ export function autoLayoutTargets(
     .filter((element) => element.type !== 'audio' && !element.locked)
     .map((element) => {
       const transform = transformOf(element);
-      // The position of an auto-sized RTL text is its right edge.
+      // Resolve an Auto box relative to its chosen X before computing the visual bounds.
       const x =
-        element.type === 'text' && element.fitMode === 'autosize' && element.direction === 'rtl'
-          ? -transform.size.w
+        element.type === 'text' && element.fitMode === 'autosize'
+          ? -autoTextAnchorFraction(element) * transform.size.w
           : 0;
       return { ...element, transform: { ...transform, position: { x, y: 0 } } };
     });

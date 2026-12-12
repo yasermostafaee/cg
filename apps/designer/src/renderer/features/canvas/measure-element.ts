@@ -1,4 +1,4 @@
-import type { Element, Transform } from '@cg/shared-schema';
+import { autoTextAnchorFraction, type Element, type Transform } from '@cg/shared-schema';
 
 /**
  * D-060 — measure an auto-sized text element's RENDERED box in scene px.
@@ -47,7 +47,7 @@ export function measureElementSceneSize(elementId: string): SceneSize | null {
 
 /**
  * D-060 / B-485 — use the same local Auto box for the gizmo and pointer targets.
- * Only explicit RTL pins the right edge. The authored pose remains untouched.
+ * D-227 — the authored X pins the chosen point. The authored pose remains untouched.
  */
 export function withAutoTextBox(element: Element, transform: Transform): Transform {
   if (element.type !== 'text' || element.fitMode !== 'autosize') return transform;
@@ -57,7 +57,7 @@ export function withAutoTextBox(element: Element, transform: Transform): Transfo
   return {
     ...transform,
     size,
-    position: element.direction === 'rtl' ? { ...position, x: position.x - size.w } : position,
+    position: { ...position, x: position.x - autoTextAnchorFraction(element) * size.w },
   };
 }
 

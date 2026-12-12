@@ -47,6 +47,7 @@ import { clockInitialText, renderClockText } from './clock-driver.js';
 import { makeSequenceItemNode } from './sequence-driver.js';
 import { watchSequenceTextInk } from './sequence-text-ink.js';
 import { TEXT_NODE_DATASET } from './text-render-node.js';
+import { pinAutoText } from './auto-text-anchor.js';
 import { markTextFit } from './text-fit.js';
 import { populateTickerStaticRow } from './ticker-driver.js';
 import { itemsInDigits, stampTypedDigits } from './typed-digits.js';
@@ -87,7 +88,7 @@ interface BuildCtx {
   /**
    * Width (px) of the ENCLOSING stage — the scene resolution at the root, the
    * composition resolution inside a nested instance. Used to pin an auto-sized
-   * RTL text box by its RIGHT edge via CSS `right` (D-060 §E).
+   * text box by its RIGHT edge via CSS `right` (D-060 §E, D-227).
    */
   resolutionWidth: number;
   /**
@@ -806,14 +807,7 @@ function buildText(element: TextElement, ctx: BuildCtx): HTMLElement {
     el.style.whiteSpace = 'pre';
     el.style.minWidth = `${element.font.size * 0.5}px`;
     el.style.minHeight = `${element.font.size * element.font.lineHeight}px`;
-    // D-060 §E — anchor at the reading-start corner. LTR (and `auto`) keep the
-    // top-left pin (CSS `left` from `applyBaseStyles`) and grow right/down; RTL
-    // pins the top-RIGHT edge via CSS `right` (derived from the enclosing stage
-    // width) so growth extends leftward and the right edge stays put.
-    if (element.direction === 'rtl') {
-      el.style.left = 'auto';
-      el.style.right = `${ctx.resolutionWidth - element.transform.position.x}px`;
-    }
+    pinAutoText(el, element, ctx.resolutionWidth);
   } else {
     // D-010-pic-5 — `wrap === false` forces single-line; vertical align
     // is honoured by turning the text node into a flex container.

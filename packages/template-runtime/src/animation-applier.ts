@@ -11,6 +11,7 @@ import {
 import { interpolateAtFrame } from './keyframe-eval.js';
 import { pathD } from './scene-builder.js';
 import { textRenderNode } from './text-render-node.js';
+import { setElementTransform, setElementX } from './auto-text-anchor.js';
 import { fitScaleOf } from './text-fit.js';
 
 /**
@@ -52,7 +53,7 @@ export function applyAnimationAtFrame(entry: AnimatedElement, frame: number): vo
   const animated = readAnimatedValues(tracks, frame, tx);
 
   if (animated.posDirty) {
-    entry.node.style.left = `${animated.posX}px`;
+    setElementX(entry.node, animated.posX);
     entry.node.style.top = `${animated.posY}px`;
   }
   // D-060/D-046 — an auto-sized text box is content-driven, so size keyframes are
@@ -64,10 +65,9 @@ export function applyAnimationAtFrame(entry: AnimatedElement, frame: number): vo
     entry.node.style.height = `${animated.sizeH}px`;
   }
   if (animated.transformDirty) {
-    entry.node.style.transform = composeTransform(
-      animated.scaleX,
-      animated.scaleY,
-      animated.rotation,
+    setElementTransform(
+      entry.node,
+      composeTransform(animated.scaleX, animated.scaleY, animated.rotation),
     );
   }
   if (tracks.opacity !== undefined) {

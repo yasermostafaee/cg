@@ -240,9 +240,12 @@ content in BOTH dimensions via CSS intrinsic sizing — `buildText` skips the
 `transform.size` width/height (`applyBaseStyles(..., skipSize)`) and sets
 `width/height: max-content` + `white-space: pre` (so explicit `\n` make lines and
 nothing width-wraps), a minimum box (≥ one line) so empty text stays selectable,
-and skips the vertical-align flex wrapper (no vertical slack). The anchor is the
-reading-start corner: LTR keeps the top-left (`left`); RTL pins the top-right via
-CSS `right = resolutionWidth − position.x` (so growth extends leftward). It is
+and skips the vertical-align flex wrapper (no vertical slack). D-227 pins the
+left edge, centre or right edge to `position.x`. With no `autoSizeAnchor`,
+`autoTextAnchorFraction` keeps the original left pin for LTR/auto and right pin
+for RTL. The builder, bindings and tracks share the host's pin through
+`auto-text-anchor.ts`. Right uses `right = resolutionWidth − position.x` and
+centre prefixes the transform with `translateX(-50%)`. Sizing remains
 synchronous + CEF/`file://`-safe (no JS measurement) and identical in preview /
 `.vcg` / single-file HTML. Size keyframes are ignored for an auto text box
 (`animation-applier` skips the `size.w`/`size.h` write); `fixed` is unchanged.
