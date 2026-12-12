@@ -8,6 +8,7 @@
 - [x] Move the original and result zoom controls into the captions above their respective previews.
 - [x] Give both scrollbars and their intersection an opaque track independent of the comparison backdrop.
 - [x] Check the two zoomed frames against a bright solid backdrop and the checkerboard in Chromium.
+- [x] Check that Fit honors the intended ratio independently of border and thumbnail rounding. Verify 837 × 471 against a red backdrop, a square control and full-resolution output.
 - [x] Add **Aspect ratio** and **Keep**, preset fitting, current-ratio capture, locked pointer and pixel edits, unlock and reset.
 - [x] Map locked crops at source pixel scale for preview and conversion across different frame dimensions, independently of color areas.
 - [x] Align **Reset crop** with the four pixel inputs and measure their centers in Chromium.

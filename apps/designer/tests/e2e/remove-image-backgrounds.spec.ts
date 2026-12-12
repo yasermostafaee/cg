@@ -471,6 +471,41 @@ test.describe('D-224 — remove a shared image background', () => {
     expect(await original.boundingBox()).toEqual(sourcePosition);
   });
 
+  test('fits rounded 16:9 crops edge to edge without resizing the PNG or stretching a square', async ({
+    app,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1166, height: 901 });
+    await app.newProject('Crop fit');
+    const selection = await openSequenceImport(page);
+    const file = await fixture(page, 'fit-01.png', 1920, 1080);
+    await chooseImages(page, selection, [file]);
+    const dialog = await openBackgroundTool(page, selection);
+    await enterColour(page, dialog, 'FF0000', 'Preview background colour');
+    await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
+    const ratio = dialog.getByLabel('Aspect ratio', { exact: true });
+    await ratio.selectOption({ label: '16:9' });
+    await dialog.getByLabel('Crop W', { exact: true }).fill('837');
+    await dialog.getByLabel('Crop X', { exact: true }).fill('558');
+    await dialog.getByLabel('Crop Y', { exact: true }).fill('268');
+    await expect(dialog.getByLabel('Crop H', { exact: true })).toHaveValue('471');
+    const frame = dialog.getByTestId('result-preview-frame');
+    const edges = (el: Locator) =>
+      el.evaluate((node) => {
+        const { left, top, right, bottom } = node.getBoundingClientRect();
+        return [left, top, right, bottom].map((v) => Math.round(v * devicePixelRatio));
+      });
+    await expect.poll(() => edges(frame.locator('canvas'))).toEqual(await edges(frame));
+    await preparePng(page, dialog);
+    const png = await downloadPreparedPng(page, dialog, file.name);
+    expect(await pngPixels(page, png)).toMatchObject({ width: 837, height: 471 });
+    await ratio.selectOption({ label: '1:1' });
+    const box = await frame.locator('canvas').boundingBox();
+    if (!box) throw new Error('Missing square preview');
+    expect(box.width).toBe(box.height);
+    expect(await edges(frame.locator('canvas'))).not.toEqual(await edges(frame));
+  });
+
   test('keeps opaque scrollbars on both zoomed images, including over a red preview', async ({
     app,
     page,

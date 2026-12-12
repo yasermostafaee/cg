@@ -119,6 +119,13 @@ The original and result previews SHALL each support independent magnification an
 - **AND** the palette, removal settings, color areas, crop and prepared PNGs remain unchanged
 - **AND** output dimensions, colors and transparency are independent of result zoom
 
+#### Scenario: Fit a locked crop in a matching preview
+
+- **WHEN** a 16:9 crop rounds to 837 × 471 pixels in a 1920 × 1080 source and the result is shown at Fit
+- **THEN** the displayed image meets both vertical edges of the 16:9 preview without a stripe of the comparison color
+- **AND** transparent image pixels still show the chosen backdrop and a square crop stays square
+- **AND** the output remains 837 × 471 pixels
+
 #### Scenario: Magnify inside either preview
 
 - **WHEN** the editor shows the original and the result

@@ -86,7 +86,8 @@ export const frame = style([
     minHeight: 128,
     overflow: 'hidden',
     borderRadius: '0.3rem',
-    border: `1px solid ${colors.border}`,
+    // Keep the entire 16:9 box available for content, including at fractional widths.
+    boxShadow: `0 0 0 1px ${colors.border}`,
   },
 ]);
 export const resultScroll = style([sourceScroll, { display: 'flex' }]);

@@ -348,7 +348,11 @@ export function RemoveBackgroundsModal({
     const bounds = imageCropBounds(processed.width, processed.height, crop);
     canvas.width = bounds.width;
     canvas.height = bounds.height;
-    canvas.style.width = `min(${100 * resultZoom}cqw, ${(100 * resultZoom * bounds.width) / bounds.height}cqh)`;
+    // The preview bitmap rounds to whole pixels independently of the source.
+    // Fit using the intended proportions. Keep the actual bitmap and PNG untouched.
+    const ratio = crop?.lock?.ratio ?? bounds.width / bounds.height;
+    canvas.style.aspectRatio = String(ratio);
+    canvas.style.width = `min(${100 * resultZoom}cqw, ${100 * resultZoom * ratio}cqh)`;
     canvas
       .getContext('2d')
       ?.putImageData(
