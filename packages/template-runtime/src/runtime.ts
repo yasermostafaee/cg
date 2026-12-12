@@ -2670,6 +2670,10 @@ export function createRuntime(scene: Scene, options: RuntimeBootOptions = {}): T
       const timedStill =
         effPlayout.mode === 'auto-out' &&
         scope.source.lifecycle !== undefined &&
+        // Existing D-020 stills with just mode + holdMs start their timer on Play.
+        // Designer writes the Hold settings explicitly when authoring timed Freeze.
+        (scope.source.playout?.holdBehavior === 'freeze' ||
+          scope.source.playout?.holdSource === 'timed') &&
         scene.layers.every((layer) => layer.children.every(nativeStill));
       const markedFreeze =
         isGlobalRoot &&

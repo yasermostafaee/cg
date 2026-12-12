@@ -20,5 +20,10 @@ For a native title with explicit Hold start and Outro start and Freeze behaviour
 
 #### Scenario: An Auto-out title has only the Outro marker
 
-- **WHEN** a timed Freeze with still artwork and an explicit Outro start plays without a separate Hold marker
+- **WHEN** a timed Freeze with explicit Hold settings, still artwork and an Outro start plays without a separate Hold marker
 - **THEN** it SHALL also retain the authored exit duration before clearing
+
+#### Scenario: An older still only specifies a hold duration
+
+- **WHEN** a D-020 still has no Hold start, explicit Hold behaviour or Hold source
+- **THEN** the original hold timer runs from Play and the still cuts at expiry
