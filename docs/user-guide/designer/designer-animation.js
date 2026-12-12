@@ -119,6 +119,18 @@
         'لكل من العتامة والمقياس والدوران مسار مستقل. لإظهار الاسم تدريجيًا أثناء الحركة أضف نقطتي عتامة عند إطاري X نفسيهما، من الشفافية الكاملة إلى الظهور الكامل. يشير المعين بجانب الخاصية إلى إمكان تحريكها على العنصر المحدد.',
       ],
       [
+        'Reveal text inside a strip',
+        'Create a child composition 120 px high. Animate a 60 px text box at 100% opacity. Set Y to 120 at frame 0, 30 at frames 10 and 15, and 120 at frame 25. Set the child’s Outro start to 15. In the parent, place the child exactly over a strip of the same size. Its edges clip the moving letters.',
+        'یک کامپوزیشن فرزند با ارتفاع ۱۲۰ پیکسل بسازید. برای کادر متن با ارتفاع ۶۰ و Opacity صددرصد، مقدار Y را در فریم صفر روی ۱۲۰، در فریم‌های ۱۰ و ۱۵ روی ۳۰ و در فریم ۲۵ دوباره روی ۱۲۰ بگذارید. در فرزند، Outro start را روی ۱۵ تنظیم کنید. در مادر، فرزند را دقیقاً روی نواری هم‌اندازه بگذارید. بخش بیرون‌زدهٔ حروف در مرز کادر فرزند بریده می‌شود.',
+        'أنشئ تركيباً فرعياً بارتفاع ١٢٠ بكسل. استخدم إطار نص ارتفاعه ٦٠ بكسل وعتامته ١٠٠٪. اضبط Y على ١٢٠ عند الإطار صفر، و٣٠ عند الإطارين ١٠ و١٥، و١٢٠ عند الإطار ٢٥. ضع Outro start في التركيب الفرعي عند ١٥. في التركيب الأم ضعه فوق شريط بنفس الأبعاد تماماً. تحجب حدود التركيب الفرعي أجزاء الحروف التي تتجاوزها.',
+      ],
+      [
+        'Instance → Keyframes from layer start',
+        'Enable this option on the child in the parent timeline. Start its bar at 19, keep it visible through 50, and set the parent’s Outro start to 40. Scrub the parent. The text rises from frames 19 to 29, stays in place and descends from 40 to 50. Move the bar’s left edge to change the entrance while keeping the exit at 40.',
+        'در خط زمان مادر، فرزند را انتخاب و این گزینه را روشن کنید. شروع نوار را روی ۱۹، پایان آن را روی ۵۰ و Outro start مادر را روی ۴۰ بگذارید. نشانگر را حرکت دهید. متن از فریم ۱۹ تا ۲۹ بالا می‌آید، ثابت می‌ماند و از ۴۰ تا ۵۰ پایین می‌رود. با جابه‌جایی لبهٔ چپ نوار زمان ورود عوض می‌شود و خروج همچنان از ۴۰ شروع می‌شود.',
+        'حدّد النسخة في الخط الزمني للأم وفعّل هذا الخيار. ابدأ شريطها عند ١٩ ومدّه إلى ٥٠، واضبط Outro start للأم عند ٤٠. اسحب المؤشر. يصعد النص من الإطار ١٩ إلى ٢٩، ثم يثبت ويهبط من ٤٠ إلى ٥٠. غيّر الطرف الأيسر للشريط لتعديل توقيت الدخول مع بقاء الخروج عند ٤٠.',
+      ],
+      [
         'Delete keyframe',
         'Right-click the diamond and choose Delete keyframe. Select multiple points with Shift or Ctrl/Command to set their easing together. Back to element inspector returns to the element.',
         'روی لوزی کلیک‌راست کنید و Delete keyframe را بزنید تا آن نقطه حذف شود. با Shift یا Ctrl/Command می‌توانید منحنی حرکت چند نقطه را با هم عوض کنید. با Back to element inspector به ویژگی‌های عنصر برگردید.',
@@ -202,9 +214,9 @@
         'اضغط Set بجوار Outro start واسحب علامته إلى الإطار ٧٥. اضبط Hold start عند ٢٥ لتحديد نهاية الدخول بدقة. عند ترك هذه العلامة تلقائية يحسب المحرّر نهاية الدخول.',
       ],
       [
-        'Choose Manual and try Rehearse on the canvas. Play through the entrance, wait longer than the drawing’s timeline duration, then issue the exit/stop command. The name holds until the command and plays the authored Outro.',
-        'Manual را انتخاب کنید و Rehearse را روی بوم فعال کنید. ورود را پخش کنید، بیش از طول خط زمان صبر کنید و سپس دستور پایان پخش را بدهید. نام باید تا آن زمان بماند و بعد انیمیشن خروج خودش را اجرا کند.',
-        'اختر Manual وفعّل Rehearse على اللوحة. شغّل الدخول وانتظر مدة أطول من الخط الزمني ثم أرسل أمر الإنهاء. يظل الاسم ظاهرًا حتى الأمر، ثم تُعرض حركة الخروج المحددة.',
+        'Choose Manual and Freeze at stop, enable Rehearse on the canvas and press Play. Watch the ruler pass 25 and move on to 75. The name stays visible there until Stop. Press Stop and watch it fade to frame 100. Drag the ruler back to 50 to inspect the name again.',
+        'Manual و Freeze at stop را انتخاب کنید. روی بوم Rehearse را روشن کنید و Play را بزنید. نشانگر از فریم ۲۵ می‌گذرد و تا ۷۵ پیش می‌رود. نام همان‌جا می‌ماند تا Stop را بزنید. با Stop نام تا فریم ۱۰۰ کم‌کم محو می‌شود. برای بازبینی، نشانگر را به فریم ۵۰ برگردانید.',
+        'اختر Manual وFreeze at stop، ثم فعّل Rehearse على اللوحة واضغط Play. راقب المؤشّر وهو يتجاوز الإطار ٢٥ ويتقدّم إلى ٧٥. يبقى الاسم ظاهراً هناك حتى تضغط Stop، ثم يتلاشى تدريجياً حتى الإطار ١٠٠. أعد المؤشّر إلى الإطار ٥٠ لفحص الاسم مجدداً.',
       ],
     ),
     reference(
@@ -228,9 +240,21 @@
       ],
       [
         'On hold',
-        'Freeze keeps the hold image still. Loop middle repeats the marked middle range when available. In a static composition with eligible media, Loop media repeats its selected media loop ranges. The canvas Preview loop repeats the editor playhead separately.',
-        'Freeze تصویر مکث را ثابت نگه می‌دارد. Loop middle بازهٔ میانیِ تعیین‌شده را تکرار می‌کند. در ترکیب‌بندی ثابت، برای رسانه‌های سازگار می‌توانید با Loop media محدودهٔ تکرار خود رسانه را پخش کنید. Preview loop در بوم برای تکرار حرکت نشانگرِ ویرایش است.',
-        'يبقي Freeze صورة الثبات ثابتة. يكرر Loop middle المدى الأوسط المحدد. في تركيبة ثابتة تتضمن وسائط تدعم التكرار، يكرر Loop media النطاقات المختارة في الوسائط. أما Preview loop في اللوحة فيعيد مؤشر التحرير.',
+        'Freeze at stop plays through the middle once and waits at Outro start. Loop middle repeats the marked range for the selected elements. A clock or crawl may keep moving while the picture holds. In Static, Loop media repeats selected media ranges. Preview loop on the canvas only repeats the editing playhead.',
+        'در Freeze at stop بخش میانی یک بار پخش می‌شود و مکث روی Outro start است. Loop middle بازهٔ میانی را برای عناصر انتخاب‌شده تکرار می‌کند. هنگام مکث تصویر، ساعت یا زیرنویس متحرک می‌تواند به کارش ادامه دهد. در Static، گزینهٔ Loop media بازهٔ رسانه‌های انتخاب‌شده را تکرار می‌کند. Preview loop روی بوم فقط نشانگر ویرایش را تکرار می‌کند.',
+        'يشغّل Freeze at stop الجزء الأوسط مرة ثم يثبت عند Outro start. يكرّر Loop middle المقطع المحدّد للعناصر المختارة. يمكن للساعة أو شريط الأخبار الاستمرار أثناء ثبات الصورة. في Static يكرّر Loop media نطاقات الوسائط المختارة. يكرّر Preview loop على اللوحة حركة مؤشر التحرير فقط.',
+      ],
+      [
+        'timer start / hold ms',
+        'For a Timed hold, Outro start is the default. The timer begins the first time the playhead reaches that marker. Choose Hold start to count the first trip through the middle. Freeze at stop waits at Outro start for any time left. If the timer expires during Loop middle, the current pass finishes and flows into the exit. Stop commands the exit immediately.',
+        'در حالت Timed، شمارش به‌طور پیش‌فرض از اولین رسیدن به Outro start آغاز می‌شود. با انتخاب Hold start، اولین عبور از بخش میانی هم حساب می‌شود. در Freeze at stop فقط به اندازهٔ زمان باقی‌مانده روی Outro start مکث می‌کنید. اگر زمان در میانهٔ Loop middle تمام شود، همان دور کامل می‌شود و خروج ادامه پیدا می‌کند. با Stop فرمان خروج بلافاصله صادر می‌شود.',
+        'في وضع Timed يبدأ العدّ افتراضياً عند أول وصول إلى Outro start. اختر Hold start لاحتساب المرور الأول بالجزء الأوسط. ينتظر Freeze at stop عند Outro start للوقت المتبقي فقط. إذا انتهت المهلة أثناء Loop middle تكتمل الدورة الجارية ثم يتصل بها الخروج. يصدر Stop أمر الخروج فوراً.',
+      ],
+      [
+        'Loop cycle → loop direction',
+        'Forward starts the next pass at the beginning. With Ping-pong, after delay ms the composition frames play backwards before the next forward pass. Repeat counts forward passes. The last one ends with its normal exit. Videos and crawls keep their own playback settings.',
+        'با Forward هر دور از ابتدا شروع می‌شود. در Ping-pong پس از گذشت delay ms، فریم‌های کامپوزیشن پیش از دور بعد برعکس پخش می‌شوند. Repeat تعداد دورهای رو به جلو را می‌شمارد. دور آخر با خروج عادی تمام می‌شود. ویدئو و زیرنویس متحرک تنظیم پخش خودشان را دارند.',
+        'يبدأ Forward كل دورة من البداية. في Ping-pong وبعد انقضاء delay ms تُعرض إطارات التركيب عكسياً قبل الدورة التالية. يحسب Repeat الدورات الأمامية وتنتهي الأخيرة بالخروج العادي. للفيديو وشريط الأخبار إعدادات تشغيل خاصة بهما.',
       ],
     ),
     heading(
@@ -245,7 +269,7 @@
         ['إعداد التشغيل', 'متى يفيد؟', 'ما الذي تفحصه في المعاينة؟'],
       ],
       [
-        'Freeze',
+        'Freeze at stop',
         [
           'A name strap needs a still background while its clock or crawl keeps running.',
           'نوار نام باید ثابت بماند ولی ساعت یا زیرنویسِ روی آن همچنان کار کند.',
@@ -286,9 +310,9 @@
       [
         'Auto-out · Timed',
         [
-          'A fixed reading time is required. Set hold ms to 3000 for a three-second hold after the entrance.',
-          'برای مکثی با زمان ثابت، مثلاً سه ثانیه پس از ورود، hold ms را روی ۳۰۰۰ بگذارید.',
-          'عندما تريد زمن قراءة ثابتًا. اضبط hold ms على ٣٠٠٠ لثلاث ثوانٍ بعد الدخول.',
+          'For three seconds on a still frame choose Freeze at stop, set timer start to Outro start and enter 3000 in hold ms.',
+          'برای سه ثانیه مکث روی یک فریم، Freeze at stop را انتخاب کنید، timer start را روی Outro start بگذارید و در hold ms مقدار ۳۰۰۰ را بنویسید.',
+          'للثبات ثلاث ثوانٍ على إطار واحد اختر Freeze at stop واضبط timer start على Outro start وأدخل ٣٠٠٠ في hold ms.',
         ],
         [
           'Try a longer headline. The hold stays three seconds and may cut it short.',
@@ -389,9 +413,9 @@
         'حدّد الفيديو واضغط Follow composition. تبيّن قراءة التوقيت أي جزء من الملف يُستخدم للدخول والثبات والخروج. يبدأ الدخول من أول AVI ويؤخذ الخروج من نهايته. في مشروع بمعدل ٢٥ إطارًا في الثانية، خصص مثلًا ٢٥ إطارًا للخروج مع outro delay يساوي صفرًا؛ عندها تُستخدم الثانية الأخيرة من الملف، من ١٣٫٣٢ إلى ١٤٫٣٢ ثانية.',
       ],
       [
-        'Back in composition Playback, choose Freeze to hold the settled artwork as the text scrolls. Verify that the displayed held frame is a readable, open strip. For continuous artwork motion choose Loop middle and tick the video under Repeat during Hold. That list chooses the motion to repeat. The separate content checklist still has only the crawl checked. Watch the end-to-start seam for a visible jump.',
-        'به Playback ترکیب‌بندی برگردید. با Freeze تصویرِ نوار هنگام عبور متن ثابت می‌ماند. بررسی کنید فریمی که برای مکث نشان داده می‌شود نوارِ باز و قابل‌خواندن باشد. برای حرکت مداومِ زمینه، Loop middle را بزنید و این بار در فهرست Repeat during Hold ویدئو را علامت بزنید. این فهرست برای تکرار حرکت است؛ در فهرست تعیین‌کنندهٔ پایان گرافیک همچنان فقط Crawl علامت دارد. لحظهٔ برگشت از انتها به ابتدای حلقه را ببینید تا پرش تصویر نداشته باشید.',
-        'ارجع إلى Playback الخاص بالتركيبة. اختر Freeze لتثبيت خلفية الشريط أثناء مرور النص، وافحص إطار الثبات للتأكد من أن الشريط مفتوح ومقروء. إذا أردت خلفية مستمرة الحركة فاختر Loop middle وحدّد الفيديو في Repeat during Hold. تضبط هذه القائمة العناصر التي تتكرر حركتها؛ وفي قائمة إنهاء الرسم يظل Crawl وحده محددًا. راقب نقطة الوصل عند عودة الحلقة إلى بدايتها للتحقق من سلاسة الصورة.',
+        'Back in composition Playback, choose Freeze at stop to hold the settled artwork as the text scrolls. Verify that the displayed held frame is a readable, open strip. For continuous artwork motion choose Loop middle and tick the video under Repeat during Hold. That list chooses the motion to repeat. The separate content checklist still has only the crawl checked. Watch the end-to-start seam for a visible jump.',
+        'به Playback ترکیب‌بندی برگردید. با Freeze at stop تصویرِ نوار هنگام عبور متن ثابت می‌ماند. بررسی کنید فریمی که برای مکث نشان داده می‌شود نوارِ باز و قابل‌خواندن باشد. برای حرکت مداومِ زمینه، Loop middle را بزنید و این بار در فهرست Repeat during Hold ویدئو را علامت بزنید. این فهرست برای تکرار حرکت است؛ در فهرست تعیین‌کنندهٔ پایان گرافیک همچنان فقط Crawl علامت دارد. لحظهٔ برگشت از انتها به ابتدای حلقه را ببینید تا پرش تصویر نداشته باشید.',
+        'ارجع إلى Playback الخاص بالتركيبة. اختر Freeze at stop لتثبيت خلفية الشريط أثناء مرور النص، وافحص إطار الثبات للتأكد من أن الشريط مفتوح ومقروء. إذا أردت خلفية مستمرة الحركة فاختر Loop middle وحدّد الفيديو في Repeat during Hold. تضبط هذه القائمة العناصر التي تتكرر حركتها؛ وفي قائمة إنهاء الرسم يظل Crawl وحده محددًا. راقب نقطة الوصل عند عودة الحلقة إلى بدايتها للتحقق من سلاسة الصورة.',
       ],
       [
         'To keep the current video timing when the composition markers move, select the linked video and choose Detach. The Inspector shows Saved video timing. Choose Follow composition to link the clip again. To change where the middle repeats, move Hold start or Outro start in the composition and check the result in Rehearse.',
@@ -516,6 +540,24 @@
         'Pick an element, then an offered property and a value. Typical targets are visibility, opacity, available text/fill/stroke colors, blink, or the asset of an image element. For a nested composition, Show/Hide can trigger its authored entrance/exit. A nested composition with its own step countdown governs its own elements.',
         'عنصر، ویژگی ارائه‌شده برای آن و مقدار را به‌ترتیب انتخاب کنید. گزینه‌ها می‌توانند نمایش، شفافیت، رنگ متن یا داخل و حاشیه، چشمک‌زدن یا فایل تصویر باشند. نمایش و پنهان‌کردن یک ترکیب‌بندی تو‌در‌تو می‌تواند ورود و خروج خودش را اجرا کند. اگر در آن ترکیب‌بندی ساعتِ دارای Steps وجود داشته باشد، همان ساعت عناصر داخلی‌اش را کنترل می‌کند.',
         'اختر العنصر، ثم إحدى خصائصه المتاحة، ثم القيمة. تشمل الخيارات الظهور والعتامة وألوان النص والتعبئة والحدود والوميض وصورة العنصر. يمكن أن يُشغّل إظهار تركيبة متداخلة أو إخفاؤها حركتي الدخول والخروج الخاصتين بها. إذا كان للتركيبة المتداخلة عد تنازلي بمراحل مستقلة فهو الذي يتحكم بعناصرها.',
+      ],
+      [
+        'Blink → On / Timed / Off',
+        'Countdown steps follow time order. To alert viewers at zero, add a blink change to At zero. Choose Timed and set Duration to 3 s and Period (full cycle) to 1000 ms for three cycles. On continues until another change stops it. Off stops the effect.',
+        'مرحله‌ها به ترتیب زمان اجرا می‌شوند. برای هشدار لحظهٔ صفر، در At zero تغییر blink را اضافه کنید. Timed را انتخاب کنید، Duration را ۳ ثانیه و Period (full cycle) را ۱۰۰۰ میلی‌ثانیه بگذارید تا سه چرخه ببینید. On چشمک را تا تغییر بعدیِ این ویژگی ادامه می‌دهد و Off آن را متوقف می‌کند.',
+        'تتبع الخطوات ترتيب الوقت. للتنبيه عند الصفر أضف تغيير blink إلى At zero. اختر Timed واضبط Duration على ٣ ثوانٍ وPeriod (full cycle) على ١٠٠٠ مللي ثانية لثلاث دورات. يستمر On حتى تغيّر الخاصية من جديد، ويوقف Off الوميض.',
+      ],
+      [
+        'Effect → Alternate color',
+        'Show/Hide switches visibility. To keep lettering legible throughout, choose Alternate color where available, select the Color property and pick the second colour. The text alternates between its current colour and your choice, then returns to its current colour. Test in Live at the deadline.',
+        'Show/Hide عنصر را پنهان و دوباره نمایان می‌کند. برای اینکه نوشته همیشه خوانا بماند، اگر Alternate color در دسترس است آن را انتخاب کنید. در Color property ویژگی رنگ و سپس رنگ دوم را تعیین کنید. متن بین دو رنگ جابه‌جا می‌شود و در پایان به رنگ جاری برمی‌گردد. نتیجه را در حالت Live هنگام رسیدن موعد ببینید.',
+        'يُخفي Show/Hide العنصر ويُظهره بالتناوب. لبقاء الكتابة مقروءة اختر Alternate color عند توفره. حدّد الخاصية في Color property ثم اختر اللون الثاني. يتناوب النص بين اللون الحالي واللون المختار ثم يعود إلى لونه الحالي. اختبر ذلك في Live عند حلول الموعد.',
+      ],
+      [
+        'Changes / Period (full cycle)',
+        'Each element’s changes appear together. Edit or remove an individual change in its row. Set a period from 400 to 10000 ms independently of Duration. Reduced motion keeps the element steady.',
+        'تغییرات هر عنصر در یک ردیف قرار می‌گیرند. هر تغییر را جداگانه ویرایش یا حذف کنید. زمان هر چرخه را مستقل از مدت کل، از ۴۰۰ تا ۱۰٬۰۰۰ میلی‌ثانیه تنظیم کنید. در حالت کاهش حرکت، عنصر ثابت می‌ماند.',
+        'تجتمع تغييرات كل عنصر في صف واحد. عدّل كل تغيير أو احذفه على حدة. اضبط زمن الدورة بين ٤٠٠ و١٠٬٠٠٠ مللي ثانية بشكل مستقل عن المدة الكلية. عند تفعيل تقليل الحركة يبقى العنصر ثابتاً.',
       ],
       [
         'At zero / After zero',
@@ -796,9 +838,9 @@
         'أنشئ تركيبة فرعية باسم Team row وأضف عنصري نص. في Dynamic / Data اربط الأول بالمفتاح <code>team</code> والعنوان <bdi>Team</bdi>، والثاني بالمفتاح <code>points</code> والعنوان <bdi>Points</bdi> واجعل نوعه رقميًا. ترويسة ملف المثال هي <code>Team,Points</code> تمامًا. إذا اختلفت عناوين تصميمك فولّد مصنفًا بعناوينه.',
       ],
       [
-        'In the parent composition add a Repeater and select Team row in composition. Set max items to at least 3. Open Rows and data file…. Choose Save and connect Excel file… and save a NEW workbook named teams.xlsx in your exercise folder. In Excel copy the three body rows from the downloaded example into the generated Data sheet. Keep the header; save the connected file. This workflow generates a compatible file and immediately connects it.',
-        'در ترکیب‌بندی اصلی یک Repeater اضافه کنید و در composition همان Team row را انتخاب کنید. max items را دست‌کم ۳ بگذارید. Rows and data file… و سپس Save and connect Excel file… را بزنید و در پوشهٔ تمرین یک فایل تازه با نام teams.xlsx ذخیره کنید. در اکسل، سه ردیف دادهٔ نمونهٔ دانلودشده را زیر عنوان‌های برگهٔ Data این فایل تازه بچسبانید و ذخیره کنید. این دستور هم فایلِ سازگار را تولید می‌کند و هم همان‌جا اتصالش را ثبت می‌کند.',
-        'أضف Repeater في التركيبة الأم واختر Team row في حقل composition. اجعل max items يساوي ٣ على الأقل. افتح Rows and data file… ثم Save and connect Excel file… واحفظ مصنفًا جديدًا باسم teams.xlsx في مجلد التمرين. في Excel انسخ صفوف البيانات الثلاثة من المثال المنزّل إلى ورقة Data في الملف الجديد، تحت الترويسة، ثم احفظ الملف المتصل. ينشئ هذا الأمر ملفًا مطابقًا ويربطه في العملية نفسها.',
+        'In the parent composition add a Repeater and select Team row in composition. Set max items to at least 3. Open Rows and data file…. Click the disk icon, Save and connect Excel file…, and save a new teams.xlsx in your exercise folder. If the browser downloads the file, use the folder icon, Connect existing Excel file…, to attach it. Copy the three sample rows into the Data sheet below its headings and save.',
+        'در کامپوزیشن مادر Repeater اضافه کنید و در composition همان Team row را انتخاب کنید. max items را دست‌کم ۳ بگذارید. Rows and data file… را باز کنید و با آیکون دیسک، Save and connect Excel file…، فایل جدید teams.xlsx را در پوشهٔ تمرین ذخیره کنید. اگر مرورگر فایل را دانلود کرد، با آیکون پوشه و فرمان Connect existing Excel file… آن را متصل کنید. سه ردیف دادهٔ نمونه را زیر عنوان‌های برگهٔ Data بچسبانید و ذخیره کنید.',
+        'أضف Repeater في التركيب الأم واختر Team row في composition. اجعل max items يساوي ٣ على الأقل. افتح Rows and data file… واضغط أيقونة القرص Save and connect Excel file… لحفظ مصنّف جديد باسم teams.xlsx في مجلد التمرين. إذا نزّل المتصفح الملف، فاربطه بأيقونة المجلد Connect existing Excel file…. انسخ صفوف البيانات الثلاثة إلى ورقة Data أسفل العناوين ثم احفظ الملف.',
       ],
       [
         'Click Reload connected file. You should see North 12, Central 9 and South 6; Designer reload applies those rows to the drawing. In Excel set Central’s Points cell to 14 and save. Click Reload again, then Preview and Play. Confirm the middle row shows 14. An unchanged number usually means that Excel saved a different copy. Compare the selected path, not just the filename.',
@@ -1030,9 +1072,9 @@
     reference(
       [
         'Lottie',
-        'Speed changes the imported animation’s rate. With manual phases, intro end and outro start use the Lottie file’s frame numbers. The readout converts these to composition frames. Choose Freeze or Loop middle in composition Playback and watch the boundary in Rehearse.',
-        'با Speed سرعت انیمیشن را تنظیم کنید. در حالت دستی، intro end و outro start با شماره‌فریم‌های خودِ فایل Lottie تعیین می‌شوند؛ معادل آن‌ها روی خط زمان ترکیب‌بندی هم نمایش داده می‌شود. Freeze یا Loop middle را در Playback ترکیب‌بندی انتخاب کنید و مرز مکث را در Rehearse ببینید.',
-        'يضبط Speed سرعة الرسوم المستوردة. في التوقيت اليدوي تُقاس قيمتا intro end وoutro start بإطارات ملف Lottie ويظهر ما يقابلهما من إطارات التركيبة. اختر Freeze أو Loop middle في Playback الخاص بالتركيبة وافحص الانتقال إلى الثبات في Rehearse.',
+        'Speed changes the imported animation’s rate. With manual phases, intro end and outro start use the Lottie file’s frame numbers. The readout converts these to composition frames. Choose Freeze at stop or Loop middle in composition Playback and watch the boundary in Rehearse.',
+        'با Speed سرعت انیمیشن را تنظیم کنید. در حالت دستی، intro end و outro start با شماره‌فریم‌های خودِ فایل Lottie تعیین می‌شوند؛ معادل آن‌ها روی خط زمان ترکیب‌بندی هم نمایش داده می‌شود. Freeze at stop یا Loop middle را در Playback ترکیب‌بندی انتخاب کنید و مرز مکث را در Rehearse ببینید.',
+        'يضبط Speed سرعة الرسوم المستوردة. في التوقيت اليدوي تُقاس قيمتا intro end وoutro start بإطارات ملف Lottie ويظهر ما يقابلهما من إطارات التركيبة. اختر Freeze at stop أو Loop middle في Playback الخاص بالتركيبة وافحص الانتقال إلى الثبات في Rehearse.',
       ],
       [
         'Follow composition',

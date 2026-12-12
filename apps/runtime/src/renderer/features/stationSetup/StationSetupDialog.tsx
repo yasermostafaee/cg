@@ -54,7 +54,6 @@ import { SelectInput } from '../../ui/SelectInput.js';
 import { TextInput } from '../../ui/TextInput.js';
 import { RailStationCard, TabPanel, TabStrip, type TabSpec } from '../../ui/Tabs.js';
 import { APP_BUILD, APP_BUILD_ID, APP_VERSION } from '../../appVersion.js';
-import historyUrl from '../../../../../../docs/release/index.html?url';
 import { useSelectedChannel } from '../channels/useSelectedChannel.js';
 import {
   CandidateLayersHelper,
@@ -2396,7 +2395,7 @@ export function StationSetupDialog({
           }
         >
           <iframe
-            src={`${historyUrl}#lang=${uiLocale}`}
+            src={`${import.meta.env.BASE_URL}user-guide/version-history.html#lang=${uiLocale}`}
             title={localizeUi('Version history')}
             sandbox="allow-scripts allow-downloads"
             tabIndex={0}

@@ -3,6 +3,7 @@
  * ESM, no build). Update both files together.
  */
 declare module '*pack-installers.mjs' {
+  export function verifyGuideBundles(root?: string): void;
   export interface MainFile {
     readonly path: string;
     readonly bytes: number;

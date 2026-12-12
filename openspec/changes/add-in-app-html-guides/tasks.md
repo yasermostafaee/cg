@@ -21,6 +21,15 @@
 - [x] Verify the two localized weather workbooks against the application reader. Both match the corresponding CSV headings, nine city rows and weather choices.
 - [x] Verify both packaged guides and shelf links in four focused release tests. Confirm through a Turbo dry run that both builds and the release test hash the guide assets they use.
 
+## Review before packaging
+
+- [x] Updated the Persian, English and Arabic manuals with 14 Designer and four Control captures.
+      The four-page installer guide uses the current Bridge configuration screen.
+- [x] Both apps passed 16 focused Windows browser checks for history, reading and print.
+      All 105 release tests passed, including outdated UI, replaced screenshots and a missing
+      in-app history. Compared both production builds with the reviewed manual files.
+- [ ] Record the carrying Linux guide tests and Windows installer checks.
+
 ## Printing
 
 - [x] Add chapter and whole-guide print actions with clean paged flow, localized figures and static illustration stages.

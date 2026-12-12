@@ -80,3 +80,11 @@ controls. It SHALL include static stages of the instructional illustrations.
 
 - **WHEN** the reader chooses Print from the standalone library's right-click menu
 - **THEN** the library index prints in its selected language
+
+#### Scenario: Review instructions and illustrations before packaging
+
+- **WHEN** an interface, manual, installation guide, screenshot or version entry changes
+- **THEN** packaging requires an explicit review of the affected text and real product screenshots
+- **AND** the maintainer checks the illustrated workflow in each supported language before recording the review
+- **WHEN** a required illustration is missing or the application build contains an older copy of any reviewed guide asset
+- **THEN** packaging stops and identifies the stale or missing content

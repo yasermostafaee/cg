@@ -33,6 +33,13 @@
       published entry. Several installer sets share that number.
 - [x] 1.15 Reserve `1.3.1` for the requested internal Windows installer build on 2026-12-12.
       Keep its changes in `next` and use the exact passing product tree from `fcf186f9` as its base.
+- [x] 1.16 Use the three locally retained `1.3.0/05afee24` installers with verified build
+      stamps and checksums as the reference for the nine common published topics. The
+      customer copy's exact build ID remains unconfirmed under 1.14. No delivery date inferred.
+- [x] 1.17 Reconciled the candidate topics and generated separate public and in-app
+      views from the same notes. The local zip's three installer hashes also match
+      `05afee24`. Both app-version suites passed on Windows. The public page starts
+      with `1.3.0` and only the applications include the internal `1.3.1` changes.
 
 ## 2. Generator and delivery
 
@@ -88,7 +95,9 @@
       drafts and downloads, and required Arabic source fields.
 - [x] 3.14 Windows Edge passed both app-version suites. Designer and Control switched to Arabic RTL,
       displayed the published release and delivered build, and navigated to page two.
-- [ ] 3.15 Record the carrying Linux Playwright result.
+- [x] 3.15 The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/49030040899/job/150819961970)
+      on `dfaa1933` passed the pre-existing version history scenarios.
+- [ ] 3.18 Verify the current-build history in both apps on Linux and the Windows installer results.
 - [x] 3.16 The release unit suites and both Windows Edge app-version suites passed. The grouped
       topics open independently, respond to the keyboard, and display localized counts in RTL.
       Public history omits customer handover dates and retains recorded release dates.

@@ -38,6 +38,11 @@ figure(
   ],
   { en: 'en/assets', ar: 'ar/assets' },
 );
+figure(['assets'], 'crop', [
+  'Check the square crop on Original and inspect the removed colour in the result. The same settings apply to all five images.',
+  'برش مربعی را روی Original و نتیجهٔ حذف رنگ را در قاب کناری ببینید. تنظیمات برای هر پنج تصویر یکسان است.',
+  'تحقّق من القص المربّع في Original وعاين نتيجة إزالة اللون في الإطار المجاور. تُطبّق الإعدادات نفسها على الصور الخمس.',
+]);
 figure(
   ['bindings'],
   'bindings',
@@ -82,9 +87,9 @@ figure(
   ['clock'],
   'clock',
   [
-    'Countdown mode exposes the duration and the steps editor.',
-    'با انتخاب شمارش معکوس، مدت و تنظیم مرحله‌ها در دسترس قرار می‌گیرند.',
-    'عند اختيار العد التنازلي تظهر المدة وأدوات إعداد الخطوات.',
+    'The countdown starts at 7200 seconds. With HH:mm:ss and a colon delimiter the display reads 02:00:00.',
+    'شمارش از ۷۲۰۰ ثانیه شروع می‌شود. در قالب HH:mm:ss با جداکنندهٔ دونقطه، دو ساعت کامل نمایش داده می‌شود.',
+    'يبدأ العدّ من ٧٢٠٠ ثانية. مع صيغة HH:mm:ss والفصل بالنقطتين يظهر الوقت ساعتين كاملتين عند البدء.',
   ],
   { en: 'en/clock', ar: 'ar/clock' },
 );
@@ -119,9 +124,9 @@ figure(['plates'], 'plate', [
   'يحدّد المصمّم خصائص الإطار التي يمكن للمشغّل تعديلها.',
 ]);
 figure(['text'], 'text', [
-  'Select the text object to edit its typography.',
-  'برای تنظیم قلم، اندازه و ظاهر نوشته، عنصر متن را انتخاب کنید.',
-  'حدّد عنصر النص لضبط الخط والحجم ومظهر الكتابة.',
+  'With Auto and Keep fixed set to Right, a longer line extends to the left.',
+  'در حالت Auto با انتخاب Right در Keep fixed، متن بلندتر از سمت چپ گسترش می‌یابد.',
+  'في وضع Auto اختر Right في Keep fixed ليمتد السطر الأطول إلى اليسار.',
 ]);
 figure(['images'], 'image', [
   'Fit determines how the picture uses the element’s bounds.',
@@ -177,9 +182,9 @@ const chapterConnections = {
   export: ['integration-data', 'preview'],
 };
 figure(['timing'], 'composition-timing', [
-  'Auto-out waits while a checked Sequence repeats forever.',
-  'وقتی Sequence انتخاب‌شده بی‌پایان تکرار شود، خروج خودکار منتظر پایان آن می‌ماند.',
-  'ينتظر الخروج التلقائي ما دام التسلسل المحدّد يتكرّر بلا نهاية.',
+  'Auto-out plays through Hold start and waits three seconds at Outro start before the exit.',
+  'در این تنظیم، Auto-out از Hold start می‌گذرد و پیش از خروج، سه ثانیه روی Outro start مکث می‌کند.',
+  'بهذه الإعدادات يتجاوز Auto-out علامة Hold start ثم ينتظر ثلاث ثوانٍ عند Outro start قبل الخروج.',
 ]);
 figure(['easing'], 'easing-editor', [
   'The curve and P1/P2 handles describe the interpolation after this X-position key.',
@@ -217,9 +222,9 @@ figure(['path-motion', 'pen'], 'path-anchors', [
   'يضبط مقبضا نقطة الارتكاز العلوية انحناء المسار عند الإطار المفتاحي الثاني.',
 ]);
 figure(['video'], 'video-properties', [
-  'This 64 × 64 transparent clip lasts 1.20 s and was conformed from 25 to 50 fps.',
-  'این کلیپ شفاف ۶۴ × ۶۴، ۱٫۲۰ ثانیه است و نرخ فریم آن از ۲۵ به ۵۰ تبدیل شده است.',
-  'مدة هذا المقطع الشفّاف ذي الأبعاد ٦٤ × ٦٤ هي ١٫٢٠ ثانية. حُوّل معدّل إطاراته من ٢٥ إلى ٥٠.',
+  'Choose Follow composition to make the video follow the composition’s playback markers.',
+  'برای هماهنگی ویدئو با نشانگرهای پخش کامپوزیشن، Follow composition را انتخاب کنید.',
+  'اختر Follow composition لربط توقيت الفيديو بعلامات التشغيل في التركيب.',
 ]);
 figure(['sound'], 'sound-properties', [
   'A three-second sound at the entrance. Normalization to −23 LUFS, volume and fades have separate controls.',

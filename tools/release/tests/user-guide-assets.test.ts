@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { guideAssets } from '../src/guide-assets.mjs';
+import { appReleaseHistoryHtml, parseReleaseHistory } from '../src/build-release-history.mjs';
 
 const root = fileURLToPath(new URL('../../../docs/user-guide/', import.meta.url));
 const products = ['designer', 'control'] as const;
@@ -51,6 +52,18 @@ function bundledFiles(product: Product): Map<string, Buffer> {
 }
 
 describe('bundled product manuals', () => {
+  it('ships the same current release notes in each app and keeps the public page separate', () => {
+    const notes = parseReleaseHistory(readFileSync(path.join(root, '../release/release-history.json'), 'utf8'));
+    const { version } = JSON.parse(readFileSync(path.join(root, '../../apps/designer/package.json'), 'utf8')) as { version: string };
+    const expected = appReleaseHistoryHtml(notes, version);
+    for (const product of products) {
+      expect(bundledFiles(product).get('user-guide/version-history.html')?.toString()).toBe(expected);
+    }
+    if (notes.releases.some((r) => r.candidateVersion === version)) {
+      expect(readFileSync(path.join(root, '../release/index.html'), 'utf8')).not.toContain(`id="version-${version}"`);
+    }
+  });
+
   for (const product of products) {
     it(`bundles the ${product} manual with real figures and practice files for each language`, () => {
       const { chapters, figures } = readManual(product);

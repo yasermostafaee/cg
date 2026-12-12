@@ -16,8 +16,10 @@ const VERSION = (
 ).version;
 const { releases } = JSON.parse(
   readFileSync(path.resolve(here, '../../../../docs/release/release-history.json'), 'utf8'),
-) as { releases: { version: string }[] };
-const numbered = releases.filter(({ version }) => version !== 'next').length;
+) as { releases: { version: string; candidateVersion?: string }[] };
+const candidate = releases.some(({ candidateVersion }) => candidateVersion === VERSION);
+const numbered = new Set([VERSION, ...releases.map((r) => r.version).filter((v) => v !== 'next')])
+  .size;
 const pageCount = Math.ceil(numbered / 15);
 
 test('P-077 — open the three-language release history from Home and the editor Help menu', async ({
@@ -31,6 +33,19 @@ test('P-077 — open the three-language release history from Home and the editor
   await expect(english).toBeVisible();
   await expect(history.locator('html')).toHaveAttribute('lang', 'en');
   await expect(history.locator('html')).toHaveAttribute('dir', 'ltr');
+  for (const [prefix, label] of [
+    ['en-', 'Internal build'],
+    ['', 'نسخهٔ آزمایشی'],
+    ['ar-', 'نسخة تجريبية'],
+  ] as const) {
+    const first = history.locator(`[id="${prefix}version-${VERSION}"]`);
+    await expect(first).toHaveAttribute('open', '');
+    if (candidate) {
+      await expect(first.locator(':scope > summary')).toContainText(label);
+      await expect(first.locator('.planned')).toHaveCount(0);
+    }
+  }
+  await expect(history.locator('[id="en-version-1.3.0"] [data-status]')).toHaveText('Published');
   await history.getByRole('button', { name: 'فارسی', exact: true }).click();
   const persian = history.getByRole('heading', { name: 'نسخه‌ها و تغییرات', exact: true });
   await expect(persian).toBeVisible();

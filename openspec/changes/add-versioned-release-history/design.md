@@ -38,8 +38,10 @@ web host without a framework or server-side renderer. Hosted file locations are 
   notes remain readable in a default topic for their section.
   Each page contains at most fifteen numbered releases. Previous/next controls show a localized
   page count and enforce the first/last page boundaries. `next` entries remain authoring data.
-- Designer Home and Help and CG Control Station setup embed the generated artifact in a dialog.
-  The app build inputs include the generated HTML so cached builds refresh when the page changes.
+- Designer Home and Help and CG Control Station setup open a self-contained page generated
+  from the notes and the app version at build time. An internal candidate gets a localized
+  trial label, its number and completed topics. Planned checks stay internal. The public file
+  continues to omit the draft. The build cache includes the source, renderer and font inputs.
   Designer history fills the viewport. CG Control retains a 16px margin around its history window.
   Both dialogs keep their shared header and footer and use Close for the footer action.
 - Historical release data can carry its optional `downloadBaseUrl`. The public page renders release

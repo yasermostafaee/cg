@@ -36,6 +36,7 @@ declare module '*build-release-history.mjs' {
     sums: string;
   };
   export function parseReleaseHistory(source: string): ReleaseHistory;
+  export function appReleaseHistoryHtml(data: ReleaseHistory, version: string): string;
   export function releaseHistoryHtml(
     data: ReleaseHistory,
     options?: { currentVersion?: string },

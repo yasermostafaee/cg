@@ -9,15 +9,14 @@ Two-product platform for TV networks using CasparCG playout:
 
 TypeScript, React, Persian/RTL as a core requirement.
 
-> **Now browser-based.** The platform is migrating from Electron to React
-> apps that run in the browser — no desktop install, no backend, file-based
-> storage. See [`docs/adrs/0007-electron-to-browser-migration.md`](./docs/adrs/0007-electron-to-browser-migration.md)
-> and the migration roadmap in [`docs/phases/phase-10-browser-migration.md`](./docs/phases/phase-10-browser-migration.md).
+**Windows delivery.** Install CG Bridge for the station, CG Control for operators and
+CG Designer for template authors. The apps include [illustrated offline guides](./docs/user-guide/index.html)
+and version history. See the [installation steps](./docs/operator-guide/README.md)
+and [desktop delivery decision](./docs/adrs/0011-desktop-delivery.md).
 
 ## Status
 
-Architecture complete (Phases 1–8); see [`docs/`](./docs). The Electron
-desktop build (milestones M0–M12) is preserved in git history.
+Both React interfaces also run in a browser for development and testing.
 
 - **Designer — browser:** running. Project library, live preview, and `.vcg`
   export all work in the browser against file-based storage.

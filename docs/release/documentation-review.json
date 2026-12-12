@@ -1,0 +1,14 @@
+{
+  "version": "1.3.1",
+  "areas": {
+    "designerUi": "fa93b58242e994e7b4f6b28cbcfc2de95e5501d1aa02e0832a1ec53db4ae3c33",
+    "controlUi": "bb197f1e7325b07f173d941bdd2b30bffd357a5337b5f5d2a1c9938f57722b13",
+    "sharedUi": "762a068cea80d51d679c9f4f5069c71a0727c973adae0892e4f75bc73b29e334",
+    "setupUi": "c3bc2dc2428622139842c2a750b672136ee037039b674e1e4a41d902bc6267e4",
+    "designerManual": "1240f6c5eaa97acc5041a404005470a2ba8d262e257723cd197af5593c8d0ec0",
+    "controlManual": "c7c47947e20a0591c2249ba0857794fe2b6ac45b14b4380b7c7f787ded3fa846",
+    "sharedManual": "377d7927cfcf80e075438699016ec372c3dcdacfb29e6777cda2cc10b26ce7c5",
+    "installGuide": "9c9b8f6f07c58a4a920ef57a9adc685c828e8f42155019112754c23c7f4c1715",
+    "releaseHistory": "b93817a5c41a9ade0f9052026e44d444751e1ccf35e54d5fd2ec009afc433578"
+  }
+}

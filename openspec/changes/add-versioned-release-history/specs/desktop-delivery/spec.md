@@ -95,3 +95,13 @@ The public page SHALL omit the `next` draft and the per-version download section
   as published and describes its changes in Persian, English and Arabic
 - **WHEN** the release has a public release date **THEN** the release card can show that date
 - **AND** customer-specific delivery dates stay in the internal release task record
+
+#### Scenario: An internal build includes its own changes
+
+- **WHEN** the installed version matches the candidate on the draft
+- **THEN** both applications open the matching number first with its completed changes and a localized trial label
+- **AND** planned checks stay private and the website omits the candidate
+- **WHEN** the version already has a numbered entry
+- **THEN** the application uses that entry exactly once
+- **WHEN** the tracked public history or either packaged history disagrees with the source
+- **THEN** installer packaging fails with the file to refresh

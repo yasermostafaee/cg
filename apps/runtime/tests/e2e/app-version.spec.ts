@@ -16,8 +16,10 @@ const VERSION = (
 ).version;
 const { releases } = JSON.parse(
   readFileSync(path.resolve(here, '../../../../docs/release/release-history.json'), 'utf8'),
-) as { releases: { version: string }[] };
-const numbered = releases.filter(({ version }) => version !== 'next').length;
+) as { releases: { version: string; candidateVersion?: string }[] };
+const candidate = releases.some(({ candidateVersion }) => candidateVersion === VERSION);
+const numbered = new Set([VERSION, ...releases.map((r) => r.version).filter((v) => v !== 'next')])
+  .size;
 const pageCount = Math.ceil(numbered / 15);
 
 test('P-077 — version history opens inside Station setup and returns to the station', async ({
@@ -31,6 +33,19 @@ test('P-077 — version history opens inside Station setup and returns to the st
   const history = dialog.frameLocator('iframe[title="Version history"]');
   await expect(history.locator('html')).toHaveAttribute('lang', 'en');
   await expect(history.getByRole('heading', { name: 'Versions and release notes' })).toBeVisible();
+  for (const [prefix, label] of [
+    ['en-', 'Internal build'],
+    ['', 'نسخهٔ آزمایشی'],
+    ['ar-', 'نسخة تجريبية'],
+  ] as const) {
+    const first = history.locator(`[id="${prefix}version-${VERSION}"]`);
+    await expect(first).toHaveAttribute('open', '');
+    if (candidate) {
+      await expect(first.locator(':scope > summary')).toContainText(label);
+      await expect(first.locator('.planned')).toHaveCount(0);
+    }
+  }
+  await expect(history.locator('[id="en-version-1.3.0"] [data-status]')).toHaveText('Published');
   await history.getByRole('button', { name: 'فارسی', exact: true }).click();
   const heading = history.getByRole('heading', { name: 'نسخه‌ها و تغییرات', exact: true });
   await expect(heading).toBeVisible();
@@ -52,6 +67,7 @@ test('P-077 — version history opens inside Station setup and returns to the st
   );
   await expect(history.locator('[id="version-1.1.0"] [data-status]')).toHaveText('منتشرشده');
   const delivered = history.locator('[id="version-1.2.13"]');
+  await delivered.locator(':scope > summary').click();
   await expect(delivered.locator('[data-status]')).toHaveText('منتشرشده');
   await expect(delivered.locator('time')).toHaveCount(0);
   const styleTopic = delivered.locator('.change-topic').filter({ hasText: 'ظاهر و چیدمان رابط' });
@@ -100,6 +116,7 @@ test('P-077 — version history opens inside Station setup and returns to the st
   await expect(history.locator('#history-fa')).toBeHidden();
   await expect(history.locator('#history-en')).toBeHidden();
   const arabicPanel = history.locator('#history-ar');
+  await arabicPanel.locator('[id="ar-version-1.2.13"] > summary').click();
   const arabicStyle = arabicPanel
     .locator('[id="ar-version-1.2.13"] .change-topic')
     .filter({ hasText: 'مظهر الواجهة وتخطيطها' });

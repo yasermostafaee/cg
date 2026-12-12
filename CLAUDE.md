@@ -589,6 +589,16 @@ count does not reset on its own.
     the chosen number with
     `node tools/release/src/release-version.mjs --set <version>`, move the included changes
     from `next` to its numbered entry, and regenerate the HTML. Pending items stay under `next`.
+  - **Keep documentation current without waiting for an owner reminder.** With every
+    user-visible change, update the affected Persian, English and Arabic manual chapters,
+    release topics and installation instructions. Inspect changed screens and replace stale
+    pictures with captures from the current product. Regenerate the public page with
+    `pnpm --filter @cg/release history`. Check the current version in both apps and the
+    public page separately. After reviewing the result, run
+    `node tools/release/src/check-release-docs.mjs --record-review` and commit
+    `docs/release/documentation-review.json` with the changes. Never auto-record in CI.
+    Run the same command without the flag to verify. Rebuild both apps before packaging.
+    Pass the current installation PDF to the packer with `--guide`.
   - 🔴 **An EMPTY commit carrying the marker builds NOTHING — measured, not assumed.** The
     workflow's `paths-ignore` judges the PUSH's whole diff, and a push that changes no file (or
     only docs) never starts the Desktop workflow at all, so the marker is never read: the empty

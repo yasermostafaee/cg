@@ -4,7 +4,12 @@
     "build": {
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/docs/release/index.html",
+        "$TURBO_ROOT$/docs/release/release-history.json",
+        "$TURBO_ROOT$/tools/release/src/build-release-history.mjs",
+        "$TURBO_ROOT$/tools/release/src/build-guide.mjs",
+        "$TURBO_ROOT$/tools/release/src/release-version.mjs",
+        "$TURBO_ROOT$/tools/release/src/vazirmatn-OFL.txt",
+        "$TURBO_ROOT$/apps/runtime/public/fonts/vazirmatn/**",
         "$TURBO_ROOT$/docs/user-guide/*.*",
         "$TURBO_ROOT$/docs/user-guide/type/**",
         "$TURBO_ROOT$/docs/user-guide/examples/**",

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  appReleaseHistoryHtml,
   parseReleaseHistory,
   releaseAssetNames,
   releaseHistoryHtml,
@@ -33,7 +34,7 @@ describe('versioned release history', () => {
     const data = parseReleaseHistory(
       fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
     );
-    for (const version of ['1.0.0', '1.1.0', '1.2.4', '1.2.5', '1.2.11', '1.2.12', '1.2.13']) {
+    for (const version of ['1.0.0', '1.1.0', '1.2.4', '1.2.5', '1.2.11', '1.2.12', '1.2.13', '1.3.0']) {
       expect(data.releases.find((release) => release.version === version)?.status).toBe('published');
     }
     const html = releaseHistoryHtml(data, { currentVersion: '1.2.13' });
@@ -50,7 +51,7 @@ describe('versioned release history', () => {
       fs.readFileSync(path.join(REPO, 'docs', 'release', 'release-history.json'), 'utf8'),
     );
     const html = releaseHistoryHtml(data, { currentVersion: '1.2.13' });
-    for (const version of ['1.2.12', '1.2.13']) {
+    for (const version of ['1.2.12', '1.2.13', '1.3.0']) {
       expect(data.releases.find((release) => release.version === version)?.date).toBeNull();
       for (const prefix of ['version-', 'en-version-', 'ar-version-']) {
         const card = html.slice(html.indexOf('id="' + prefix + version + '"'));
@@ -310,6 +311,27 @@ describe('versioned release history', () => {
     expect(() => releaseHistoryHtml(data, { currentVersion: '1.2.5' })).toThrow(
       /add its changes before building installers/u,
     );
+  });
+
+  it('opens the installed candidate first without publishing pending work or duplicating a release', () => {
+    const source = JSON.parse(historyFixture([releaseName]));
+    source.releases.push({
+      ...source.releases[0], version: 'next', status: 'development', candidateVersion: '1.2.4',
+      fixes: [{ ...releaseName, en: 'Current fix' }], planned: [{ ...releaseName, en: 'Pending check' }],
+    });
+    const data = parseReleaseHistory(JSON.stringify(source));
+    const html = appReleaseHistoryHtml(data, '1.2.4');
+    for (const label of ['Internal build', 'نسخهٔ آزمایشی', 'نسخة تجريبية']) {
+      expect(html).toContain(label);
+    }
+    expect(html).toContain('id="version-1.2.4" open');
+    expect(html).toContain('Current fix');
+    expect(html).not.toContain('version-next');
+    expect(html).not.toContain('Pending check');
+    expect(releaseHistoryHtml(data)).not.toContain('Current fix');
+    expect(appReleaseHistoryHtml(data, '1.2.3')).toBe(releaseHistoryHtml(data));
+    expect(() => appReleaseHistoryHtml(data, '1.2.5')).toThrow(/Record changes/u);
+    expect(() => appReleaseHistoryHtml(parseReleaseHistory(historyFixture([])), '1.2.3')).toThrow(/Record changes/u);
   });
 
   it('requires the installer candidate number to belong to the draft', () => {

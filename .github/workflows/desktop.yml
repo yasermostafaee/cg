@@ -28,7 +28,7 @@ on:
     branches: [main, dev]
     # A release tag. GitHub does not evaluate path filters for a tag push, so every tag runs.
     tags: ['v*']
-    # A docs-only push cannot change what the installers contain.
+    # For a manuals-only rebuild, run Desktop via workflow_dispatch.
     paths-ignore:
       - 'docs/**'
       - 'openspec/**'
@@ -89,6 +89,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Require reviewed manuals, screenshots and current release notes
+        run: node tools/release/src/check-release-docs.mjs
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -100,6 +103,9 @@ jobs:
 
       - name: Build (workspace)
         run: pnpm build
+
+      - name: Verify the localized guides and bundled version history
+        run: pnpm --filter @cg/release test
 
       # CENTRAL-BRIDGE-01 1C — CG Control's shell: its native Playout sign-in (no Origin, http only)
       # and its one read-only keyboard command, tested before the app is built from it.
@@ -186,20 +192,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # The install guide the window's Help opens, when this release has one (the release job prints
-      # the same file again for the release itself).
+      # The native wizard opens this PDF from Help.
       - name: Build the install guide for the installers' Help
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           $md = "docs/release/$env:VERSION/install-guide.fa.md"
-          if (Test-Path $md) {
-            node tools/release/src/build-guide.mjs $md --out guide/install-guide.pdf
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          } else {
-            "No install guide for $env:VERSION: the installers carry none, and their Help is not shown."
-          }
+          node tools/release/src/build-guide.mjs $md --out guide/install-guide.pdf
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # P-077 — the website-ready release history is generated on the same version boundary as the
       # installers. The build refuses a new installer identity until its changes have been recorded.
@@ -226,9 +227,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $guide = @()
-          if (Test-Path guide/install-guide.pdf) { $guide = @('--guide', 'guide/install-guide.pdf') }
-          node tools/release/src/pack-installers.mjs $env:VERSION --setup target/i686-pc-windows-msvc/release --out installers @guide
+          node tools/release/src/pack-installers.mjs $env:VERSION --setup target/i686-pc-windows-msvc/release --out installers --guide guide/install-guide.pdf
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # P-060 — the hashes go to the LOG only. This job used to write installers/SHA256SUMS.txt over

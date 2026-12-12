@@ -412,6 +412,26 @@ export function releaseHistoryHtml(data, options = {}) {
   ].join('\n');
 }
 
+/** Only the installed build may show the candidate. Never expose pending work or a draft date. */
+export function appReleaseHistoryHtml(data, version) {
+  const numbered = data.releases.filter((release) => release.version !== 'next');
+  const current = numbered.find((release) => release.version === version);
+  const matching = current ?? data.releases.find((release) =>
+    release.version === 'next' && release.candidateVersion === version);
+  if (!isReleaseVersion(version) || !matching || !(matching.features.length || matching.fixes.length)) {
+    throw new Error('Record changes for application version ' + version + ' before building');
+  }
+  const first = current ?? {
+    ...matching,
+    version,
+    title: { fa: 'نسخهٔ آزمایشی', en: 'Internal build', ar: 'نسخة تجريبية' },
+    date: null,
+    planned: [],
+    downloadBaseUrl: null,
+  };
+  return releaseHistoryHtml({ ...data, releases: [first, ...numbered.filter((r) => r !== current)] });
+}
+
 export function buildReleaseHistory({ sourceFile, outFile, currentVersion }) {
   const data = parseReleaseHistory(fs.readFileSync(sourceFile, 'utf8'));
   const html = releaseHistoryHtml(data, { currentVersion });

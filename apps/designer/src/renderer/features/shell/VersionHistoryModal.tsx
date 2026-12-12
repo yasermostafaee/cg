@@ -1,4 +1,3 @@
-import historyUrl from '../../../../../../docs/release/index.html?url';
 import { Modal, ModalButton } from './Modal.js';
 
 export function VersionHistoryModal({ onClose }: { onClose: () => void }): JSX.Element {
@@ -10,7 +9,7 @@ export function VersionHistoryModal({ onClose }: { onClose: () => void }): JSX.E
       footer={<ModalButton onClick={onClose}>Close</ModalButton>}
     >
       <iframe
-        src={historyUrl + '#lang=en'}
+        src={`${import.meta.env.BASE_URL}user-guide/version-history.html#lang=en`}
         title="Version history"
         aria-label="Version history"
         sandbox="allow-scripts allow-downloads"

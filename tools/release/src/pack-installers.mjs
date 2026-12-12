@@ -10,7 +10,7 @@
  * release's, read by `release-version.mjs` from every file that carries it — never typed here — and the
  * packer refuses an engine that states another.
  *
- *   node tools/release/src/pack-installers.mjs <version> --setup <dir> --out <dir> [--guide <pdf>]
+ *   node tools/release/src/pack-installers.mjs <version> --setup <dir> --out <dir> --guide <pdf>
  *
  * `--setup` holds `cg-setup.exe` and `cg-setup-pack.exe`; `--out` receives the three installers under
  * their built names (`releaseFiles`), so everything downstream — the artifacts, the smokes, the release
@@ -22,6 +22,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { shortShaOrFallback } from '../../splash-kit/src/buildStamp.mjs';
 import { releaseFiles } from './release-files.mjs';
+import { checkReleaseDocs } from './check-release-docs.mjs';
+import { guideAssets } from './guide-assets.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
@@ -113,6 +115,20 @@ export function packArgs(item, { version, setupDir, buildId = shortShaOrFallback
   return args;
 }
 
+/** Catch old app builds and stale cache hits before creating any installer. */
+export function verifyGuideBundles(root = REPO) {
+  for (const [product, app] of [['designer', 'designer'], ['control', 'runtime']]) {
+    guideAssets(product).generateBundle.call({
+      emitFile({ fileName, source }) {
+        const file = path.join(root, 'apps', app, 'dist', fileName);
+        if (!fs.existsSync(file) || !fs.readFileSync(file).equals(source)) {
+          throw new Error('Missing or outdated bundled file ' + file + '. Rebuild ' + app + ' before packing.');
+        }
+      },
+    });
+  }
+}
+
 function main(argv) {
   const [version] = argv;
   const opt = (name) => {
@@ -122,12 +138,15 @@ function main(argv) {
   const setupDir = opt('--setup');
   const outDir = opt('--out');
   const guide = opt('--guide');
-  if (!/^\d+\.\d+\.\d+$/.test(version ?? '') || setupDir === null || outDir === null) {
+  if (!/^\d+\.\d+\.\d+$/.test(version ?? '') || setupDir === null || outDir === null || !guide) {
     process.stderr.write(
-      'usage: pack-installers.mjs <version> --setup <dir> --out <dir> [--guide <pdf>]\n',
+      'usage: pack-installers.mjs <version> --setup <dir> --out <dir> --guide <pdf>\n',
     );
     return 2;
   }
+  const review = checkReleaseDocs();
+  if (review.version !== version) throw new Error('Installers must match reviewed version ' + review.version);
+  verifyGuideBundles();
   fs.mkdirSync(outDir, { recursive: true });
   const buildId = shortShaOrFallback(REPO);
   for (const item of packPlan({ version, outDir, guide })) {

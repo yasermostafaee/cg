@@ -143,6 +143,9 @@ while using the apps, including on stations that lack internet access.
 - WHEN a guide reader changes language THEN Persian and Arabic read right to left
   and English reads left to right; Designer examples show names and artwork in the chosen language and enlarge in that language
 - WHEN a reader opens a feature chapter THEN it explains where to find the control, how to use it, and how to check the result
+- WHEN changes affect the interface, guides or installation steps THEN review the instructions
+  and real screenshots in every supported language before packaging. Reject an outdated
+  review or an application bundle that differs from the reviewed files.
 - WHEN a reader looks for a control inside chapter text THEN search returns the relevant chapters in the selected language
 - WHEN the reader inspects a figure or scrubs an example THEN it works offline and leaves the operating console untouched
 - WHEN the reader prints from either guide THEN the current chapter prints by default and the reader can print the entire guide in chapter order
@@ -4350,6 +4353,9 @@ per-version surface that can receive hosted files later.
   page starts in the app's interface language. Readers can choose Persian, English or Arabic.
 - WHEN the user opens Version history in Designer Home, Designer Help or CG Control Station setup THEN
   the app shows the same packaged page
+- WHEN the app is an internal build THEN its first expanded entry shows the matching
+  candidate number, a localized trial label and completed changes only. Public history
+  keeps the draft private. Packaging checks both outputs against the same source.
 - WHEN the reader chooses Arabic THEN the page uses right-to-left Arabic release descriptions, publication labels
   and pagination. Each page shows at most fifteen numbered releases.
 - WHEN rendering public history THEN only numbered release notes appear, with the draft and download sections hidden.

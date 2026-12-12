@@ -290,6 +290,32 @@ Default is `off` — the Runtime makes zero outbound network requests. Air-gappe
   this Runtime controls, confirm that client does not use `DEFER`.** Clients that send ordinary,
   undeferred `MIXER` commands are unaffected — those apply as they arrive and are never swept up.
 
+## Rehearse on PVW
+
+Include each row with **ON PVW** and use **PLAY** in the Preview panel. The row’s own
+**PLAY** sends the graphic to Programme. For a name graphic, test both a short and a long name.
+An automatically sized field can keep its left edge, centre or right edge fixed as the name changes.
+
+Use **Show Playlist behind preview** to check placement and contrast against a silent picture of
+the selected channel’s clean Playlist. The console remembers this choice. If **Playlist picture
+unavailable** appears, the local graphics remain on the checkerboard until the picture returns.
+Use **Show transparency checkerboard** to switch back at any time.
+
+A timed Hold normally counts from **Outro start**. A template can count from **Hold start**
+instead, including the first trip between the markers. In **Loop middle**, the current pass
+finishes before a timed exit. Allow for that remaining movement before cueing the next graphic.
+
+## Live plate audio
+
+The speaker and frame name on a layer row identify a visible frame with programme audio enabled.
+Open the row’s audio dialog to change its level. For a visible, seated plate, **ON** fades to
+100% and **OFF** fades to zero over 25 channel frames. That takes one second at 25 fps.
+Emergency mute is immediate. Check the Programme meters to confirm that a signal is present.
+
+The original Playlist has its own audio control. **ON** sets its level to 100%. A preset or
+focused frame can mute the Playlist automatically. Check the active layout before switching
+presets, as this changes the picture on air too.
+
 ## PROGRAM monitor
 
 **SHOW MONITORS** puts what the Playout is sending to air on this channel into **PROGRAM**, live; **No return signal** or **Return feed stalled** means the console cannot see that picture right now — not that nothing is on air.
@@ -379,4 +405,12 @@ it still boots and says once that the flag is ignored.
 
 ## Keyboard
 
-Lockscreen `Enter` submits the PIN. The rest of the surface is mouse-driven in v1; configurable keybindings land in v1.1.
+On the lock screen, press `Enter` to submit the PIN.
+
+To assign a layer shortcut, open **Settings → Layers → Layer shortcuts**. Check the layer number,
+choose **Play**, **Next**, **Stop** or **Clear**, then press the key combination. While recording,
+`Escape` or **×** cancels capture. Outside recording, **×** removes the saved assignment from the
+draft. Use the undo arrow to restore just one edited cell, or **Revert** to reset the whole draft.
+
+After **Apply**, enable **Layer shortcuts** in the Layers panel. This switch starts off for each
+session. Test on a rehearsal channel before enabling shortcuts on a live desk.

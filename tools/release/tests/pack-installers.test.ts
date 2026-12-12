@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { packArgs, packPlan } from '../src/pack-installers.mjs';
+import { packArgs, packPlan, verifyGuideBundles } from '../src/pack-installers.mjs';
+import { guideAssets } from '../src/guide-assets.mjs';
 
 /**
  * 🔴 `INSTALLER-DESIGN-01` (`P-063`) — each installer is CG Setup with its product's engine behind it.
@@ -21,6 +22,26 @@ function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('missing');
   return value;
 }
+
+it('blocks packaging an outdated screenshot or missing application history', () => {
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-bundled-help-'));
+  const root = scratch;
+  for (const product of ['designer', 'control'] as const) {
+    const app = product === 'control' ? 'runtime' : product;
+    guideAssets(product).generateBundle.call({
+      emitFile({ fileName, source }: { fileName: string; source: Buffer }) {
+        const file = path.join(root, 'apps', app, 'dist', fileName);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, source);
+      },
+    });
+  }
+  verifyGuideBundles(root);
+  fs.writeFileSync(path.join(root, 'apps/runtime/dist/user-guide/control/pictures/workspace.webp'), 'old screenshot');
+  expect(() => verifyGuideBundles(root)).toThrow(/workspace\.webp/u);
+  fs.unlinkSync(path.join(root, 'apps/designer/dist/user-guide/version-history.html'));
+  expect(() => verifyGuideBundles(root)).toThrow(/version-history\.html/u);
+});
 
 function fixture(): string {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-pack-'));

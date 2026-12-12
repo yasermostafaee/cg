@@ -34,9 +34,9 @@ figure(['preset-focus', 'plate-art'], 'focus', [
   'يبقى الإطار المتراكب ظاهراً عند التركيز على إطاره الأساسي في المحرّر.',
 ]);
 figure(['plate-sources'], 'chooser', [
-  'Inspect an input before assigning it. Live inputs and media have separate tabs.',
-  'منبع را پیش از تخصیص بررسی کنید. ورودی‌های زنده و مدیا تب‌های جدا دارند.',
-  'افحص المصدر قبل تعيينه. للمدخلات المباشرة والوسائط تبويبان منفصلان.',
+  'In Media, use Play to check a clip. The tick marks the choice. Confirm with Select.',
+  'در تب رسانه با دکمهٔ پخش، کلیپ را بررسی کنید. تیک روی کارت، کلیپ انتخاب‌شده را نشان می‌دهد. با دکمهٔ «انتخاب» آن را تأیید کنید.',
+  'في تبويب الوسائط، عاين المقطع بزر التشغيل. تشير علامة الصح إلى المقطع المختار. أكّد بزر «اختيار».',
 ]);
 figure(['safe-areas'], 'safe', [
   'Choose the aspect ratio before editing its guides.',

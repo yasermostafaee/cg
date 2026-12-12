@@ -43,8 +43,12 @@ unnumbered, not missing files.
 
 ## End-user guides
 
-- [Operator guide](operator-guide/) _(M10)_
-- [Designer guide](designer-guide/) _(M10)_
 - [Product manual library](./user-guide/index.html)
 - [CG Control in-app HTML guide](./user-guide/control/index.html)
 - [CG Designer in-app HTML guide](./user-guide/designer/index.html)
+- [Operator installation and connection](operator-guide/)
+- [Designer quick start](designer-guide/)
+- [Public version history](release/index.html)
+
+Open the HTML files locally with their asset folders. The Version history dialog in
+each app also shows the changes in that build when testing an internal candidate.

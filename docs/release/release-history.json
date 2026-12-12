@@ -3,6 +3,665 @@
   "product": "APASAI CG",
   "releases": [
     {
+      "version": "1.3.0",
+      "title": {
+        "fa": "نسخهٔ ۱.۳.۰",
+        "en": "Release 1.3.0",
+        "ar": "الإصدار 1.3.0"
+      },
+      "status": "published",
+      "summary": {
+        "fa": "چیدمان تا شش قاب، کنترل مستقل صدای فهرست پخش و قاب‌ها، نمایش تصویر فهرست در پس‌زمینهٔ پیش‌نمایش و راهنماهای مصور آفلاین.",
+        "en": "Layouts support six plates, separate Playlist and plate audio, a clean Playlist background in Preview and illustrated offline guides.",
+        "ar": "تدعم التخطيطات ستة إطارات مع تحكم منفصل في صوت قائمة التشغيل والإطارات وخلفية من قائمة التشغيل في المعاينة وأدلة مصوّرة تعمل دون اتصال."
+      },
+      "features": [
+        {
+          "title": {
+            "fa": "راهنمای استفاده",
+            "en": "User guides",
+            "ar": "أدلة الاستخدام"
+          },
+          "items": [
+            {
+              "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
+              "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
+              "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
+            },
+            {
+              "fa": "هر راهنما با معرفی محیط و یک تمرین ساده شروع می‌شود. در راهنمای انگلیسی و عربی Designer، نوشته‌ها و داده‌های نمونه در تصویرهای آموزشی هم به زبان راهنما هستند.",
+              "en": "Each guide opens with a workspace introduction and a first exercise. English and Arabic Designer illustrations use examples authored in the reader’s language.",
+              "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
+            },
+            {
+              "fa": "داخل هر راهنما راست‌کلیک کنید و «چاپ» را بزنید تا فصل باز چاپ شود. از منوی چاپ بالای راهنما می‌توانید کل راهنما را هم به زبان انتخابی چاپ کنید. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
+              "en": "Right-click inside either guide and choose Print to print the open chapter. Use the Print menu at the top of the guide to print the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
+              "ar": "انقر بزر الفأرة الأيمن داخل أيٍّ من الدليلين واختر «طباعة» لطباعة الفصل المفتوح. يمكنك طباعة الدليل كاملاً باللغة المحددة من قائمة الطباعة أعلى الدليل. يتوزع النص والصور والجداول على صفحات الورق."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "تاریخچهٔ نسخه‌ها",
+            "en": "Version history",
+            "ar": "سجل الإصدارات"
+          },
+          "items": [
+            {
+              "fa": "تاریخچهٔ نسخه‌ها قابلیت‌ها و رفع باگ‌ها را بر اساس موضوع گروه‌بندی می‌کند. عنوان و تعداد تغییرات دیده می‌شود و با باز کردن هر موضوع، جزئیات در دسترس است.",
+              "en": "Version history groups features and fixes by topic. Each topic shows its title and change count and expands to reveal the individual notes.",
+              "ar": "يجمع سجل الإصدارات الميزات وإصلاحات الأخطاء حسب الموضوع. يعرض كل موضوع عنوانه وعدد التغييرات، ويمكن فتحه لعرض التفاصيل."
+            },
+            {
+              "fa": "مودال تاریخچه با زبان رابط برنامه باز می‌شود. خواننده می‌تواند همان‌جا زبان تاریخچه را تغییر دهد.",
+              "en": "The version history dialog opens in the app's interface language and has its own language switch.",
+              "ar": "يفتح مربع سجل الإصدارات بلغة واجهة التطبيق، ويمكن للقارئ تغيير لغته من داخله."
+            },
+            {
+              "fa": "در تاریخچهٔ عمومی فقط تاریخ انتشار عمومیِ ثبت‌شده نمایش داده می‌شود. تاریخ‌های تحویل مشتری در سوابق داخلی باقی می‌مانند.",
+              "en": "Public history shows a release date when one is recorded. Customer handover dates are kept in the internal release record.",
+              "ar": "يعرض سجل الإصدارات العام تاريخ النشر عند تسجيله. وتبقى تواريخ التسليم للعملاء في سجل الإصدار الداخلي."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "چیدمان چندقابه",
+            "en": "Multi-plate layouts",
+            "ar": "التخطيطات متعددة الإطارات"
+          },
+          "items": [
+            {
+              "fa": "در بخش قالب‌ها، ساخت، ویرایش و رونوشت چیدمان چندقابه با عنوان‌های هماهنگ در دکمه‌ها و پنجرهٔ ویرایش نمایش داده می‌شوند.",
+              "en": "The Templates catalogue and editor use matching multi-plate labels for creating, editing and duplicating layouts.",
+              "ar": "تستخدم قائمة القوالب ومحرّر التخطيط تسميات متطابقة لإنشاء التخطيطات متعددة الإطارات وتعديلها ونسخها."
+            },
+            {
+              "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
+              "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
+              "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
+            },
+            {
+              "fa": "در مجوزهای هر قاب می‌توان اجازهٔ هم‌پوشانی هنگام جابه‌جایی یا تغییر اندازه را فعال کرد. موقعیت روی آنتن از ترتیب قاب‌ها در قالب پیروی می‌کند.",
+              "en": "Each plate has an optional operator permission to finish a move or resize overlapping another plate. Programme uses the template's plate order.",
+              "ar": "يمكن السماح للمشغّل لكل إطار بإنهاء نقله أو تغيير حجمه بحيث يتداخل مع إطار آخر. يتبع خرج البرنامج ترتيب الإطارات في القالب."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "پس‌زمینهٔ پیش‌نمایش",
+            "en": "Preview background",
+            "ar": "خلفية المعاينة"
+          },
+          "items": [
+            {
+              "fa": "در PVW می‌توانید تصویر زنده و بی‌صدای لیست پخش کانال را پشت قالب ببینید تا جای گرافیک روی تصویر مشخص شود. شطرنجی پس‌زمینهٔ پیش‌فرض است و هنگام قطع تصویر لیست پخش هم نمایش داده می‌شود.",
+              "en": "PVW can show the channel’s clean Playlist picture behind a template to check placement. The picture is silent. The checkerboard is the default and returns when the picture is unavailable.",
+              "ar": "يمكن عرض الصورة الأصلية لقائمة تشغيل القناة خلف القالب في PVW للتحقق من موضع الرسوم من دون صوت. الخلفية المربّعة هي الافتراضية وتظهر عند تعذّر عرض الصورة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "صدای خروجی برنامه",
+            "en": "Programme audio",
+            "ar": "صوت خرج البرنامج"
+          },
+          "items": [
+            {
+              "fa": "اگر Playout از قطع صدا پشتیبانی کند، اپراتور می‌تواند صدای اصلی لیست پخش را حتی در پریستی که تصویر لیست پخش را ندارد قطع کند. این تنظیم در فوکوس هم در دسترس است.",
+              "en": "With a compatible Playout, the operator can silence the original Playlist across presets and Focus, including a preset that does not show the Playlist picture.",
+              "ar": "مع نظام بث يدعم الكتم، يمكن للمشغّل إسكات خرج قائمة التشغيل الأصلي في الإعدادات المسبقة وأثناء التركيز، حتى عندما لا يعرض التخطيط صورة القائمة."
+            },
+            {
+              "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
+              "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
+              "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
+            },
+            {
+              "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
+              "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
+              "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
+            },
+            {
+              "fa": "در پنجرهٔ صدای قاب‌های زنده، لیست پخش هم لغزندهٔ درصدی و دکمه‌های ON، OFF و SOLO دارد. ۱۰۰٪ سطح اصلی است. سولو کردن لیست پخش، قاب‌های همان چیدمان را بی‌صدا می‌کند و سولو کردن یک قاب، صدای لیست پخش را هم می‌بندد.",
+              "en": "The original Playlist now shares the live plate mixer with a percentage fader and ON, OFF and SOLO. 100% is unity. Soloing the Playlist silences the plates on that layout, and soloing a plate silences the Playlist too.",
+              "ar": "لقائمة التشغيل الأصلية منزلق نسبة مئوية وأزرار ON وOFF وSOLO في مازج الإطارات الحية. تعادل ١٠٠٪ المستوى الأصلي. يكتم التشغيل المنفرد للقائمة إطارات التخطيط، ويكتم التشغيل المنفرد لإطار صوت القائمة أيضاً."
+            }
+          ]
+        }
+      ],
+      "fixes": [
+        {
+          "title": {
+            "fa": "ظاهر و چیدمان رابط",
+            "en": "Interface layout and styling",
+            "ar": "مظهر الواجهة وتخطيطها"
+          },
+          "items": [
+            {
+              "fa": "در پنل ویژگی‌ها، بالای زمان‌بندی و دیگر بخش‌ها یک خط جداکننده دیده می‌شود و فاصلهٔ بخش‌های بسته یکسان است.",
+              "en": "Inspector dividers now include the line above Timing, with consistent spacing between collapsed sections.",
+              "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
+            },
+            {
+              "fa": "در CG Control، نوار ابزار لایه‌ها فضای کمتری می‌گیرد. در پنل ویژگی‌ها با عرض معمول، چهار دکمهٔ پریست در یک ردیف جا می‌شوند.",
+              "en": "The Layers toolbar leaves more room for layer rows. Four preset buttons now fit on one row in the Inspector at its usual width.",
+              "ar": "يشغل شريط أدوات الطبقات مساحة أقل، فتظهر صفوف أكثر. وعند عرض لوحة الخصائص المعتاد، تتّسع لِأربعة أزرار إعدادات مسبقة في صف واحد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها، فیلدهایی که نمایش ارقامشان تابع زبان صفحه‌کلید است، هنگام تغییر زبان صفحه‌کلید ارقام جدید را با همان زبان وارد می‌کنند.",
+              "en": "Inspector fields set to follow the keyboard now use the active keyboard's digits as you type, including after switching input languages.",
+              "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
+            },
+            {
+              "fa": "نام‌های بلند در ستون منبعِ فهرست قاب‌های زنده جا می‌گیرند. اگر Playout تغییر صدای لیست پخش را رد کند، سطح تأییدشده دوباره نمایش داده می‌شود.",
+              "en": "Long source names stay within the Live plates column. If Playout refuses a volume change, the Playlist fader returns to the last confirmed level.",
+              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. إذا رفض نظام البث تغيير مستوى الصوت، يعود منزلق القائمة إلى آخر مستوى مؤكّد."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
+              "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
+              "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
+            },
+            {
+              "fa": "در پنل ویژگی‌ها با عرض معمول، دکمه‌های ورق زدن، شمارهٔ صفحه و دکمهٔ «برو» در یک ردیف جا می‌گیرند، حتی وقتی کتاب بیش از صد صفحه دارد.",
+              "en": "In the default Inspector, Previous, the page number, Next and Go fit on one line, including in books with more than 100 pages.",
+              "ar": "في لوحة الخصائص بعرضها المعتاد، تظهر أزرار السابق والتالي والانتقال ورقم الصفحة في صف واحد، حتى في الكتب التي تتجاوز مئة صفحة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "حرکت قاب‌های زنده",
+            "en": "Live frame movement",
+            "ar": "حركة الإطارات الحيّة"
+          },
+          "items": [
+            {
+              "fa": "در CG Designer، مجوز چیدمان خودکار قاب‌ها در تنظیمات همان پریست نمایش داده می‌شود. هر پریست مجوز مستقل خود را دارد.",
+              "en": "CG Designer shows the Auto layout permission in the Inspector for the individual preset it controls.",
+              "ar": "يعرض CG Designer إذن التخطيط التلقائي في لوحة خصائص الإعداد المسبق الذي ينطبق عليه."
+            },
+            {
+              "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
+              "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
+              "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
+            },
+            {
+              "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
+              "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
+              "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "نصب و اجرای نخست",
+            "en": "Installation and first launch",
+            "ar": "التثبيت والتشغيل الأول"
+          },
+          "items": [
+            {
+              "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
+              "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
+              "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
+            },
+            {
+              "fa": "وقتی نصاب را با حساب معمولی اجرا می‌کنید، دکمهٔ «پایان» برنامه را با همان سطح دسترسی باز می‌کند.",
+              "en": "When you run Setup without elevation, Finish opens the application with the same permissions.",
+              "ar": "عند تشغيل برنامج التثبيت بصلاحيات عادية، يفتح زر «إنهاء» التطبيق بالصلاحيات نفسها."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "بازگشت صدای فهرست پخش",
+            "en": "Playlist audio restoration",
+            "ar": "استعادة صوت قائمة التشغيل"
+          },
+          "items": [
+            {
+              "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
+              "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
+              "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
+            },
+            {
+              "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
+              "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
+              "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
+            },
+            {
+              "en": "Playlist OFF and frame SOLO now send the configured Playlist level with the mute command. If a mixer command is refused, its message leaves the next frame’s controls accessible.",
+              "fa": "دکمهٔ OFF لیست پخش و دکمهٔ SOLO قاب، سطح تنظیم‌شدهٔ صدای لیست پخش را هم به Playout می‌فرستند. اگر فرمان پذیرفته نشود، پیام خطا روی کنترل‌های قاب بعدی نمی‌افتد.",
+              "ar": "يرسل زر OFF لقائمة التشغيل وزر SOLO للإطار مستوى الصوت المضبوط للقائمة مع أمر الكتم. عند رفض الأمر تبقى عناصر التحكم في الإطار التالي متاحة."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "next",
+      "candidateVersion": "1.3.1",
+      "title": {
+        "fa": "نسخهٔ بعدی",
+        "en": "Next release",
+        "ar": "الإصدار القادم"
+      },
+      "status": "development",
+      "summary": {
+        "fa": "زمان‌بندی ورود و خروج، آماده‌سازی تصاویر، متن با اندازهٔ خودکار، شمارش معکوس و کنترل صدای قاب‌ها در این نسخه به‌روز شده‌اند.",
+        "en": "This build updates entrance and exit timing, image preparation, automatic text sizing, countdowns and frame audio controls.",
+        "ar": "يحدّث هذا الإصدار توقيت الدخول والخروج وتجهيز الصور والقياس التلقائي للنص والعد التنازلي وعناصر التحكم في صوت الإطارات."
+      },
+      "features": [
+        {
+          "title": {
+            "fa": "پخش و زمان‌بندی در Designer",
+            "en": "Playback and timing in Designer",
+            "ar": "التشغيل والتوقيت في Designer"
+          },
+          "items": [
+            {
+              "fa": "زمان Hold به‌طور پیش‌فرض از Outro start حساب می‌شود. در Playback می‌توانید Hold start را انتخاب کنید. در Loop middle دور جاری پیش از خروج کامل می‌شود.",
+              "en": "The Hold timer defaults to Outro start. Choose Hold start to count the first pass. Loop middle finishes its current pass before the Outro.",
+              "ar": "يبدأ مؤقت التثبيت عند بداية الخروج افتراضيًا. اختر بداية التثبيت لاحتساب الدورة الأولى. تكتمل الدورة الحالية قبل الخروج."
+            },
+            {
+              "fa": "در بخش Instance می‌توانید حرکت داخلی کامپوزیشن را به ابتدای نوار آن وصل کنید. وقتی هر دو کامپوزیشن نشانهٔ خروج دارند، خروج آن‌ها هم‌زمان می‌شود.",
+              "en": "Start a nested composition’s keyframes at its layer start. Mark both Outro starts to sync the exit.",
+              "ar": "ابدأ الإطارات المفتاحية للتكوين المتداخل من بداية طبقته. حدّد بداية الخروج في التكوينين لمزامنة الخروج."
+            },
+            {
+              "fa": "در حالت Freeze at stop، ویدئوی هماهنگ با کامپوزیشن تا ابتدای خروج پخش می‌شود. در حالت دستی با Stop ادامهٔ خروج را می‌بینید. پس از پایان پخش هم با جابه‌جایی روی تایم‌لاین تصویر برمی‌گردد.",
+              "en": "Freeze at stop plays a matching Follow video up to Outro start. In Manual mode, Stop plays the remaining exit. Scrubbing after a rehearsal shows the selected frame again.",
+              "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
+            },
+            {
+              "fa": "هنگام حرکت روی خط زمان، شمارنده زمان فریم انتخابی را نشان می‌دهد.",
+              "en": "The elapsed clock shows the selected frame time as you scrub or step along the timeline.",
+              "ar": "يعرض عدّاد الوقت زمن الإطار المحدد عند تحريك المؤشر على الخط الزمني أو التنقل إطارًا بإطار."
+            },
+            {
+              "fa": "پنجرهٔ Steps تغییرهای هر المنت را در یک ردیف نشان می‌دهد. متن و شکل می‌توانند با نمایش و پنهان‌شدن یا تغییر رنگ چشمک بزنند و سرعت و مدت آن جداگانه تنظیم می‌شود.",
+              "en": "Steps show each element’s changes in one row. Text and shapes can blink by alternating visibility or color, with independent period and duration settings.",
+              "ar": "تعرض نافذة المراحل تغييرات كل عنصر في صف واحد. ويمكن وميض النص والأشكال بتبديل الظهور أو اللون، مع ضبط دورة الوميض ومدته كلٍّ على حدة."
+            },
+            {
+              "fa": "جهت Ping-pong در Loop cycle فریم‌های کامپوزیشن را بین دو دور برمی‌گرداند. این جهت در Preview و خروجی‌های VCG و HTML اجرا می‌شود.",
+              "en": "Ping-pong direction replays composition frames backwards between Loop Cycle passes in Preview and in both VCG and HTML exports.",
+              "ar": "يعيد اتجاه Ping-pong تشغيل إطارات التكوين عكسيًا بين دورات التشغيل في المعاينة وفي ملفات VCG وHTML المصدّرة."
+            },
+            {
+              "fa": "در راهنمای Playback mode توضیح هر حالت در یک سطر جدا آمده است.",
+              "en": "Playback mode help now gives each mode its own line.",
+              "ar": "يعرض دليل وضع التشغيل شرح كل وضع في سطر مستقل."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "ویدئو و Lottie",
+            "en": "Video and Lottie",
+            "ar": "الفيديو وLottie"
+          },
+          "items": [
+            {
+              "fa": "برای هماهنگی ویدئو با ورود و خروج کامپوزیشن، Follow composition را بزنید. فیلدهای دستی In و Out و دکمه‌های Add phase marks و Clear phase marks از پنل ویدئو برداشته شده‌اند. زمان‌بندی ذخیره‌شدهٔ پروژه‌های قبلی حفظ می‌شود.",
+              "en": "Use Follow composition to match video timing to the composition. The Video panel no longer shows manual In and Out fields or the Add phase marks and Clear phase marks buttons. Existing projects retain saved timing.",
+              "ar": "استخدم Follow composition لمزامنة الفيديو مع التركيب. أزيل حقلا In وOut اليدويان وزرّا Add phase marks وClear phase marks من لوحة الفيديو مع الحفاظ على توقيت المشاريع السابقة."
+            },
+            {
+              "fa": "در ویدئوهای متصل به کامپوزیشن، تأخیر شروع خروج را به میلی‌ثانیه وارد کنید. زمان‌بندی پروژه‌های قبلی حفظ می‌شود.",
+              "en": "Enter the Outro delay for a video following the composition in milliseconds. Existing projects keep their timing.",
+              "ar": "أدخل تأخير خروج الفيديو المرتبط بالتكوين بالمللي ثانية. تحتفظ المشاريع السابقة بتوقيتها."
+            },
+            {
+              "fa": "دکمهٔ Follow composition برای ویدئو و Lottie با آیکون اتصال و رنگ متمایز مشخص‌تر شده است.",
+              "en": "Follow composition is easier to find in the Video and Lottie inspectors.",
+              "ar": "أصبح زر ربط الفيديو وملفات Lottie بالتكوين أوضح بفضل أيقونة الربط واللون المميّز."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "اندازه و جای متن",
+            "en": "Text size and position",
+            "ar": "حجم النص وموضعه"
+          },
+          "items": [
+            {
+              "fa": "در حالت Auto با گزینهٔ Keep fixed مشخص کنید هنگام تغییر طول متن، لبهٔ راست، مرکز یا لبهٔ چپ کادر ثابت بماند.",
+              "en": "Use Keep fixed on Auto text to pin the left edge, centre or right edge as the text changes.",
+              "ar": "حدّد الحافة اليمنى أو الوسط أو الحافة اليسرى لتبقى ثابتة عند تغيّر طول النص التلقائي."
+            },
+            {
+              "fa": "در حالت Auto، کادر متن روی بوم هنگام تایپ یا پاک کردن نوشته تغییر اندازه می‌دهد.",
+              "en": "Auto text boxes on the canvas resize as you type or delete text.",
+              "ar": "يتغيّر حجم مربع النص التلقائي على لوحة التصميم أثناء الكتابة أو حذف النص."
+            },
+            {
+              "fa": "در حالت Auto، شکستن خودکار سطر و تغییر دستی ابعاد غیرفعال است. با برگشت به Fixed تنظیم قبلی سطربندی برمی‌گردد.",
+              "en": "Auto text disables wrapping and manual dimensions. Switching back to Fixed restores the previous wrapping preference.",
+              "ar": "يعطّل الحجم التلقائي التفاف النص والأبعاد اليدوية ويستعيد إعداد الالتفاف السابق عند العودة إلى الحجم الثابت."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "آماده‌سازی تصاویر در Designer",
+            "en": "Image preparation in Designer",
+            "ar": "إعداد الصور في Designer"
+          },
+          "items": [
+            {
+              "fa": "در Project Assets با گزینهٔ Crop or remove backgrounds… همهٔ فریم‌ها را با یک کادر مشترک برش بزنید. تا وقتی رنگی انتخاب نکرده‌اید، همهٔ رنگ‌ها حفظ می‌شوند. فایل‌های PNG را با شماره‌های اصلی وارد پروژه کنید یا در یک فایل ZIP ذخیره کنید.",
+              "en": "In Project Assets, use Crop or remove backgrounds… to apply one crop to every frame. All colors stay intact until you select one to remove. Import the resulting PNGs into the project or download a ZIP, keeping the original frame numbers.",
+              "ar": "في Project Assets، استخدم Crop or remove backgrounds… لاقتصاص كل الإطارات بالمستطيل نفسه. تبقى الألوان كما هي حتى تحدّد لونًا لإزالته. استورد صور PNG الناتجة إلى المشروع أو نزّلها في ملف ZIP مع ترقيم الإطارات الأصلي."
+            },
+            {
+              "fa": "کنار فهرست Preview frame، شمارهٔ فریم فعلی و تعداد کل فریم‌ها را ببینید. با آیکون‌ها به فریم اول، قبلی یا بعدی بروید. تنظیمات و فایل‌های PNG آماده حفظ می‌شوند.",
+              "en": "The Preview frame selector now shows your position in the batch. Jump to the first, previous or next frame while keeping your settings and prepared PNGs.",
+              "ar": "يعرض العدّاد بجانب قائمة Preview frame رقم الإطار الحالي والعدد الإجمالي. انتقل إلى الإطار الأول أو السابق أو التالي مع الاحتفاظ بالإعدادات وصور PNG الجاهزة."
+            },
+            {
+              "fa": "برای هر رنگ تازه Add colour را بزنید. با روشن کردن قطره‌چکان داخل پنجرهٔ انتخاب رنگ می‌توانید از تصویر نمونه بگیرید. نمونه‌های بعدی رنگ فعال را عوض می‌کنند و محدوده و تنظیمات اختصاصی آن را حفظ می‌کنند. با Custom settings حساسیت، نرمی لبه و شیوهٔ حذف هر رنگ را تنظیم کنید.",
+              "en": "Choose Add colour for each new swatch. Turn on the eyedropper inside the picker to sample from the image. Further samples replace the active color and keep its area and custom settings. Use Custom settings to set tolerance, edge softness and removal scope for one color.",
+              "ar": "اختر Add colour لإضافة كل لون جديد. فعّل القطّارة داخل المنتقي لأخذ عيّنة من الصورة. تستبدل العيّنات اللاحقة اللون النشط مع الاحتفاظ بمنطقته وإعداداته المخصّصة. استخدم Custom settings لضبط التفاوت ونعومة الحواف ونطاق الإزالة لكل لون."
+            },
+            {
+              "fa": "با Limit to area حذف هر رنگ را به یک مستطیل محدود کنید. برای حذف یک رنگ از چند قسمت، آن را با Add colour برای هر محدوده جداگانه اضافه کنید. این محدوده‌ها روی همهٔ فریم‌ها اعمال می‌شوند و کادر برش را تغییر نمی‌دهند.",
+              "en": "Use Limit to area to restrict each color to a rectangle. To remove the same color in several places, choose Add colour for each area. These areas apply to all frames and keep the crop unchanged.",
+              "ar": "استخدم Limit to area لحصر إزالة كل لون في مستطيل. لإزالة اللون نفسه من مواضع مختلفة، اختر Add colour لكل منطقة على حدة. تنطبق المناطق على جميع الإطارات ويبقى الاقتصاص كما هو."
+            },
+            {
+              "fa": "برای بررسی شفافیت، پس‌زمینهٔ پیش‌نمایش نتیجه را بین رنگ دلخواه و حالت شطرنجی تغییر دهید. فایل‌های PNG آماده و شفافیت آن‌ها حفظ می‌شوند.",
+              "en": "Inspect transparency against a solid color or a checkerboard behind the result. Prepared PNGs retain their original transparency.",
+              "ar": "افحص الشفافية بعرض النتيجة فوق لون موحّد أو خلفية مربّعة. تحتفظ صور PNG الجاهزة بشفافيتها الأصلية."
+            },
+            {
+              "fa": "بالای هر پیش‌نمایش، با دکمه‌های زوم همان تصویر را تا چهار برابر بزرگ کنید. اندازهٔ هر دو قاب ثابت می‌ماند. اگر در حالت Connected to edges رنگ انتخابی به لبهٔ تصویر راه نداشته باشد، می‌توانید با یک کلیک آن رنگ را در محدودهٔ تعیین‌شده حذف کنید.",
+              "en": "Use the zoom buttons above each preview to magnify it independently up to 4× while both frames stay fixed. If Connected to edges protects the sampled area, one click removes matching pixels within the chosen area.",
+              "ar": "كبّر كل صورة بصورة مستقلة حتى 4× باستخدام الأزرار فوقها مع ثبات إطارَي المعاينة. إذا أبقى وضع Connected to edges المنطقة المختارة، يمكنك إزالة اللون المطابق داخل المنطقة المحدّدة بنقرة واحدة."
+            },
+            {
+              "fa": "برای برش همهٔ فریم‌ها از Aspect ratio یک نسبت آماده انتخاب کنید یا با Keep نسبت فعلی را قفل کنید. با تغییر اندازهٔ کادر، این نسبت حفظ می‌شود. دکمهٔ Reset crop کنار فیلدهای برش و هم‌تراز با آن‌هاست.",
+              "en": "Choose an Aspect ratio preset or use Keep to lock the current crop proportions across frames and while resizing. Reset crop aligns with the crop inputs.",
+              "ar": "اختر نسبة جاهزة من Aspect ratio أو فعّل Keep لتثبيت نسبة الاقتصاص الحالية عبر الإطارات وعند تغيير الحجم. يظهر زر Reset crop بمحاذاة حقول الاقتصاص."
+            },
+            {
+              "fa": "در Image sequence مدت نمایش هر عکس را با فریم یا ثانیه مشخص کنید. پیش‌فرض یک فریم است. مثلاً پنج عکسِ دوثانیه‌ای یک ویدئوی ده‌ثانیه‌ای می‌سازند. اگر کامپوزیشن کوتاه‌تر باشد، طول آن افزایش می‌یابد.",
+              "en": "In Image sequence, set how long each image stays on screen in frames or seconds. The default is one frame. Five images held for two seconds each produce a ten-second video. The composition extends when needed.",
+              "ar": "في Image sequence حدّد مدة كل صورة بالإطارات أو الثواني. المدة الافتراضية إطار واحد. تنتج خمس صور مدة كل منها ثانيتان فيديو مدته عشر ثوانٍ، وتزداد مدة التركيب عند الحاجة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "ساعت و شمارش معکوس در Designer و CG Control",
+            "en": "Clocks and countdowns in Designer and CG Control",
+            "ar": "الساعات والعدّ التنازلي في Designer وCG Control"
+          },
+          "items": [
+            {
+              "fa": "طراح می‌تواند دقت موعد شمارش معکوس را روی ثانیه، دقیقه یا ساعت بگذارد. Designer، Preview، Repeater و CG Control از همان دقت استفاده می‌کنند. واحدهای کوچک‌تر حتی برای زمان‌های اکسل صفر در نظر گرفته می‌شوند. دقت دقیقه و ساعت به موتور پخش ۱.۳.۸ یا بالاتر نیاز دارند.",
+              "en": "Choose second, minute or hour precision for a countdown target. Designer, Preview, Repeater and CG Control use the same precision and treat omitted units as zero, including for Excel times. Minute and hour targets require runtime 1.3.8 or later.",
+              "ar": "يمكن للمصمّم تحديد دقة موعد العدّ التنازلي بالثانية أو الدقيقة أو الساعة. تطبّق Designer وPreview وRepeater وCG Control الدقة نفسها وتعتبر الوحدات المخفية صفراً، بما في ذلك أوقات Excel. تتطلب دقة الدقيقة والساعة محرّك التشغيل ١.٣.٨ أو أحدث."
+            },
+            {
+              "fa": "در Designer برای ساعت، شمارش معکوس و شمارش رو به جلو الگوی آماده و جداکننده انتخاب کنید یا با Custom الگوی فعلی را ویرایش کنید. تغییر الگوی نمایش، موعد شمارش معکوس را تغییر نمی‌دهد.",
+              "en": "Choose a preset and delimiter for wall clocks, countdowns and countups in Designer, or edit the current format with Custom. Changing the display format keeps the deadline intact.",
+              "ar": "اختر صيغة جاهزة وفاصلاً للساعة والعدّ التنازلي والتصاعدي في Designer، أو حرّر الصيغة الحالية باستخدام Custom. يبقى الموعد كما هو عند تغيير صيغة العرض."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "فهرست‌های زمان‌بندی‌شده در Designer",
+            "en": "Scheduled lists in Designer",
+            "ar": "القوائم المجدولة في Designer"
+          },
+          "items": [
+            {
+              "fa": "Repeater می‌تواند ردیف‌های فایل اکسل را به ترتیب موعد نشان دهد. با رسیدن شمارش هر ردیف به صفر، تغییرات تعریف‌شده برای همان ردیف اجرا می‌شوند. پس از مهلت تعیین‌شده، ردیف بعدی جای آن را می‌گیرد.",
+              "en": "A Repeater can show Excel rows in deadline order. Each row runs its own authored changes at zero and makes room for the next row after the configured retention time.",
+              "ar": "يمكن للمكرّر عرض صفوف Excel بترتيب مواعيدها. ينفّذ كل صف تغييراته المحدّدة عند الصفر، ثم يفسح المجال للصف التالي بعد مدة الإبقاء المحدّدة."
+            },
+            {
+              "fa": "در ویرایش ردیف‌های Repeater، تاریخ و ساعت شمارش معکوس با همان کنترل‌های Preview انتخاب می‌شوند.",
+              "en": "The Repeater rows editor uses the Preview date and time controls for countdown targets.",
+              "ar": "يستخدم محرّر صفوف المكرّر أدوات التاريخ والوقت نفسها الموجودة في المعاينة لضبط أهداف العدّ التنازلي."
+            },
+            {
+              "fa": "نمونهٔ اذان مغرب در صفحهٔ آغاز Designer برای ۳۱ مرکز استان و ۳۰ روز رمضان ۱۴۴۸ جدول دارد. شش موعد نزدیک‌تر نمایش داده می‌شود. در شروع، زمان‌ها برای تمرین تنظیم شده‌اند.",
+              "en": "The Maghrib starter includes a Ramadan 1448 timetable covering 30 days and 31 provincial capitals. The six nearest deadlines appear in the strip. A new copy starts with practice times.",
+              "ar": "يتضمن نموذج المغرب جدولاً لثلاثين يوماً من رمضان 1448 في 31 عاصمة محافظة. يعرض الشريط أقرب ستة مواعيد وتبدأ النسخة الجديدة بمواعيد تجريبية."
+            },
+            {
+              "fa": "در قالب تازهٔ اذان، موعدهای تمرینی Demo روی ابتدای هر دقیقه تنظیم می‌شوند. تبریز و ارومیه در آغاز دقیقهٔ بعد به وقت ایران هم‌زمان سبز می‌شوند. رنگ نام و ساعت آن‌ها سه ثانیه بین رنگ عادی و کهربایی تغییر می‌کند. پس از ۳۰ ثانیه، هر دو کارت در نیم ثانیه به چپ محو می‌شوند و دو شهر بعدی جایشان را می‌گیرند. اگر دیرتر Play بزنید، وضعیت همان لحظه را می‌بینید و کارت‌های منقضی‌شده نمایش داده نمی‌شوند.",
+              "en": "A fresh Maghrib starter sets Demo deadlines on whole minutes. Tabriz and Urmia turn green together at the start of the next minute in Iran. Both names and times alternate between their usual colors and amber for three seconds. After 30 seconds both tiles fade left for half a second and two more cities take their places. If you press Play late, the first frame shows the current state and skips expired tiles.",
+              "ar": "تبدأ مواعيد التدريب Demo في قالب أذان المغرب الجديد عند الثانية صفر. تصبح بطاقتا تبريز وأرومية خضراوين معًا في بداية الدقيقة التالية بتوقيت إيران. يتناوب لون الاسمين والوقتين بين اللون المعتاد والكهرماني لثلاث ثوانٍ. بعد ٣٠ ثانية، تتلاشى البطاقتان نحو اليسار خلال نصف ثانية وتحلّ مدينتان مكانهما. عند بدء العرض متأخرًا، يعرض Play الحالة الحالية فورًا ويتخطّى البطاقات المنتهية."
+            },
+            {
+              "fa": "از تقویم شمسی، میلادی یا قمری یک روز انتخاب کنید. با Move demo to date تاریخ تمرین را جابه‌جا کنید یا با Update timetable deadlines موعدهای اذان روز انتخابی را از جدول بگیرید. Fill blank deadlines فقط خانه‌های خالی را پر می‌کند. تاریخ و ساعت واردشده در هر ردیف یا فایل اکسل هم زمان تغییر رنگ و هم ساعت روی کارت را تعیین می‌کند.",
+              "en": "Choose a day in the Jalali, Gregorian or Lunar Hijri calendar. Use Move demo to date to shift practice dates or Update timetable deadlines to copy the selected day’s Maghrib schedule. Fill blank deadlines fills only empty cells. Each date and time in the editor or workbook drives both the color change and the displayed hour.",
+              "ar": "اختر يومًا بالتقويم الشمسي أو الميلادي أو الهجري القمري. استخدم Move demo to date لنقل مواعيد التدريب أو Update timetable deadlines لنسخ مواقيت المغرب لليوم المختار. يملأ Fill blank deadlines الخانات الفارغة فقط. يحدّد التاريخ والوقت في كل صف من المحرّر أو ملف Excel موعد تغيّر اللون والساعة المعروضة."
+            },
+            {
+              "fa": "ساعت روی کارت از همان موعدی خوانده می‌شود که شمارش معکوس را به صفر می‌رساند. فایل Excel تاریخ و زمان هر ردیف را نگه می‌دارد. اگر مرورگر اجازهٔ نوشتن روی فایل را ندهد می‌توانید یک نسخهٔ جدا ذخیره کنید.",
+              "en": "Each city card displays its countdown deadline. Excel keeps each row’s date and time. If the browser cannot write to the workbook you can save a separate copy.",
+              "ar": "تعرض بطاقة كل مدينة وقت انتهاء العد التنازلي نفسه. يحفظ Excel التاريخ والوقت لكل صف، ويمكن حفظ نسخة منفصلة إذا تعذّرت الكتابة في المصنف."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "راهنما و تاریخچهٔ نسخه‌ها",
+            "en": "Help and version history",
+            "ar": "المساعدة وسجل الإصدارات"
+          },
+          "items": [
+            {
+              "fa": "راهنمای هر برنامه با تصویرهای تازه و توضیح گام‌ها به سه زبان در دسترس است. در Version history تغییرات نسخهٔ نصب‌شده را در ابتدای فهرست می‌بینید.",
+              "en": "Both apps include updated illustrations and instructions in three languages. Version history opens with the changes in the installed version.",
+              "ar": "يحتوي التطبيقان على صور وإرشادات محدّثة بثلاث لغات. يبدأ سجل الإصدارات بتغييرات الإصدار المثبّت."
+            }
+          ]
+        }
+      ],
+      "fixes": [
+        {
+          "title": {
+            "fa": "حرکت نشانگر و نمایش خروج",
+            "en": "Playhead and exit playback",
+            "ar": "مؤشر الزمن وتشغيل الخروج"
+          },
+          "items": [
+            {
+              "fa": "در حالت تمرین، نشانگر خط زمان هنگام پخش ویدئو، متن، شکل و کراول از فریم‌های میانی عبور می‌کند.",
+              "en": "The Rehearse cursor moves through intermediate frames for video, text, shapes and crawls.",
+              "ar": "يمر مؤشر الخط الزمني في وضع التمرين بالإطارات الوسيطة للفيديو والنصوص والأشكال والشريط المتحرك."
+            },
+            {
+              "fa": "در Rehearse، با زدن Stop پیش از مکث هم حرکت خروج اجرا می‌شود و نشانگر همراه تصویر پیش می‌رود.",
+              "en": "Rehearse plays the exit even when you press Stop before Hold. The playhead follows the picture.",
+              "ar": "تعرض البروفة حركة الخروج حتى عند الضغط على Stop قبل التثبيت، ويتابع المؤشر الصورة."
+            },
+            {
+              "fa": "در حالت Freeze، پس‌زمینهٔ ثابت تا پایان بازهٔ خروج روی تصویر می‌ماند.",
+              "en": "A still background now stays visible through the marked Freeze exit.",
+              "ar": "تبقى الخلفية الثابتة ظاهرة حتى نهاية فترة الخروج المحددة في وضع التجميد."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "ویرایش و پیش‌نمایش",
+            "en": "Editing and preview",
+            "ar": "التحرير والمعاينة"
+          },
+          "items": [
+            {
+              "fa": "در حالت Auto با کلیک روی هر قسمت کادر متن، حتی بعد از بلند یا کوتاه شدن آن، متن انتخاب می‌شود.",
+              "en": "You can select Auto text across its full visible box as the text grows or shrinks.",
+              "ar": "يمكن تحديد النص التلقائي من أي موضع داخل إطاره الظاهر عند تغيّر طوله."
+            },
+            {
+              "fa": "در پنجره‌های باریک، شمارهٔ فریم و تعداد کل فریم‌ها زیر بوم در یک سطر می‌مانند.",
+              "en": "The canvas transport keeps the current and total frame numbers together in narrow windows.",
+              "ar": "يبقى رقم الإطار الحالي وعدد الإطارات معًا في سطر واحد أسفل اللوحة في النوافذ الضيقة."
+            },
+            {
+              "fa": "در پیش‌نمایش، شمارهٔ فریم و تعداد کل فریم‌ها حتی برای کامپوزیشن‌های طولانی در یک خط دیده می‌شوند.",
+              "en": "Preview keeps the current and total frame numbers on one line even for long compositions.",
+              "ar": "تعرض المعاينة رقم الإطار الحالي والعدد الإجمالي للإطارات في سطر واحد حتى في التراكيب الطويلة."
+            },
+            {
+              "fa": "کلیک روی فضای تیرهٔ بیرون پنجره‌های Designer دیگر پنجره را نمی‌بندد و تغییرات شما حفظ می‌شود.",
+              "en": "Clicking the dimmed area outside a Designer dialog keeps the dialog open and preserves your edits.",
+              "ar": "تبقى نوافذ Designer مفتوحة وتحتفظ بتعديلاتك عند النقر على المساحة الداكنة خارجها."
+            },
+            {
+              "fa": "اندازهٔ قاب پیش‌نمایش ویدئو در پنل تنظیمات هنگام تغییر زمان ثابت می‌ماند.",
+              "en": "The video poster in the Inspector stays the same size while you adjust timing.",
+              "ar": "يبقى حجم معاينة الفيديو في لوحة الخصائص ثابتًا عند تغيير التوقيت."
+            },
+            {
+              "fa": "در هر دو نمای فایل‌های پروژه، بندانگشتی ویدئو کل کادر را نشان می‌دهد و اگر فریم میانی شفاف باشد، فریم‌های دیگر را بررسی می‌کند.",
+              "en": "Video thumbnails in both Project Assets views show the whole frame and check other frames when the middle is transparent.",
+              "ar": "تعرض الصور المصغرة للفيديو الإطار كاملًا في كلا عرضي أصول المشروع، وتبحث عن إطار آخر إذا كان الإطار الأوسط شفافًا."
+            },
+            {
+              "fa": "در پیش‌نمایش حذف پس‌زمینه، رنگ زیر تصویر از پشت نوارهای پیمایش دیده نمی‌شود. در برش هم‌نسبت با تصویر، گرد کردن ابعاد به پیکسل کامل دیگر نوار باریک رنگی در دو لبه ایجاد نمی‌کند.",
+              "en": "The removal preview uses opaque scrollbars. Rounding a crop to whole pixels no longer exposes narrow side strips when the aspect ratios match.",
+              "ar": "أشرطة التمرير في معاينة إزالة الخلفية معتمة. لم يعد تقريب أبعاد القص إلى بكسلات كاملة يترك خطوطاً جانبية عند تطابق النسب."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "مرحله‌های شمارش معکوس در Designer",
+            "en": "Countdown steps in Designer",
+            "ar": "مراحل العدّ التنازلي في Designer"
+          },
+          "items": [
+            {
+              "fa": "پس از تغییر زمان یک مرحله، Designer آن را به ترتیب زمانی قرار می‌دهد تا مرحلهٔ صفر و مرحله‌های بعد از آن با ترتیب درست ذخیره شوند.",
+              "en": "Designer reorders a step when you change its time, so the zero step and later steps save in chronological order.",
+              "ar": "يعيد Designer ترتيب المرحلة عند تغيير وقتها، فتُحفظ مرحلة الصفر والمراحل اللاحقة بترتيب زمني."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "پیش‌نمایش، صدای قاب‌ها و میانبرهای CG Control",
+            "en": "CG Control preview, frame audio, and shortcuts",
+            "ar": "المعاينة وصوت الإطارات والاختصارات في CG Control"
+          },
+          "items": [
+            {
+              "fa": "ردیف لایه با آیکون بلندگو و نام قاب نشان می‌دهد صدای کدام قاب‌ها برای پخش فعال است.",
+              "en": "The layer row shows a speaker icon and the name of each frame whose programme audio is enabled.",
+              "ar": "يعرض صف الطبقة أيقونة مكبّر الصوت واسم كل إطار صوته مفعّل للبث."
+            },
+            {
+              "fa": "دکمه‌های ON و OFF صدای قاب را به‌تدریج وصل و قطع می‌کنند.",
+              "en": "The frame audio ON and OFF buttons fade sound in and out.",
+              "ar": "يرفع زرا ON وOFF صوت الإطار ويخفضانه تدريجيًا."
+            },
+            {
+              "fa": "هنگام بزرگ‌کردن و بازگرداندن پنجرهٔ PVW، شطرنجی و تصویر پیش‌نمایش همان لحظه با اندازهٔ پنجره هماهنگ می‌شوند.",
+              "en": "The preview and checkerboard fit the PVW window as soon as it is maximized or restored.",
+              "ar": "يتلاءم حجم المعاينة وخلفية مربعات الشفافية فور تكبير نافذة PVW أو استعادتها."
+            },
+            {
+              "fa": "می‌توانید ضبط میانبر را لغو کنید یا تغییر اعمال‌نشدهٔ یک خانه را جداگانه برگردانید.",
+              "en": "Cancel shortcut recording or undo an unapplied change in a single cell.",
+              "ar": "يمكن إلغاء تسجيل الاختصار أو التراجع عن تعديل غير مطبّق في خلية واحدة."
+            }
+          ]
+        },
+        {
+          "title": {
+            "fa": "اجرای برنامه پس از نصب",
+            "en": "Launching apps after setup",
+            "ar": "تشغيل التطبيقات بعد التثبيت"
+          },
+          "items": [
+            {
+              "fa": "پس از نصب با دسترسی عادی، Finish برنامه را با همان دسترسی باز می‌کند. در Control زبان انتخابی در اولین پنجره و در اجرای بعدی حفظ می‌شود.",
+              "en": "After a per-user installation, Finish launches the app with the same permissions as Setup. Control uses the chosen language in its first window and on relaunch.",
+              "ar": "بعد التثبيت العادي يفتح Finish التطبيق بصلاحيات برنامج التثبيت نفسها. يحتفظ Control باللغة المختارة في النافذة الأولى وعند التشغيل التالي."
+            }
+          ]
+        }
+      ],
+      "planned": [
+        {
+          "fa": "پس از سوییچ پیاپی و راه‌اندازی دوبارهٔ Bridge، هشدار Route روی ایستگاه A/B بررسی شود. اگر برگشت، وضعیت لایه و مالکیت Bridge روی موتور فعال همان لحظه ثبت شود.",
+          "en": "Verify route notices on the A/B station after repeated preset changes and a Bridge-only restart. If the notice recurs, capture stage occupancy and Bridge ownership on the active engine.",
+          "ar": "تحقق من تنبيهات Route على محطة A/B بعد عدة تبديلات للإعدادات المسبقة وإعادة تشغيل Bridge وحده. إذا تكرر التنبيه، سجّل حالة الطبقة وملكية Bridge في المحرك الفعّال في الوقت نفسه."
+        },
+        {
+          "fa": "Focus، تغییر پریست و تصویر A/B را با نصاب ۱.۲.۱۳ روی ایستگاه بررسی کنید. هم‌زمانی محوشدن عنوان و تصویر در بیلد baf7c69a با آزمون کاربر تأیید شد.",
+          "en": "Verify Focus, preset changes and A/B pictures on the target station using 1.2.13. The operator confirmed synchronized caption and picture fades in build baf7c69a.",
+          "ar": "تحقق من التركيز وتبديل الإعدادات المسبقة وصور A/B على المحطة المستهدفة باستخدام 1.2.13. أكد المشغّل تزامن تلاشي العناوين والصور في البناء baf7c69a."
+        },
+        {
+          "fa": "آزمون نصب خودکار NDI Runtime روی رایانهٔ تازه و تأیید Linux E2E برای بیلد بعدی.",
+          "en": "Verify automatic NDI Runtime installation on a clean workstation and run Linux E2E for the next build.",
+          "ar": "تحقق من التثبيت التلقائي لـ NDI Runtime على محطة عمل نظيفة، وشغّل اختبارات Linux E2E للبناء القادم."
+        },
+        {
+          "fa": "روی خروجی PGM ایستگاه Playout، نمایش عنوان و شکل روی قاب، حفظ اتصال ورودی هنگام تغییر پریست، ماسک و Revert و پس‌زمینهٔ قاب بررسی شوند.",
+          "en": "On the target Playout PGM output, verify titles and shapes over live plates, preserved input assignments across presets, Mask and Revert, and plate fallback.",
+          "ar": "على خرج PGM لمحطة Playout المستهدفة، تحقق من عرض العناوين والأشكال فوق الإطارات الحية، وبقاء تعيينات الإدخال عند تبديل الإعدادات المسبقة، والقناع والتراجع والخلفية البديلة للإطار."
+        },
+        {
+          "fa": "تصویر، متر و شنود ورودی زنده در PVW و انتخاب‌گر ورودی روی ایستگاه Playout آزموده شوند. تغییر یا بستن پیش‌نمایش باید مستقل از PGM و Playlist بماند.",
+          "en": "Verify live picture, meter and optional sound in PVW and the source picker on the target station. Switching or closing a check must leave PGM and Playlist independent.",
+          "ar": "تحقق من الصورة الحية ومقياس الصوت والاستماع الاختياري في PVW ونافذة اختيار المصدر على المحطة المستهدفة. ينبغي أن يظل خرج PGM وقائمة التشغيل مستقلين عن تبديل المعاينة أو إغلاقها."
+        },
+        {
+          "fa": "تطابق برش انتخاب‌شده در Pan با فریم اول Take روی ایستگاه آزموده شود.",
+          "en": "Verify that the crop selected in PVW matches the first frame of Take on the station.",
+          "ar": "تحقق على المحطة من تطابق الاقتصاص المختار في PVW مع الإطار الأول بعد Take."
+        },
+        {
+          "fa": "نمایش هم‌زمان ورودی‌ها، Playlist و Media در PVW و بندانگشتی‌ها با حساب اپراتور روی 21.32 آزموده شود.",
+          "en": "Verify simultaneous live, Playlist and Media pictures in PVW and source pickers on 21.32 with an operator account.",
+          "ar": "تحقق من عرض الإدخالات الحيّة وPlaylist وMedia معًا في PVW والصور المصغّرة في نافذة اختيار المصدر بحساب مشغّل على 21.32."
+        },
+        {
+          "fa": "روی ایستگاه، تنظیم سطح صدای اصلی فهرست پخش و قطع و وصل آن را با قاب نمایان، پریست بدون آن قاب و فوکوس روی قابی دیگر بررسی کنید. با یک یا چند چیدمان روی آنتن، توقف و پاک‌کردن تکی و گروهی را هم بررسی کنید تا فقط قطع صدای CG Control بعد از آخرین چیدمان رفع شود. صدای کپی داخل قاب و دیگر منابع باید در وضعیت قبلی بماند.",
+          "en": "On the target station, verify original Playlist gain and mute with the frame visible, absent from a preset, and while focusing a different frame. Test individual and bulk Stop and Clear with one and multiple layouts. Only the CG Control mute should be released after the final layout. Check that the frame copy stays silent and other sources' audio is unchanged.",
+          "ar": "تحقق على المحطة المستهدفة من ضبط مستوى الصوت الأصلي لقائمة التشغيل وكتمه عند ظهور إطارها وغيابه عن إعداد مسبق وعند التركيز على إطار آخر. اختبر الإيقاف والمسح الفردي والجماعي مع تخطيط واحد وعدة تخطيطات. يجب أن ينتهي كتم CG Control فقط بعد آخر تخطيط، مع بقاء النسخة داخل الإطار مكتومة وأصوات المصادر الأخرى على حالها."
+        },
+        {
+          "fa": "مسیر Share را در چیدمان دو سروری با هویت سرویس Bridge و قاب‌های Crop edges را در PGM سرور هدف بررسی کنید.",
+          "en": "Verify the UNC share under the Bridge service identity and Crop edges in PGM on the target two-server station.",
+          "ar": "تحقق من مسار UNC المشترك بهوية خدمة Bridge على المحطة ذات الخادمين، ومن اقتصاص الحواف في خرج PGM."
+        },
+        {
+          "fa": "اگر وضعیت دکمهٔ Play دوباره با خروجی فرق داشت، لاگ Bridge و وضعیت لایه را در همان زمان ثبت کنید.",
+          "en": "If the Play indication differs from the output again, capture the contemporaneous Bridge log and layer state.",
+          "ar": "إذا اختلف مؤشر Play عن الخرج مجددًا، سجّل سجل Bridge وحالة الطبقة في الوقت نفسه."
+        },
+        {
+          "fa": "روی موتور مقصد، پس از جابه‌جایی و تغییر اندازهٔ قاب در Frames، هم‌ترازی تصویر، عنوان، ماسک و تصویر جایگزین را در Take و Update on air بررسی کنید.",
+          "en": "On the target engine, verify that picture, title, mask and fallback stay aligned on Take and Update on air after moving and resizing a frame.",
+          "ar": "على المحرك المستهدف، تحقق من تطابق مواضع الصورة والعنوان والقناع والخلفية البديلة عند Take وUpdate على البث بعد نقل إطار وتغيير حجمه."
+        },
+        {
+          "fa": "در صورت تکرار پیام روی لایه‌های ۱-۶۱، ۱-۶۶ یا ۱-۷۱، وضعیت لایه و مالکیت Bridge هم‌زمان از سرور فعال ایستگاه ثبت شود.",
+          "en": "If the notice recurs on layers 1-61, 1-66 or 1-71, capture layer occupancy and Bridge ownership together on the active station engine.",
+          "ar": "إذا تكرر التنبيه على الطبقات 1-61 أو 1-66 أو 1-71، سجّل حالة الطبقة وملكية Bridge معًا على المحرك الفعّال في المحطة."
+        }
+      ],
+      "downloadBaseUrl": null
+    },
+    {
       "version": "1.2.13",
       "title": {
         "fa": "نسخهٔ ۱.۲.۱۳",
@@ -614,569 +1273,6 @@
         }
       ],
       "planned": [],
-      "downloadBaseUrl": null
-    },
-    {
-      "version": "next",
-      "candidateVersion": "1.3.1",
-      "title": {
-        "fa": "نسخهٔ بعدی",
-        "en": "Next release",
-        "ar": "الإصدار القادم"
-      },
-      "date": "2026-11-29",
-      "status": "development",
-      "summary": {
-        "fa": "تغییرات بعد از تحویل ۱.۲.۱۳ و بررسی‌های باز ایستگاه. شمارهٔ نسخه هنگام آماده‌سازی تحویل تعیین می‌شود.",
-        "en": "Changes after delivery of 1.2.13 and outstanding station checks. The version number is chosen when preparing the next customer delivery.",
-        "ar": "التغييرات بعد تسليم 1.2.13 وفحوص المحطة المتبقية. يُحدَّد رقم الإصدار عند التحضير للتسليم القادم للعميل."
-      },
-      "features": [
-        {
-          "title": {
-            "fa": "فهرست‌های زمان‌بندی‌شده در Designer",
-            "en": "Scheduled lists in Designer",
-            "ar": "القوائم المجدولة في Designer"
-          },
-          "items": [
-            {
-              "fa": "Repeater می‌تواند ردیف‌های فایل اکسل را به ترتیب موعد نشان دهد. با رسیدن شمارش هر ردیف به صفر، تغییرات تعریف‌شده برای همان ردیف اجرا می‌شوند. پس از مهلت تعیین‌شده، ردیف بعدی جای آن را می‌گیرد.",
-              "en": "A Repeater can show Excel rows in deadline order. Each row runs its own authored changes at zero and makes room for the next row after the configured retention time.",
-              "ar": "يمكن للمكرّر عرض صفوف Excel بترتيب مواعيدها. ينفّذ كل صف تغييراته المحدّدة عند الصفر، ثم يفسح المجال للصف التالي بعد مدة الإبقاء المحدّدة."
-            },
-            {
-              "fa": "در ویرایش ردیف‌های Repeater، تاریخ و ساعت شمارش معکوس با همان کنترل‌های Preview انتخاب می‌شوند.",
-              "en": "The Repeater rows editor uses the Preview date and time controls for countdown targets.",
-              "ar": "يستخدم محرّر صفوف المكرّر أدوات التاريخ والوقت نفسها الموجودة في المعاينة لضبط أهداف العدّ التنازلي."
-            },
-            {
-              "fa": "قالب «اذان مغرب مراکز استان‌ها» در صفحهٔ اول Designer جدول ۳۰ روز رمضان ۱۴۴۸ را برای هر ۳۱ مرکز استان دارد. نوار ساعت ثابت شش موعد نزدیک‌تر را نشان می‌دهد و هر شهر ۳۰ ثانیه بعد از اذان جایش را به شهر بعدی می‌دهد.",
-              "en": "The Designer Home Maghrib starter bundles all 30 days of Ramadan 1448 for Iran’s 31 provincial capitals. The lower third displays the six nearest fixed prayer times and removes each city 30 seconds after its time.",
-              "ar": "يتضمن قالب أذان المغرب في واجهة Designer الرئيسية جدول رمضان ١٤٤٨ كاملاً لعواصم محافظات إيران الـ٣١. يعرض الشريط أقرب ستة مواقيت ثابتة ويستبدل كل مدينة بعد ٣٠ ثانية من موعدها."
-            },
-            {
-              "fa": "در قالب تازهٔ اذان، موعدهای تمرینی Demo روی ابتدای هر دقیقه تنظیم می‌شوند. تبریز و ارومیه در آغاز دقیقهٔ بعد به وقت ایران هم‌زمان سبز می‌شوند. رنگ نام و ساعت آن‌ها سه ثانیه بین رنگ عادی و کهربایی تغییر می‌کند. پس از ۳۰ ثانیه، هر دو کارت در نیم ثانیه به چپ محو می‌شوند و دو شهر بعدی جایشان را می‌گیرند. اگر دیرتر Play بزنید، وضعیت همان لحظه را می‌بینید و کارت‌های منقضی‌شده نمایش داده نمی‌شوند.",
-              "en": "A fresh Maghrib starter sets Demo deadlines on whole minutes. Tabriz and Urmia turn green together at the start of the next minute in Iran. Both names and times alternate between their usual colors and amber for three seconds. After 30 seconds both tiles fade left for half a second and two more cities take their places. If you press Play late, the first frame shows the current state and skips expired tiles.",
-              "ar": "تبدأ مواعيد التدريب Demo في قالب أذان المغرب الجديد عند الثانية صفر. تصبح بطاقتا تبريز وأرومية خضراوين معًا في بداية الدقيقة التالية بتوقيت إيران. يتناوب لون الاسمين والوقتين بين اللون المعتاد والكهرماني لثلاث ثوانٍ. بعد ٣٠ ثانية، تتلاشى البطاقتان نحو اليسار خلال نصف ثانية وتحلّ مدينتان مكانهما. عند بدء العرض متأخرًا، يعرض Play الحالة الحالية فورًا ويتخطّى البطاقات المنتهية."
-            },
-            {
-              "fa": "از تقویم شمسی، میلادی یا قمری یک روز انتخاب کنید. با Move demo to date تاریخ تمرین را جابه‌جا کنید یا با Update timetable deadlines موعدهای اذان روز انتخابی را از جدول بگیرید. Fill blank deadlines فقط خانه‌های خالی را پر می‌کند. تاریخ و ساعت واردشده در هر ردیف یا فایل اکسل هم زمان تغییر رنگ و هم ساعت روی کارت را تعیین می‌کند.",
-              "en": "Choose a day in the Jalali, Gregorian or Lunar Hijri calendar. Use Move demo to date to shift practice dates or Update timetable deadlines to copy the selected day’s Maghrib schedule. Fill blank deadlines fills only empty cells. Each date and time in the editor or workbook drives both the color change and the displayed hour.",
-              "ar": "اختر يومًا بالتقويم الشمسي أو الميلادي أو الهجري القمري. استخدم Move demo to date لنقل مواعيد التدريب أو Update timetable deadlines لنسخ مواقيت المغرب لليوم المختار. يملأ Fill blank deadlines الخانات الفارغة فقط. يحدّد التاريخ والوقت في كل صف من المحرّر أو ملف Excel موعد تغيّر اللون والساعة المعروضة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "ساعت و شمارش معکوس در Designer و CG Control",
-            "en": "Clocks and countdowns in Designer and CG Control",
-            "ar": "الساعات والعدّ التنازلي في Designer وCG Control"
-          },
-          "items": [
-            {
-              "fa": "طراح می‌تواند دقت موعد شمارش معکوس را روی ثانیه، دقیقه یا ساعت بگذارد. Designer، Preview، Repeater و CG Control از همان دقت استفاده می‌کنند. واحدهای کوچک‌تر حتی برای زمان‌های اکسل صفر در نظر گرفته می‌شوند. دقت دقیقه و ساعت به موتور پخش ۱.۳.۸ یا بالاتر نیاز دارند.",
-              "en": "Choose second, minute or hour precision for a countdown target. Designer, Preview, Repeater and CG Control use the same precision and treat omitted units as zero, including for Excel times. Minute and hour targets require runtime 1.3.8 or later.",
-              "ar": "يمكن للمصمّم تحديد دقة موعد العدّ التنازلي بالثانية أو الدقيقة أو الساعة. تطبّق Designer وPreview وRepeater وCG Control الدقة نفسها وتعتبر الوحدات المخفية صفراً، بما في ذلك أوقات Excel. تتطلب دقة الدقيقة والساعة محرّك التشغيل ١.٣.٨ أو أحدث."
-            },
-            {
-              "fa": "در Designer برای ساعت، شمارش معکوس و شمارش رو به جلو الگوی آماده و جداکننده انتخاب کنید یا با Custom الگوی فعلی را ویرایش کنید. تغییر الگوی نمایش، موعد شمارش معکوس را تغییر نمی‌دهد.",
-              "en": "Choose a preset and delimiter for wall clocks, countdowns and countups in Designer, or edit the current format with Custom. Changing the display format keeps the deadline intact.",
-              "ar": "اختر صيغة جاهزة وفاصلاً للساعة والعدّ التنازلي والتصاعدي في Designer، أو حرّر الصيغة الحالية باستخدام Custom. يبقى الموعد كما هو عند تغيير صيغة العرض."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "مرحله‌ها و پخش در Designer",
-            "en": "Steps and playback in Designer",
-            "ar": "المراحل والتشغيل في Designer"
-          },
-          "items": [
-            {
-              "fa": "در حالت Freeze at stop، ویدئوی هماهنگ با کامپوزیشن تا ابتدای خروج پخش می‌شود. در حالت دستی با Stop ادامهٔ خروج را می‌بینید. پس از پایان پخش هم با جابه‌جایی روی تایم‌لاین تصویر برمی‌گردد.",
-              "en": "Freeze at stop plays a matching Follow video up to Outro start. In Manual mode, Stop plays the remaining exit. Scrubbing after a rehearsal shows the selected frame again.",
-              "ar": "يعرض وضع Freeze at stop الفيديو المتزامن مع التركيب حتى بداية الخروج. في الوضع اليدوي يشغّل زر Stop بقية الخروج. يعرض تحريك المؤشر بعد انتهاء المعاينة الإطار المحدد."
-            },
-            {
-              "fa": "در حالت تمرین، نشانگر خط زمان هنگام پخش ویدئو، متن، شکل و کراول از فریم‌های میانی عبور می‌کند.",
-              "en": "The Rehearse cursor moves through intermediate frames for video, text, shapes and crawls.",
-              "ar": "يمر مؤشر الخط الزمني في وضع التمرين بالإطارات الوسيطة للفيديو والنصوص والأشكال والشريط المتحرك."
-            },
-            {
-              "fa": "هنگام حرکت روی خط زمان، شمارنده زمان فریم انتخابی را نشان می‌دهد.",
-              "en": "The elapsed clock shows the selected frame time as you scrub or step along the timeline.",
-              "ar": "يعرض عدّاد الوقت زمن الإطار المحدد عند تحريك المؤشر على الخط الزمني أو التنقل إطارًا بإطار."
-            },
-            {
-              "fa": "اندازهٔ قاب پیش‌نمایش ویدئو در پنل تنظیمات هنگام تغییر زمان ثابت می‌ماند.",
-              "en": "The video poster in the Inspector stays the same size while you adjust timing.",
-              "ar": "يبقى حجم معاينة الفيديو في لوحة الخصائص ثابتًا عند تغيير التوقيت."
-            },
-            {
-              "fa": "برای زمان‌بندی ویدئو از Follow composition استفاده کنید. زمان‌بندی قبلی ویدئوها حفظ می‌شود.",
-              "en": "Use Follow composition for video timing. Existing video timing is preserved.",
-              "ar": "استخدم ربط الفيديو بالتكوين لضبط التوقيت. يحتفظ كل فيديو بتوقيته السابق."
-            },
-            {
-              "fa": "در ویدئوهای متصل به کامپوزیشن، تأخیر شروع خروج را به میلی‌ثانیه وارد کنید. زمان‌بندی پروژه‌های قبلی حفظ می‌شود.",
-              "en": "Enter the Outro delay for a video following the composition in milliseconds. Existing projects keep their timing.",
-              "ar": "أدخل تأخير خروج الفيديو المرتبط بالتكوين بالمللي ثانية. تحتفظ المشاريع السابقة بتوقيتها."
-            },
-            {
-              "fa": "دکمهٔ Follow composition برای ویدئو و Lottie با آیکون اتصال و رنگ متمایز مشخص‌تر شده است.",
-              "en": "Follow composition is easier to find in the Video and Lottie inspectors.",
-              "ar": "أصبح زر ربط الفيديو وملفات Lottie بالتكوين أوضح بفضل أيقونة الربط واللون المميّز."
-            },
-            {
-              "fa": "در حالت Auto، کادر متن روی بوم هنگام تایپ یا پاک کردن نوشته تغییر اندازه می‌دهد.",
-              "en": "Auto text boxes on the canvas resize as you type or delete text.",
-              "ar": "يتغيّر حجم مربع النص التلقائي على لوحة التصميم أثناء الكتابة أو حذف النص."
-            },
-            {
-              "fa": "در حالت Auto با گزینهٔ Keep fixed مشخص کنید هنگام تغییر طول متن، لبهٔ راست، مرکز یا لبهٔ چپ کادر ثابت بماند.",
-              "en": "Use Keep fixed on Auto text to pin the left edge, centre or right edge as the text changes.",
-              "ar": "حدّد الحافة اليمنى أو الوسط أو الحافة اليسرى لتبقى ثابتة عند تغيّر طول النص التلقائي."
-            },
-            {
-              "fa": "در حالت Auto، شکستن خودکار سطر و تغییر دستی ابعاد غیرفعال است. با برگشت به Fixed تنظیم قبلی سطربندی برمی‌گردد.",
-              "en": "Auto text disables wrapping and manual dimensions. Switching back to Fixed restores the previous wrapping preference.",
-              "ar": "يعطّل الحجم التلقائي التفاف النص والأبعاد اليدوية ويستعيد إعداد الالتفاف السابق عند العودة إلى الحجم الثابت."
-            },
-            {
-              "fa": "در حالت Freeze، پس‌زمینهٔ ثابت تا پایان بازهٔ خروج روی تصویر می‌ماند.",
-              "en": "A still background now stays visible through the marked Freeze exit.",
-              "ar": "تبقى الخلفية الثابتة ظاهرة حتى نهاية فترة الخروج المحددة في وضع التجميد."
-            },
-            {
-              "fa": "در بخش Instance می‌توانید حرکت داخلی کامپوزیشن را به ابتدای نوار آن وصل کنید. وقتی هر دو کامپوزیشن نشانهٔ خروج دارند، خروج آن‌ها هم‌زمان می‌شود.",
-              "en": "Start a nested composition’s keyframes at its layer start. Mark both Outro starts to sync the exit.",
-              "ar": "ابدأ الإطارات المفتاحية للتكوين المتداخل من بداية طبقته. حدّد بداية الخروج في التكوينين لمزامنة الخروج."
-            },
-            {
-              "fa": "در حالت Auto با کلیک روی هر قسمت کادر متن، حتی بعد از بلند یا کوتاه شدن آن، متن انتخاب می‌شود.",
-              "en": "You can select Auto text across its full visible box as the text grows or shrinks.",
-              "ar": "يمكن تحديد النص التلقائي من أي موضع داخل إطاره الظاهر عند تغيّر طوله."
-            },
-            {
-              "fa": "زمان Hold به‌طور پیش‌فرض از Outro start حساب می‌شود. در Playback می‌توانید Hold start را انتخاب کنید. در Loop middle دور جاری پیش از خروج کامل می‌شود.",
-              "en": "The Hold timer defaults to Outro start. Choose Hold start to count the first pass. Loop middle finishes its current pass before the Outro.",
-              "ar": "يبدأ مؤقت التثبيت عند بداية الخروج افتراضيًا. اختر بداية التثبيت لاحتساب الدورة الأولى. تكتمل الدورة الحالية قبل الخروج."
-            },
-            {
-              "fa": "در پنجره‌های باریک، شمارهٔ فریم و تعداد کل فریم‌ها زیر بوم در یک سطر می‌مانند.",
-              "en": "The canvas transport keeps the current and total frame numbers together in narrow windows.",
-              "ar": "يبقى رقم الإطار الحالي وعدد الإطارات معًا في سطر واحد أسفل اللوحة في النوافذ الضيقة."
-            },
-            {
-              "fa": "در راهنمای Playback mode توضیح هر حالت در یک سطر جدا آمده است.",
-              "en": "Playback mode help now gives each mode its own line.",
-              "ar": "يعرض دليل وضع التشغيل شرح كل وضع في سطر مستقل."
-            },
-            {
-              "fa": "در هر دو نمای فایل‌های پروژه، بندانگشتی ویدئو کل کادر را نشان می‌دهد و اگر فریم میانی شفاف باشد، فریم‌های دیگر را بررسی می‌کند.",
-              "en": "Video thumbnails in both Project Assets views show the whole frame and check other frames when the middle is transparent.",
-              "ar": "تعرض الصور المصغرة للفيديو الإطار كاملًا في كلا عرضي أصول المشروع، وتبحث عن إطار آخر إذا كان الإطار الأوسط شفافًا."
-            },
-            {
-              "fa": "کلیک روی فضای تیرهٔ بیرون پنجره‌های Designer دیگر پنجره را نمی‌بندد و تغییرات شما حفظ می‌شود.",
-              "en": "Clicking the dimmed area outside a Designer dialog keeps the dialog open and preserves your edits.",
-              "ar": "تبقى نوافذ Designer مفتوحة وتحتفظ بتعديلاتك عند النقر على المساحة الداكنة خارجها."
-            },
-            {
-              "fa": "در Rehearse، با زدن Stop پیش از مکث هم حرکت خروج اجرا می‌شود و نشانگر همراه تصویر پیش می‌رود.",
-              "en": "Rehearse plays the exit even when you press Stop before Hold. The playhead follows the picture.",
-              "ar": "تعرض البروفة حركة الخروج حتى عند الضغط على Stop قبل التثبيت، ويتابع المؤشر الصورة."
-            },
-            {
-              "fa": "در پیش‌نمایش، شمارهٔ فریم و تعداد کل فریم‌ها حتی برای کامپوزیشن‌های طولانی در یک خط دیده می‌شوند.",
-              "en": "Preview keeps the current and total frame numbers on one line even for long compositions.",
-              "ar": "تعرض المعاينة رقم الإطار الحالي والعدد الإجمالي للإطارات في سطر واحد حتى في التراكيب الطويلة."
-            },
-            {
-              "fa": "پنجرهٔ Steps تغییرهای هر المنت را در یک ردیف نشان می‌دهد. متن و شکل می‌توانند با نمایش و پنهان‌شدن یا تغییر رنگ چشمک بزنند و سرعت و مدت آن جداگانه تنظیم می‌شود.",
-              "en": "Steps show each element’s changes in one row. Text and shapes can blink by alternating visibility or color, with independent period and duration settings.",
-              "ar": "تعرض نافذة المراحل تغييرات كل عنصر في صف واحد. ويمكن وميض النص والأشكال بتبديل الظهور أو اللون، مع ضبط دورة الوميض ومدته كلٍّ على حدة."
-            },
-            {
-              "fa": "جهت Ping-pong در Loop cycle فریم‌های کامپوزیشن را بین دو دور برمی‌گرداند. این جهت در Preview و خروجی‌های VCG و HTML اجرا می‌شود.",
-              "en": "Ping-pong direction replays composition frames backwards between Loop Cycle passes in Preview and in both VCG and HTML exports.",
-              "ar": "يعيد اتجاه Ping-pong تشغيل إطارات التكوين عكسيًا بين دورات التشغيل في المعاينة وفي ملفات VCG وHTML المصدّرة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "آماده‌سازی تصاویر در Designer",
-            "en": "Image preparation in Designer",
-            "ar": "إعداد الصور في Designer"
-          },
-          "items": [
-            {
-              "fa": "در Project Assets با گزینهٔ Crop or remove backgrounds… همهٔ فریم‌ها را با یک کادر مشترک برش بزنید. تا وقتی رنگی انتخاب نکرده‌اید، همهٔ رنگ‌ها حفظ می‌شوند. فایل‌های PNG را با شماره‌های اصلی وارد پروژه کنید یا در یک فایل ZIP ذخیره کنید.",
-              "en": "In Project Assets, use Crop or remove backgrounds… to apply one crop to every frame. All colors stay intact until you select one to remove. Import the resulting PNGs into the project or download a ZIP, keeping the original frame numbers.",
-              "ar": "في Project Assets، استخدم Crop or remove backgrounds… لاقتصاص كل الإطارات بالمستطيل نفسه. تبقى الألوان كما هي حتى تحدّد لونًا لإزالته. استورد صور PNG الناتجة إلى المشروع أو نزّلها في ملف ZIP مع ترقيم الإطارات الأصلي."
-            },
-            {
-              "fa": "کنار فهرست Preview frame، شمارهٔ فریم فعلی و تعداد کل فریم‌ها را ببینید. با آیکون‌ها به فریم اول، قبلی یا بعدی بروید. تنظیمات و فایل‌های PNG آماده حفظ می‌شوند.",
-              "en": "The Preview frame selector now shows your position in the batch. Jump to the first, previous or next frame while keeping your settings and prepared PNGs.",
-              "ar": "يعرض العدّاد بجانب قائمة Preview frame رقم الإطار الحالي والعدد الإجمالي. انتقل إلى الإطار الأول أو السابق أو التالي مع الاحتفاظ بالإعدادات وصور PNG الجاهزة."
-            },
-            {
-              "fa": "برای هر رنگ تازه Add colour را بزنید. با روشن کردن قطره‌چکان داخل پنجرهٔ انتخاب رنگ می‌توانید از تصویر نمونه بگیرید. نمونه‌های بعدی رنگ فعال را عوض می‌کنند و محدوده و تنظیمات اختصاصی آن را حفظ می‌کنند. با Custom settings حساسیت، نرمی لبه و شیوهٔ حذف هر رنگ را تنظیم کنید.",
-              "en": "Choose Add colour for each new swatch. Turn on the eyedropper inside the picker to sample from the image. Further samples replace the active color and keep its area and custom settings. Use Custom settings to set tolerance, edge softness and removal scope for one color.",
-              "ar": "اختر Add colour لإضافة كل لون جديد. فعّل القطّارة داخل المنتقي لأخذ عيّنة من الصورة. تستبدل العيّنات اللاحقة اللون النشط مع الاحتفاظ بمنطقته وإعداداته المخصّصة. استخدم Custom settings لضبط التفاوت ونعومة الحواف ونطاق الإزالة لكل لون."
-            },
-            {
-              "fa": "با Limit to area حذف هر رنگ را به یک مستطیل محدود کنید. برای حذف یک رنگ از چند قسمت، آن را با Add colour برای هر محدوده جداگانه اضافه کنید. این محدوده‌ها روی همهٔ فریم‌ها اعمال می‌شوند و کادر برش را تغییر نمی‌دهند.",
-              "en": "Use Limit to area to restrict each color to a rectangle. To remove the same color in several places, choose Add colour for each area. These areas apply to all frames and keep the crop unchanged.",
-              "ar": "استخدم Limit to area لحصر إزالة كل لون في مستطيل. لإزالة اللون نفسه من مواضع مختلفة، اختر Add colour لكل منطقة على حدة. تنطبق المناطق على جميع الإطارات ويبقى الاقتصاص كما هو."
-            },
-            {
-              "fa": "برای بررسی شفافیت، پس‌زمینهٔ پیش‌نمایش نتیجه را بین رنگ دلخواه و حالت شطرنجی تغییر دهید. فایل‌های PNG آماده و شفافیت آن‌ها حفظ می‌شوند.",
-              "en": "Inspect transparency against a solid color or a checkerboard behind the result. Prepared PNGs retain their original transparency.",
-              "ar": "افحص الشفافية بعرض النتيجة فوق لون موحّد أو خلفية مربّعة. تحتفظ صور PNG الجاهزة بشفافيتها الأصلية."
-            },
-            {
-              "fa": "بالای هر پیش‌نمایش، با دکمه‌های زوم همان تصویر را تا چهار برابر بزرگ کنید. اندازهٔ هر دو قاب ثابت می‌ماند. اگر در حالت Connected to edges رنگ انتخابی به لبهٔ تصویر راه نداشته باشد، می‌توانید با یک کلیک آن رنگ را در محدودهٔ تعیین‌شده حذف کنید.",
-              "en": "Use the zoom buttons above each preview to magnify it independently up to 4× while both frames stay fixed. If Connected to edges protects the sampled area, one click removes matching pixels within the chosen area.",
-              "ar": "كبّر كل صورة بصورة مستقلة حتى 4× باستخدام الأزرار فوقها مع ثبات إطارَي المعاينة. إذا أبقى وضع Connected to edges المنطقة المختارة، يمكنك إزالة اللون المطابق داخل المنطقة المحدّدة بنقرة واحدة."
-            },
-            {
-              "fa": "برای برش همهٔ فریم‌ها از Aspect ratio یک نسبت آماده انتخاب کنید یا با Keep نسبت فعلی را قفل کنید. با تغییر اندازهٔ کادر، این نسبت حفظ می‌شود. دکمهٔ Reset crop کنار فیلدهای برش و هم‌تراز با آن‌هاست.",
-              "en": "Choose an Aspect ratio preset or use Keep to lock the current crop proportions across frames and while resizing. Reset crop aligns with the crop inputs.",
-              "ar": "اختر نسبة جاهزة من Aspect ratio أو فعّل Keep لتثبيت نسبة الاقتصاص الحالية عبر الإطارات وعند تغيير الحجم. يظهر زر Reset crop بمحاذاة حقول الاقتصاص."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "راهنمای استفاده",
-            "en": "User guides",
-            "ar": "أدلة الاستخدام"
-          },
-          "items": [
-            {
-              "fa": "راهنمای مصور هر دو برنامه به فارسی، عربی و انگلیسی آفلاین و قابل جست‌وجو است. در Designer ساخت صفحات آب‌وهوا و فهرست تکرارشونده از فایل، زمان‌بندی انیمیشن و ساخت نوار خبر روی ویدئو با جداکنندهٔ تصویری را تمرین کنید. راهنمای CG Control ساخت چیدمان چندقاب، تمرین، فوکوس، به‌روزرسانی روی آنتن و کنترل صدای لیست پخش را پوشش می‌دهد.",
-              "en": "Search both illustrated manuals offline in English, Persian or Arabic. Designer includes file-backed weather pages and repeaters, timed animation and a video-backed crawl with graphic separators. CG Control covers multi-plate layouts, rehearsal, focus, on-air updates and playlist audio.",
-              "ar": "يمكن البحث في دليلي التطبيقين المصوّرين بالعربية والفارسية والإنجليزية دون اتصال. يشرح دليل Designer إنشاء صفحات الطقس والقوائم المتكررة من ملف، وتوقيت الحركة، وبناء شريط أخبار فوق فيديو مع فواصل مصوّرة. يتناول دليل CG Control إنشاء التخطيطات متعددة الإطارات ومعاينتها والتركيز على إطار وتحديث الرسومات على الهواء وضبط صوت قائمة التشغيل."
-            },
-            {
-              "fa": "هر راهنما با معرفی محیط و یک تمرین ساده شروع می‌شود. در راهنمای انگلیسی و عربی Designer، نوشته‌ها و داده‌های نمونه در تصویرهای آموزشی هم به زبان راهنما هستند.",
-              "en": "Each guide opens with a workspace introduction and a first exercise. English and Arabic Designer illustrations use examples authored in the reader’s language.",
-              "ar": "يبدأ كل دليل بالتعرّف إلى مساحة العمل وتمرين بسيط. وتعرض صور دليل Designer بالإنجليزية والعربية أمثلة مكتوبة بلغة القارئ."
-            },
-            {
-              "fa": "داخل هر راهنما راست‌کلیک کنید و «چاپ» را بزنید تا فصل باز چاپ شود. از منوی چاپ بالای راهنما می‌توانید کل راهنما را هم به زبان انتخابی چاپ کنید. متن، تصاویر و جدول‌ها روی کاغذ صفحه‌بندی می‌شوند.",
-              "en": "Right-click inside either guide and choose Print to print the open chapter. Use the Print menu at the top of the guide to print the entire manual in the selected language. Text, illustrations and tables flow across paper pages.",
-              "ar": "انقر بزر الفأرة الأيمن داخل أيٍّ من الدليلين واختر «طباعة» لطباعة الفصل المفتوح. يمكنك طباعة الدليل كاملاً باللغة المحددة من قائمة الطباعة أعلى الدليل. يتوزع النص والصور والجداول على صفحات الورق."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "تاریخچهٔ نسخه‌ها",
-            "en": "Version history",
-            "ar": "سجل الإصدارات"
-          },
-          "items": [
-            {
-              "fa": "تاریخچهٔ نسخه‌ها قابلیت‌ها و رفع باگ‌ها را بر اساس موضوع گروه‌بندی می‌کند. عنوان و تعداد تغییرات دیده می‌شود و با باز کردن هر موضوع، جزئیات در دسترس است.",
-              "en": "Version history groups features and fixes by topic. Each topic shows its title and change count and expands to reveal the individual notes.",
-              "ar": "يجمع سجل الإصدارات الميزات وإصلاحات الأخطاء حسب الموضوع. يعرض كل موضوع عنوانه وعدد التغييرات، ويمكن فتحه لعرض التفاصيل."
-            },
-            {
-              "fa": "مودال تاریخچه با زبان رابط برنامه باز می‌شود. خواننده می‌تواند همان‌جا زبان تاریخچه را تغییر دهد.",
-              "en": "The version history dialog opens in the app's interface language and has its own language switch.",
-              "ar": "يفتح مربع سجل الإصدارات بلغة واجهة التطبيق، ويمكن للقارئ تغيير لغته من داخله."
-            },
-            {
-              "fa": "در تاریخچهٔ عمومی فقط تاریخ انتشار عمومیِ ثبت‌شده نمایش داده می‌شود. تاریخ‌های تحویل مشتری در سوابق داخلی باقی می‌مانند.",
-              "en": "Public history shows a release date when one is recorded. Customer handover dates are kept in the internal release record.",
-              "ar": "يعرض سجل الإصدارات العام تاريخ النشر عند تسجيله. وتبقى تواريخ التسليم للعملاء في سجل الإصدار الداخلي."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "چیدمان چندقابه",
-            "en": "Multi-plate layouts",
-            "ar": "التخطيطات متعددة الإطارات"
-          },
-          "items": [
-            {
-              "fa": "در بخش قالب‌ها، ساخت، ویرایش و رونوشت چیدمان چندقابه با عنوان‌های هماهنگ در دکمه‌ها و پنجرهٔ ویرایش نمایش داده می‌شوند.",
-              "en": "The Templates catalogue and editor use matching multi-plate labels for creating, editing and duplicating layouts.",
-              "ar": "تستخدم قائمة القوالب ومحرّر التخطيط تسميات متطابقة لإنشاء التخطيطات متعددة الإطارات وتعديلها ونسخها."
-            },
-            {
-              "fa": "یک چیدمان چندقابه و هر پریست آن می‌توانند تا ۶ قاب داشته باشند. قاب‌های پنجم و ششم هم در پیش‌نمایش دیده می‌شوند و همراه چیدمان ذخیره می‌شوند.",
-              "en": "A multi-plate layout and each of its presets can contain up to six plates. The fifth and sixth plates are shown in preview and saved with the layout.",
-              "ar": "يمكن أن يضمّ التخطيط متعدد الإطارات وكل إعداد مسبق فيه ما يصل إلى ستة إطارات. يظهر الإطاران الخامس والسادس في المعاينة ويُحفظان مع التخطيط."
-            },
-            {
-              "fa": "در مجوزهای هر قاب می‌توان اجازهٔ هم‌پوشانی هنگام جابه‌جایی یا تغییر اندازه را فعال کرد. موقعیت روی آنتن از ترتیب قاب‌ها در قالب پیروی می‌کند.",
-              "en": "Each plate has an optional operator permission to finish a move or resize overlapping another plate. Programme uses the template's plate order.",
-              "ar": "يمكن السماح للمشغّل لكل إطار بإنهاء نقله أو تغيير حجمه بحيث يتداخل مع إطار آخر. يتبع خرج البرنامج ترتيب الإطارات في القالب."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "پس‌زمینهٔ پیش‌نمایش",
-            "en": "Preview background",
-            "ar": "خلفية المعاينة"
-          },
-          "items": [
-            {
-              "fa": "در PVW می‌توانید تصویر زنده و بی‌صدای لیست پخش کانال را پشت قالب ببینید تا جای گرافیک روی تصویر مشخص شود. شطرنجی پس‌زمینهٔ پیش‌فرض است و هنگام قطع تصویر لیست پخش هم نمایش داده می‌شود.",
-              "en": "PVW can show the channel’s clean Playlist picture behind a template to check placement. The picture is silent. The checkerboard is the default and returns when the picture is unavailable.",
-              "ar": "يمكن عرض الصورة الأصلية لقائمة تشغيل القناة خلف القالب في PVW للتحقق من موضع الرسوم من دون صوت. الخلفية المربّعة هي الافتراضية وتظهر عند تعذّر عرض الصورة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "صدای خروجی برنامه",
-            "en": "Programme audio",
-            "ar": "صوت خرج البرنامج"
-          },
-          "items": [
-            {
-              "fa": "اگر Playout از قطع صدا پشتیبانی کند، اپراتور می‌تواند صدای اصلی لیست پخش را حتی در پریستی که تصویر لیست پخش را ندارد قطع کند. این تنظیم در فوکوس هم در دسترس است.",
-              "en": "With a compatible Playout, the operator can silence the original Playlist across presets and Focus, including a preset that does not show the Playlist picture.",
-              "ar": "مع نظام بث يدعم الكتم، يمكن للمشغّل إسكات خرج قائمة التشغيل الأصلي في الإعدادات المسبقة وأثناء التركيز، حتى عندما لا يعرض التخطيط صورة القائمة."
-            },
-            {
-              "fa": "با توقف یا پاک‌کردن آخرین چیدمان چندقابهٔ روی آنتن، صدای فهرست پخش که CG Control برای چیدمان‌ها قطع کرده بود خودکار برمی‌گردد. اگر صدا از قبل در Playout قطع بوده، همان وضعیت حفظ می‌شود.",
-              "en": "Stopping or clearing the last on-air multi-plate layout automatically restores Playlist audio muted by CG Control for those layouts. An earlier mute set in Playout stays in effect.",
-              "ar": "عند إيقاف آخر تخطيط متعدد الإطارات على البث أو مسحه، يعود تلقائيًا صوت قائمة التشغيل الذي كتمه CG Control أثناء عرض تلك التخطيطات. يبقى الكتم الذي كان مفعّلًا في Playout قبل ذلك."
-            },
-            {
-              "fa": "در مودال صدای قاب‌های زنده می‌توان سطح صدای خروجی اصلی فهرست پخش را تنظیم یا آن را قطع کرد. گزینهٔ قطع خودکار برای هر پریست و هر قاب در حالت فوکوس جداگانه قابل تنظیم است.",
-              "en": "Live plate audio also offers the original Playlist gain and mute controls. Automatic mute can be configured separately for each preset and focused plate.",
-              "ar": "تتضمن نافذة صوت الإطارات الحية تحكمًا بمستوى صوت خرج قائمة التشغيل الأصلي وكتمه. ويمكن ضبط الكتم التلقائي لكل إعداد مسبق ولكل إطار عند التركيز عليه."
-            },
-            {
-              "fa": "در پنجرهٔ صدای قاب‌های زنده، لیست پخش هم لغزندهٔ درصدی و دکمه‌های ON، OFF و SOLO دارد. ۱۰۰٪ سطح اصلی است. سولو کردن لیست پخش، قاب‌های همان چیدمان را بی‌صدا می‌کند و سولو کردن یک قاب، صدای لیست پخش را هم می‌بندد.",
-              "en": "The original Playlist now shares the live plate mixer with a percentage fader and ON, OFF and SOLO. 100% is unity. Soloing the Playlist silences the plates on that layout, and soloing a plate silences the Playlist too.",
-              "ar": "لقائمة التشغيل الأصلية منزلق نسبة مئوية وأزرار ON وOFF وSOLO في مازج الإطارات الحية. تعادل ١٠٠٪ المستوى الأصلي. يكتم التشغيل المنفرد للقائمة إطارات التخطيط، ويكتم التشغيل المنفرد لإطار صوت القائمة أيضاً."
-            }
-          ]
-        }
-      ],
-      "fixes": [
-        {
-          "title": {
-            "fa": "مرحله‌های شمارش معکوس در Designer",
-            "en": "Countdown steps in Designer",
-            "ar": "مراحل العدّ التنازلي في Designer"
-          },
-          "items": [
-            {
-              "fa": "پس از تغییر زمان یک مرحله، Designer آن را به ترتیب زمانی قرار می‌دهد تا مرحلهٔ صفر و مرحله‌های بعد از آن با ترتیب درست ذخیره شوند.",
-              "en": "Designer reorders a step when you change its time, so the zero step and later steps save in chronological order.",
-              "ar": "يعيد Designer ترتيب المرحلة عند تغيير وقتها، فتُحفظ مرحلة الصفر والمراحل اللاحقة بترتيب زمني."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "پیش‌نمایش، صدای قاب‌ها و میانبرهای CG Control",
-            "en": "CG Control preview, frame audio, and shortcuts",
-            "ar": "المعاينة وصوت الإطارات والاختصارات في CG Control"
-          },
-          "items": [
-            {
-              "fa": "ردیف لایه با آیکون بلندگو و نام قاب نشان می‌دهد صدای کدام قاب‌ها برای پخش فعال است.",
-              "en": "The layer row shows a speaker icon and the name of each frame whose programme audio is enabled.",
-              "ar": "يعرض صف الطبقة أيقونة مكبّر الصوت واسم كل إطار صوته مفعّل للبث."
-            },
-            {
-              "fa": "دکمه‌های ON و OFF صدای قاب را به‌تدریج وصل و قطع می‌کنند.",
-              "en": "The frame audio ON and OFF buttons fade sound in and out.",
-              "ar": "يرفع زرا ON وOFF صوت الإطار ويخفضانه تدريجيًا."
-            },
-            {
-              "fa": "هنگام بزرگ‌کردن و بازگرداندن پنجرهٔ PVW، شطرنجی و تصویر پیش‌نمایش همان لحظه با اندازهٔ پنجره هماهنگ می‌شوند.",
-              "en": "The preview and checkerboard fit the PVW window as soon as it is maximized or restored.",
-              "ar": "يتلاءم حجم المعاينة وخلفية مربعات الشفافية فور تكبير نافذة PVW أو استعادتها."
-            },
-            {
-              "fa": "می‌توانید ضبط میانبر را لغو کنید یا تغییر اعمال‌نشدهٔ یک خانه را جداگانه برگردانید.",
-              "en": "Cancel shortcut recording or undo an unapplied change in a single cell.",
-              "ar": "يمكن إلغاء تسجيل الاختصار أو التراجع عن تعديل غير مطبّق في خلية واحدة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "ظاهر و چیدمان رابط",
-            "en": "Interface layout and styling",
-            "ar": "مظهر الواجهة وتخطيطها"
-          },
-          "items": [
-            {
-              "fa": "در پنل ویژگی‌ها، بالای زمان‌بندی و دیگر بخش‌ها یک خط جداکننده دیده می‌شود و فاصلهٔ بخش‌های بسته یکسان است.",
-              "en": "Inspector dividers now include the line above Timing, with consistent spacing between collapsed sections.",
-              "ar": "تظهر في لوحة الخصائص فواصل موحّدة، بما فيها الفاصل فوق التوقيت، وتتساوى المسافات بين الأقسام المطوية."
-            },
-            {
-              "fa": "در CG Control، نوار ابزار لایه‌ها فضای کمتری می‌گیرد. در پنل ویژگی‌ها با عرض معمول، چهار دکمهٔ پریست در یک ردیف جا می‌شوند.",
-              "en": "The Layers toolbar leaves more room for layer rows. Four preset buttons now fit on one row in the Inspector at its usual width.",
-              "ar": "يشغل شريط أدوات الطبقات مساحة أقل، فتظهر صفوف أكثر. وعند عرض لوحة الخصائص المعتاد، تتّسع لِأربعة أزرار إعدادات مسبقة في صف واحد."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها، فیلدهایی که نمایش ارقامشان تابع زبان صفحه‌کلید است، هنگام تغییر زبان صفحه‌کلید ارقام جدید را با همان زبان وارد می‌کنند.",
-              "en": "Inspector fields set to follow the keyboard now use the active keyboard's digits as you type, including after switching input languages.",
-              "ar": "تستخدم الحقول المضبوطة على اتباع لغة لوحة المفاتيح في لوحة الخصائص أرقام اللغة النشطة أثناء الكتابة، حتى بعد تبديل اللغة."
-            },
-            {
-              "fa": "نام‌های بلند در ستون منبعِ فهرست قاب‌های زنده جا می‌گیرند. اگر Playout تغییر صدای لیست پخش را رد کند، سطح تأییدشده دوباره نمایش داده می‌شود.",
-              "en": "Long source names stay within the Live plates column. If Playout refuses a volume change, the Playlist fader returns to the last confirmed level.",
-              "ar": "تبقى أسماء المصادر الطويلة ضمن عمود الإطارات الحية. إذا رفض نظام البث تغيير مستوى الصوت، يعود منزلق القائمة إلى آخر مستوى مؤكّد."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها خط جداکننده در پایان هر بخش دیده می‌شود. فیلدهای بخش بازشده در هر سه زبان کمی از عنوان تورفتگی دارند.",
-              "en": "Expanded Inspector sections keep a single divider below their contents and indent the fields under their heading in all three languages.",
-              "ar": "يظهر فاصل واحد في نهاية كل قسم مفتوح من لوحة الخصائص، وتبدأ الحقول بمسافة بادئة تحت العنوان في اللغات الثلاث."
-            },
-            {
-              "fa": "در پنل ویژگی‌ها با عرض معمول، دکمه‌های ورق زدن، شمارهٔ صفحه و دکمهٔ «برو» در یک ردیف جا می‌گیرند، حتی وقتی کتاب بیش از صد صفحه دارد.",
-              "en": "In the default Inspector, Previous, the page number, Next and Go fit on one line, including in books with more than 100 pages.",
-              "ar": "في لوحة الخصائص بعرضها المعتاد، تظهر أزرار السابق والتالي والانتقال ورقم الصفحة في صف واحد، حتى في الكتب التي تتجاوز مئة صفحة."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "حرکت قاب‌های زنده",
-            "en": "Live frame movement",
-            "ar": "حركة الإطارات الحيّة"
-          },
-          "items": [
-            {
-              "fa": "در CG Designer، مجوز چیدمان خودکار قاب‌ها در تنظیمات همان پریست نمایش داده می‌شود. هر پریست مجوز مستقل خود را دارد.",
-              "en": "CG Designer shows the Auto layout permission in the Inspector for the individual preset it controls.",
-              "ar": "يعرض CG Designer إذن التخطيط التلقائي في لوحة خصائص الإعداد المسبق الذي ينطبق عليه."
-            },
-            {
-              "fa": "قاب‌های زندهٔ معمولی می‌توانند در مسیر حرکت روی آنتن از کنار یا پشت هم بگذرند، اگر در مبدأ و مقصد جدا باشند. تصویر و صدای ورودی‌ها در طول حرکت ادامه دارد.",
-              "en": "Ordinary live frames can cross during on-air motion when they start and finish apart. Their pictures and audio continue, and the lower native picture passes behind the upper one.",
-              "ar": "يمكن للإطارات الحيّة العادية أن تتقاطع أثناء الحركة على البث إذا كانت منفصلة في البداية والنهاية. يستمر عرض الصور والصوت، وتمرّ صورة الطبقة السفلى خلف صورة الطبقة العليا."
-            },
-            {
-              "fa": "هنگام جابه‌جایی و تغییر اندازهٔ متحرک، تایتل قاب و تصویر از زمان شروع مشترک استفاده می‌کنند. در Cut هم جای تایتل در هر دو گذر گرافیکی به‌روزرسانی می‌شود.",
-              "en": "During animated frame moves and resizes, the title and picture share a start time. Cut also updates the title position in both artwork passes.",
-              "ar": "عند نقل الإطار أو تغيير حجمه بالحركة، يبدأ العنوان والصورة في الوقت نفسه. يحدّث القطع المباشر موضع العنوان في مرحلتي عرض الرسوم."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "نصب و اجرای نخست",
-            "en": "Installation and first launch",
-            "ar": "التثبيت والتشغيل الأول"
-          },
-          "items": [
-            {
-              "fa": "نصب بی‌صدا بدون انتظار برای پنجرهٔ NDI به پایان می‌رسد. برای پیش‌نمایش مستقیم NDI می‌توانید نصاب NDI 6 Runtime.exe را بعداً از پوشهٔ resources برنامه اجرا کنید.",
-              "en": "Unattended setup finishes without waiting for an NDI dialog. To enable direct NDI preview later, run NDI 6 Runtime.exe from the application's resources folder.",
-              "ar": "يكتمل التثبيت غير التفاعلي دون انتظار نافذة NDI. لتفعيل المعاينة المباشرة لاحقًا، شغّل NDI 6 Runtime.exe من مجلد resources داخل مجلد تثبيت التطبيق."
-            },
-            {
-              "fa": "وقتی نصاب را با حساب معمولی اجرا می‌کنید، دکمهٔ «پایان» برنامه را با همان سطح دسترسی باز می‌کند.",
-              "en": "When you run Setup without elevation, Finish opens the application with the same permissions.",
-              "ar": "عند تشغيل برنامج التثبيت بصلاحيات عادية، يفتح زر «إنهاء» التطبيق بالصلاحيات نفسها."
-            }
-          ]
-        },
-        {
-          "title": {
-            "fa": "بازگشت صدای فهرست پخش",
-            "en": "Playlist audio restoration",
-            "ar": "استعادة صوت قائمة التشغيل"
-          },
-          "items": [
-            {
-              "fa": "پس از پاک‌کردن آخرین چیدمان، قطع صدای اعمال‌شده از CG Control آزاد می‌شود و سطح تنظیم‌شده، از جمله ۰ دسی‌بل، حفظ می‌شود.",
-              "en": "Clearing the final layout releases a mute set by CG Control and preserves the configured level, including 0 dB.",
-              "ar": "عند مسح آخر تخطيط، يُلغى الكتم الذي فعّله CG Control مع الاحتفاظ بالمستوى المضبوط، بما في ذلك 0 ديسيبل."
-            },
-            {
-              "fa": "هنگام تغییر پریست یا فوکوس، اگر تأیید وضعیت پخش دیر برسد، درخواست قطع خودکار پیگیری می‌شود. پس از توقف یا پاک کردن آخرین چیدمان، Bridge بازگشت صدایی را که خودش قطع کرده پیگیری می‌کند.",
-              "en": "Automatic mute now waits for confirmation when a preset or Focus changes during a playout update. After the last layout stops or clears, Bridge checks restoration of its own mute and retries if needed.",
-              "ar": "يتابع النظام طلب الكتم التلقائي إذا تأخر تأكيد البث عند تبديل الإعداد أو التركيز. وبعد إيقاف آخر تخطيط أو مسحه، يتحقق الجسر من رفع الكتم الذي فرضه ويعيد المحاولة عند الحاجة."
-            },
-            {
-              "en": "Playlist OFF and frame SOLO now send the configured Playlist level with the mute command. If a mixer command is refused, its message leaves the next frame’s controls accessible.",
-              "fa": "دکمهٔ OFF لیست پخش و دکمهٔ SOLO قاب، سطح تنظیم‌شدهٔ صدای لیست پخش را هم به Playout می‌فرستند. اگر فرمان پذیرفته نشود، پیام خطا روی کنترل‌های قاب بعدی نمی‌افتد.",
-              "ar": "يرسل زر OFF لقائمة التشغيل وزر SOLO للإطار مستوى الصوت المضبوط للقائمة مع أمر الكتم. عند رفض الأمر تبقى عناصر التحكم في الإطار التالي متاحة."
-            }
-          ]
-        }
-      ],
-      "planned": [
-        {
-          "fa": "پس از سوییچ پیاپی و راه‌اندازی دوبارهٔ Bridge، هشدار Route روی ایستگاه A/B بررسی شود. اگر برگشت، وضعیت لایه و مالکیت Bridge روی موتور فعال همان لحظه ثبت شود.",
-          "en": "Verify route notices on the A/B station after repeated preset changes and a Bridge-only restart. If the notice recurs, capture stage occupancy and Bridge ownership on the active engine.",
-          "ar": "تحقق من تنبيهات Route على محطة A/B بعد عدة تبديلات للإعدادات المسبقة وإعادة تشغيل Bridge وحده. إذا تكرر التنبيه، سجّل حالة الطبقة وملكية Bridge في المحرك الفعّال في الوقت نفسه."
-        },
-        {
-          "fa": "Focus، تغییر پریست و تصویر A/B را با نصاب ۱.۲.۱۳ روی ایستگاه بررسی کنید. هم‌زمانی محوشدن عنوان و تصویر در بیلد baf7c69a با آزمون کاربر تأیید شد.",
-          "en": "Verify Focus, preset changes and A/B pictures on the target station using 1.2.13. The operator confirmed synchronized caption and picture fades in build baf7c69a.",
-          "ar": "تحقق من التركيز وتبديل الإعدادات المسبقة وصور A/B على المحطة المستهدفة باستخدام 1.2.13. أكد المشغّل تزامن تلاشي العناوين والصور في البناء baf7c69a."
-        },
-        {
-          "fa": "آزمون نصب خودکار NDI Runtime روی رایانهٔ تازه و تأیید Linux E2E برای بیلد بعدی.",
-          "en": "Verify automatic NDI Runtime installation on a clean workstation and run Linux E2E for the next build.",
-          "ar": "تحقق من التثبيت التلقائي لـ NDI Runtime على محطة عمل نظيفة، وشغّل اختبارات Linux E2E للبناء القادم."
-        },
-        {
-          "fa": "روی خروجی PGM ایستگاه Playout، نمایش عنوان و شکل روی قاب، حفظ اتصال ورودی هنگام تغییر پریست، ماسک و Revert و پس‌زمینهٔ قاب بررسی شوند.",
-          "en": "On the target Playout PGM output, verify titles and shapes over live plates, preserved input assignments across presets, Mask and Revert, and plate fallback.",
-          "ar": "على خرج PGM لمحطة Playout المستهدفة، تحقق من عرض العناوين والأشكال فوق الإطارات الحية، وبقاء تعيينات الإدخال عند تبديل الإعدادات المسبقة، والقناع والتراجع والخلفية البديلة للإطار."
-        },
-        {
-          "fa": "تصویر، متر و شنود ورودی زنده در PVW و انتخاب‌گر ورودی روی ایستگاه Playout آزموده شوند. تغییر یا بستن پیش‌نمایش باید مستقل از PGM و Playlist بماند.",
-          "en": "Verify live picture, meter and optional sound in PVW and the source picker on the target station. Switching or closing a check must leave PGM and Playlist independent.",
-          "ar": "تحقق من الصورة الحية ومقياس الصوت والاستماع الاختياري في PVW ونافذة اختيار المصدر على المحطة المستهدفة. ينبغي أن يظل خرج PGM وقائمة التشغيل مستقلين عن تبديل المعاينة أو إغلاقها."
-        },
-        {
-          "fa": "تطابق برش انتخاب‌شده در Pan با فریم اول Take روی ایستگاه آزموده شود.",
-          "en": "Verify that the crop selected in PVW matches the first frame of Take on the station.",
-          "ar": "تحقق على المحطة من تطابق الاقتصاص المختار في PVW مع الإطار الأول بعد Take."
-        },
-        {
-          "fa": "نمایش هم‌زمان ورودی‌ها، Playlist و Media در PVW و بندانگشتی‌ها با حساب اپراتور روی 21.32 آزموده شود.",
-          "en": "Verify simultaneous live, Playlist and Media pictures in PVW and source pickers on 21.32 with an operator account.",
-          "ar": "تحقق من عرض الإدخالات الحيّة وPlaylist وMedia معًا في PVW والصور المصغّرة في نافذة اختيار المصدر بحساب مشغّل على 21.32."
-        },
-        {
-          "fa": "روی ایستگاه، تنظیم سطح صدای اصلی فهرست پخش و قطع و وصل آن را با قاب نمایان، پریست بدون آن قاب و فوکوس روی قابی دیگر بررسی کنید. با یک یا چند چیدمان روی آنتن، توقف و پاک‌کردن تکی و گروهی را هم بررسی کنید تا فقط قطع صدای CG Control بعد از آخرین چیدمان رفع شود. صدای کپی داخل قاب و دیگر منابع باید در وضعیت قبلی بماند.",
-          "en": "On the target station, verify original Playlist gain and mute with the frame visible, absent from a preset, and while focusing a different frame. Test individual and bulk Stop and Clear with one and multiple layouts. Only the CG Control mute should be released after the final layout. Check that the frame copy stays silent and other sources' audio is unchanged.",
-          "ar": "تحقق على المحطة المستهدفة من ضبط مستوى الصوت الأصلي لقائمة التشغيل وكتمه عند ظهور إطارها وغيابه عن إعداد مسبق وعند التركيز على إطار آخر. اختبر الإيقاف والمسح الفردي والجماعي مع تخطيط واحد وعدة تخطيطات. يجب أن ينتهي كتم CG Control فقط بعد آخر تخطيط، مع بقاء النسخة داخل الإطار مكتومة وأصوات المصادر الأخرى على حالها."
-        },
-        {
-          "fa": "مسیر Share را در چیدمان دو سروری با هویت سرویس Bridge و قاب‌های Crop edges را در PGM سرور هدف بررسی کنید.",
-          "en": "Verify the UNC share under the Bridge service identity and Crop edges in PGM on the target two-server station.",
-          "ar": "تحقق من مسار UNC المشترك بهوية خدمة Bridge على المحطة ذات الخادمين، ومن اقتصاص الحواف في خرج PGM."
-        },
-        {
-          "fa": "اگر وضعیت دکمهٔ Play دوباره با خروجی فرق داشت، لاگ Bridge و وضعیت لایه را در همان زمان ثبت کنید.",
-          "en": "If the Play indication differs from the output again, capture the contemporaneous Bridge log and layer state.",
-          "ar": "إذا اختلف مؤشر Play عن الخرج مجددًا، سجّل سجل Bridge وحالة الطبقة في الوقت نفسه."
-        },
-        {
-          "fa": "روی موتور مقصد، پس از جابه‌جایی و تغییر اندازهٔ قاب در Frames، هم‌ترازی تصویر، عنوان، ماسک و تصویر جایگزین را در Take و Update on air بررسی کنید.",
-          "en": "On the target engine, verify that picture, title, mask and fallback stay aligned on Take and Update on air after moving and resizing a frame.",
-          "ar": "على المحرك المستهدف، تحقق من تطابق مواضع الصورة والعنوان والقناع والخلفية البديلة عند Take وUpdate على البث بعد نقل إطار وتغيير حجمه."
-        },
-        {
-          "fa": "در صورت تکرار پیام روی لایه‌های ۱-۶۱، ۱-۶۶ یا ۱-۷۱، وضعیت لایه و مالکیت Bridge هم‌زمان از سرور فعال ایستگاه ثبت شود.",
-          "en": "If the notice recurs on layers 1-61, 1-66 or 1-71, capture layer occupancy and Bridge ownership together on the active station engine.",
-          "ar": "إذا تكرر التنبيه على الطبقات 1-61 أو 1-66 أو 1-71، سجّل حالة الطبقة وملكية Bridge معًا على المحرك الفعّال في المحطة."
-        }
-      ],
       "downloadBaseUrl": null
     },
     {
