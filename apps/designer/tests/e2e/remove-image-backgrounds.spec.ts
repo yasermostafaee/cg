@@ -156,6 +156,187 @@ async function downloadPreparedPng(page: Page, dialog: Locator, filename: string
 }
 
 test.describe('D-224 — remove a shared image background', () => {
+  test('fits presets inside the crop and locks a custom ratio for fields and corner drags', async ({
+    app,
+    page,
+  }) => {
+    await app.newProject('Crop ratio');
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [await fixture(page, 'crop.png', 240, 160)]);
+    const dialog = await openBackgroundTool(page, selection);
+    const crop = dialog.getByRole('checkbox', { name: 'Crop', exact: true });
+    const ratio = dialog.getByRole('combobox', { name: 'Aspect ratio', exact: true });
+    const keep = dialog.getByRole('checkbox', { name: 'Keep', exact: true });
+    const reset = dialog.getByRole('button', { name: 'Reset crop', exact: true });
+    const x = dialog.getByLabel('Crop X', { exact: true });
+    const y = dialog.getByLabel('Crop Y', { exact: true });
+    const w = dialog.getByLabel('Crop W', { exact: true });
+    const h = dialog.getByLabel('Crop H', { exact: true });
+    const result = dialog.getByRole('img', { name: 'Transparent preview' });
+    async function expectCrop(left: number, top: number, width: number, height: number) {
+      await expect(x).toHaveValue(String(left));
+      await expect(y).toHaveValue(String(top));
+      await expect(w).toHaveValue(String(width));
+      await expect(h).toHaveValue(String(height));
+      await expect(result).toHaveAttribute('width', String(width));
+      await expect(result).toHaveAttribute('height', String(height));
+    }
+    async function expectFullFrame() {
+      await expect(keep).not.toBeChecked();
+      await expect(ratio.locator('option:checked')).toHaveText('Free');
+      await expectCrop(0, 0, 240, 160);
+    }
+    await crop.check();
+    await expectFullFrame();
+    await expect(ratio.getByRole('option')).toHaveText([
+      'Free',
+      'Original',
+      '1:1',
+      '16:9',
+      '9:16',
+      '4:3',
+      '3:4',
+    ]);
+    for (const [label, left, top, width, height] of [
+      ['1:1', 40, 0, 160, 160],
+      ['9:16', 75, 0, 90, 160],
+      ['3:4', 60, 0, 120, 160],
+    ] as const) {
+      await ratio.selectOption({ label });
+      await expect(keep).toBeChecked();
+      await expectCrop(left, top, width, height);
+      await reset.click();
+      await expectFullFrame();
+    }
+    await w.fill('160');
+    await h.fill('120');
+    await x.fill('24');
+    await y.fill('16');
+    await ratio.selectOption({ label: '16:9' });
+    await expect(keep).toBeChecked();
+    await expectCrop(24, 31, 160, 90);
+    await ratio.selectOption({ label: '4:3' });
+    await expectCrop(44, 31, 120, 90);
+    await ratio.selectOption({ label: 'Original' });
+    await expect(keep).toBeChecked();
+    await expectCrop(44, 36, 120, 80);
+
+    await ratio.selectOption({ label: 'Free' });
+    await expect(keep).not.toBeChecked();
+    await w.fill('160');
+    await expectCrop(44, 36, 160, 80);
+    await keep.check();
+    await expect(ratio.locator('option:checked')).toHaveText('Custom');
+    await expectCrop(44, 36, 160, 80);
+    await w.fill('120');
+    await expect(h).toHaveValue('60');
+    await h.fill('70');
+    await expect(w).toHaveValue('140');
+    await x.fill('20');
+    await y.fill('30');
+    await expectCrop(20, 30, 140, 70);
+
+    // Drag off the diagonal. The lower right corner stays at (160, 100).
+    const corner = await dialog.getByTestId('image-crop-handle-nw').boundingBox();
+    if (!corner) throw new Error('Missing upper left crop handle');
+    const startX = corner.x + corner.width / 2;
+    const startY = corner.y + corner.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 40, startY + 8, { steps: 6 });
+    await page.mouse.up();
+    const width = Number(await w.inputValue());
+    const height = Number(await h.inputValue());
+    expect(width).toBeLessThan(140);
+    expect(height).toBeLessThan(70);
+    expect(Math.abs(width - height * 2)).toBeLessThanOrEqual(1);
+    await expectCrop(160 - width, 100 - height, width, height);
+    await keep.uncheck();
+    await expect(ratio.locator('option:checked')).toHaveText('Free');
+    await h.fill('30');
+    await expect(w).toHaveValue(String(width));
+    await keep.check();
+    await crop.uncheck();
+    await expect(result).toHaveAttribute('width', '240');
+    await expect(result).toHaveAttribute('height', '160');
+    await crop.check();
+    await expectFullFrame();
+  });
+
+  test('keeps the crop pixel ratio across frame shapes and leaves the colour area independent', async ({
+    app,
+    page,
+  }) => {
+    await app.newProject('Locked square batch');
+    const first = await fixture(page, 'detail-01.png', 240, 160);
+    const second = await fixture(page, 'detail-02.png', 480, 160);
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [first, second]);
+    const dialog = await openBackgroundTool(page, selection);
+    const result = dialog.getByRole('img', { name: 'Transparent preview' });
+    const ratio = dialog.getByRole('combobox', { name: 'Aspect ratio', exact: true });
+    const keep = dialog.getByRole('checkbox', { name: 'Keep', exact: true });
+    await dialog.getByRole('checkbox', { name: 'Crop', exact: true }).check();
+    await ratio.selectOption({ label: '1:1' });
+    await dialog.getByLabel('Crop W', { exact: true }).fill('80');
+    await dialog.getByLabel('Crop X', { exact: true }).fill('40');
+    await dialog.getByLabel('Crop Y', { exact: true }).fill('32');
+    await enterColour(page, dialog, 'FF0000');
+    await dialog.getByRole('button', { name: 'Limit to area' }).click();
+    const original = dialog.getByTestId('original-preview-frame').locator('canvas');
+    const box = await original.boundingBox();
+    if (!box) throw new Error('Missing area drawing surface');
+    await page.mouse.move(box.x + 55, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 95, box.y + 65, { steps: 6 });
+    await page.mouse.up();
+    async function expectArea(scaleX: number) {
+      await expect(dialog.getByLabel('Area X', { exact: true })).toHaveValue(String(55 * scaleX));
+      await expect(dialog.getByLabel('Area Y', { exact: true })).toHaveValue('30');
+      await expect(dialog.getByLabel('Area W', { exact: true })).toHaveValue(String(40 * scaleX));
+      await expect(dialog.getByLabel('Area H', { exact: true })).toHaveValue('35');
+      await dialog.getByRole('button', { name: 'Done editing area' }).click();
+    }
+    async function expectSquare(left: number) {
+      await expect(keep).toBeChecked();
+      await expect(ratio.locator('option:checked')).toHaveText('1:1');
+      await expect(dialog.getByLabel('Crop X', { exact: true })).toHaveValue(String(left));
+      await expect(dialog.getByLabel('Crop Y', { exact: true })).toHaveValue('32');
+      await expect(dialog.getByLabel('Crop W', { exact: true })).toHaveValue('80');
+      await expect(dialog.getByLabel('Crop H', { exact: true })).toHaveValue('80');
+      await expect(result).toHaveAttribute('width', '80');
+      await expect(result).toHaveAttribute('height', '80');
+    }
+    await expectArea(1);
+    await expectSquare(40);
+    await expect.poll(() => alpha(result, 0, 0)).toBe(255);
+    await expect.poll(() => alpha(result, 20, 0)).toBe(0);
+    await dialog.getByRole('button', { name: 'Next frame', exact: true }).click();
+    // A twice-as-wide frame maps the centre to x = 160. Only the colour area doubles in width.
+    await expectSquare(120);
+    await expect.poll(() => alpha(result, 0, 0)).toBe(0);
+    await expect.poll(() => alpha(result, 75, 0)).toBe(255);
+    await dialog.getByRole('button', { name: 'Edit area' }).click();
+    await expectArea(2);
+    await expectSquare(120);
+    await preparePng(page, dialog);
+    const firstPng = await downloadPreparedPng(page, dialog, first.name);
+    const secondPng = await downloadPreparedPng(page, dialog, second.name);
+    expect(await pngPixels(page, firstPng)).toMatchObject({
+      width: 80,
+      height: 80,
+      origin: [255, 0, 0, 255],
+    });
+    expect(await pngPixels(page, secondPng)).toMatchObject({
+      width: 80,
+      height: 80,
+      origin: [0, 0, 0, 0],
+    });
+    await dialog.getByRole('button', { name: 'First frame', exact: true }).click();
+    await expectSquare(40);
+    await expect(dialog.getByRole('button', { name: 'Import images' })).toBeEnabled();
+  });
+
   test('zooms and scrolls the cropped result independently while keeping the prepared PNG', async ({
     app,
     page,
@@ -169,8 +350,12 @@ test.describe('D-224 — remove a shared image background', () => {
     const resultFrame = dialog.getByTestId('result-preview-frame');
     const original = sourceFrame.locator('canvas');
     const result = resultFrame.getByRole('img', { name: 'Transparent preview' });
-    const sourceZoom = dialog.getByRole('group', { name: 'Original zoom', exact: true });
-    const resultZoom = dialog.getByRole('group', { name: 'Result zoom', exact: true });
+    const sourceZoom = dialog
+      .locator('figure:has([data-testid="original-preview-frame"]) figcaption')
+      .getByRole('group', { name: 'Original zoom', exact: true });
+    const resultZoom = dialog
+      .locator('figure:has([data-testid="result-preview-frame"]) figcaption')
+      .getByRole('group', { name: 'Result zoom', exact: true });
     const zoomIn = resultZoom.getByRole('button', { name: 'Zoom result in', exact: true });
     const zoomOut = resultZoom.getByRole('button', { name: 'Zoom result out', exact: true });
     const geometry = () =>
@@ -181,6 +366,17 @@ test.describe('D-224 — remove a shared image background', () => {
     await expect(resultZoom.getByText('Fit', { exact: true })).toBeVisible();
     await expect(result).toHaveAttribute('width', '640');
     const initial = await geometry();
+    for (const [frame, controls] of [
+      [sourceFrame, sourceZoom],
+      [resultFrame, resultZoom],
+    ] as const) {
+      const image = await frame.boundingBox();
+      const zoom = await controls.boundingBox();
+      if (!image || !zoom) throw new Error('Missing preview or its zoom controls');
+      expect(zoom.y + zoom.height).toBeLessThanOrEqual(image.y);
+      expect(zoom.x + zoom.width / 2).toBeGreaterThan(image.x);
+      expect(zoom.x + zoom.width / 2).toBeLessThan(image.x + image.width);
+    }
     const fit = await original.boundingBox();
     if (!fit) throw new Error('The original image is missing');
     await zoomIn.click();

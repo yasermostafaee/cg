@@ -14,7 +14,7 @@ The color picker SHALL contain an **Eyedropper** toggle that starts off each tim
 
 The editor SHALL keep the **Preview frame** filename selector and provide **First frame**, **Previous frame** and **Next frame** icon buttons with matching tooltips alongside it. The editor SHALL show the one-based frame position and total. Navigation SHALL stop at the ends of the selection.
 
-The original and result previews SHALL each support independent magnification and scrolling inside fixed frames. The **Result zoom** group SHALL expose **Zoom result in** and **Zoom result out** icon buttons and show the current level. Zooming SHALL affect only the selected view.
+The original and result previews SHALL each support independent magnification and scrolling inside fixed frames. Each figure caption SHALL contain the zoom controls directly above its own preview. The **Result zoom** group SHALL expose **Zoom result in** and **Zoom result out** icon buttons and show the current level. Zooming SHALL affect only the selected view.
 
 #### Scenario: Identify the selected images before removing backgrounds
 
@@ -121,6 +121,8 @@ The original and result previews SHALL each support independent magnification an
 
 #### Scenario: Magnify inside either preview
 
+- **WHEN** the editor shows the original and the result
+- **THEN** each figure caption places its zoom buttons and level directly above the image they control
 - **WHEN** the author changes zoom with or without a crop
 - **THEN** the two preview frames keep their positions and equal dimensions throughout zoom changes
 - **AND** each image magnifies and scrolls within its own frame independently
@@ -198,11 +200,44 @@ For **Connected to edges**, each entry SHALL independently use the full source i
 
 The editor SHALL offer a **Crop** option with a movable and resizable rectangle over the original
 preview, pixel controls for its position and size, and a **Reset crop** action. The processed
-preview SHALL show the cropped result. The chosen rectangle SHALL be relative to the source
-dimensions, so the same crop applies across frames of different sizes. During export, any
+preview SHALL show the cropped result. In **Free** mode, the chosen rectangle SHALL use the
+same relative source coordinates across frames of different sizes. During export, any
 background removal SHALL run against the full image before cropping. The crop SHALL keep the
 source pixel scale. **Remove matching colour** SHALL be enabled initially and can be turned off
 to crop without keying.
+
+The **Aspect ratio** selector SHALL offer **Free**, **Original**, **1:1**, **16:9**, **9:16**, **4:3** and **3:4**. **Keep** SHALL lock the current crop's width-to-height ratio in pixels. A captured ratio outside the presets SHALL display **Custom**. A locked crop SHALL preserve its relative center and fit its pixel ratio within the mapped crop on each frame, subject to whole-pixel rounding. The lock SHALL leave **Limit to area** rectangles independent.
+
+#### Scenario: Fit an aspect ratio inside the current crop
+
+- **WHEN** the author enables **Crop**
+- **THEN** the full frame starts at **Free** with **Keep** unchecked
+- **WHEN** the author chooses a ratio preset, including **Original** for the current source frame's pixel ratio
+- **THEN** **Keep** is checked and the crop becomes the largest centered rectangle with that ratio inside the current crop
+
+#### Scenario: Lock the current crop and adjust it
+
+- **WHEN** the author checks **Keep** on a free crop
+- **THEN** the current rectangle stays in place and the chosen pixel ratio is locked, showing **Custom** for a non-preset ratio
+- **WHEN** the author resizes a corner
+- **THEN** the opposite corner stays fixed and the crop keeps its ratio inside the image
+- **WHEN** the author changes W or H
+- **THEN** the other dimension follows the ratio while X and Y edits only move the crop
+- **WHEN** the author clears **Keep** or chooses **Free**
+- **THEN** width and height can change independently
+
+#### Scenario: Keep a locked pixel ratio across frame sizes
+
+- **WHEN** the author previews and prepares images of different proportions with a locked crop
+- **THEN** each frame uses the mapped relative center and a fitted rectangle with the locked pixel ratio, allowing for whole-pixel rounding
+- **AND** the processed preview and PNGs use the same bounds at source pixel scale
+- **AND** the crop lock leaves each color's **Limit to area** rectangle unchanged
+
+#### Scenario: Reset or disable the crop
+
+- **WHEN** the author selects **Reset crop** or turns off **Crop**
+- **THEN** the full frame is restored and the ratio lock is cleared
+- **AND** the next crop starts at **Free** with **Keep** unchecked
 
 #### Scenario: Align the reset action with the crop inputs
 
@@ -220,7 +255,7 @@ to crop without keying.
 
 #### Scenario: Apply one crop to differently sized frames
 
-- **WHEN** the author chooses a crop rectangle and previews a different frame
+- **WHEN** the author chooses a free crop rectangle and previews a different frame
 - **THEN** the rectangle covers the same relative region of that frame
 - **AND** each PNG contains that region at its original pixel scale
 

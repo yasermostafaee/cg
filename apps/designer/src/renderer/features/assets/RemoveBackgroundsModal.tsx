@@ -41,14 +41,23 @@ import {
 } from './background-frames.js';
 import { keyBackground, type BackgroundKey, type BackgroundPalette } from './background-key.js';
 import { findImageSequences } from './image-sequence.js';
-import { clampCrop, type CropRect } from './video-convert-args.js';
+import type { CropRect } from './video-convert-args.js';
+import {
+  CROP_RATIOS,
+  changeCropRatio,
+  editCrop,
+  imageCropBounds,
+  moveCrop,
+  normalizedCrop,
+  type CropDragMode,
+  type ImageCrop,
+} from './image-crop.js';
 import { cropHandle, cropRect } from './VideoImportModal.css.js';
 import * as s from './RemoveBackgroundsModal.css.js';
 
 const PREVIEW_SIZE = 640;
 const FULL_CROP: BackgroundCrop = { left: 0, top: 0, width: 1, height: 1 };
 const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
-type CropDragMode = 'move' | (typeof CROP_CORNERS)[number];
 type KeyOptions = Omit<BackgroundKey, 'color'>;
 interface Swatch {
   id: number;
@@ -81,26 +90,6 @@ function paint(canvas: HTMLCanvasElement | null, frame: ImageData): void {
   canvas.getContext('2d')?.putImageData(frame, 0, 0);
 }
 
-function moveCrop(
-  rect: CropRect,
-  mode: CropDragMode,
-  dx: number,
-  dy: number,
-  sourceWidth: number,
-  sourceHeight: number,
-): CropRect {
-  if (mode === 'move') return { ...rect, x: rect.x + dx, y: rect.y + dy };
-  const right = rect.x + rect.width;
-  const bottom = rect.y + rect.height;
-  const west = mode === 'nw' || mode === 'sw';
-  const north = mode === 'nw' || mode === 'ne';
-  const x = west ? Math.min(right - 1, Math.max(0, rect.x + dx)) : rect.x;
-  const y = north ? Math.min(bottom - 1, Math.max(0, rect.y + dy)) : rect.y;
-  const nextRight = west ? right : Math.min(sourceWidth, Math.max(x + 1, right + dx));
-  const nextBottom = north ? bottom : Math.min(sourceHeight, Math.max(y + 1, bottom + dy));
-  return { x, y, width: nextRight - x, height: nextBottom - y };
-}
-
 function PreviewZoom({
   result = false,
   level,
@@ -116,31 +105,28 @@ function PreviewZoom({
   const outLabel = result ? 'Zoom result out' : 'Zoom out';
   const inLabel = result ? 'Zoom result in' : 'Zoom in';
   return (
-    <div className={s.field}>
-      <span className={s.meta}>{label}</span>
-      <div className={s.actions} role="group" aria-label={label}>
-        <Control
-          variant="secondary"
-          aria-label={outLabel}
-          title={outLabel}
-          disabled={busy || level === 1}
-          onClick={() => onChange(level / 2)}
-        >
-          <Icon icon={ZoomOut} size={16} />
-        </Control>
-        <span className={s.zoomLevel} aria-live="polite">
-          {level === 1 ? 'Fit' : String(level) + '×'}
-        </span>
-        <Control
-          variant="secondary"
-          aria-label={inLabel}
-          title={inLabel}
-          disabled={busy || level === 4}
-          onClick={() => onChange(level * 2)}
-        >
-          <Icon icon={ZoomIn} size={16} />
-        </Control>
-      </div>
+    <div className={s.zoomControls} role="group" aria-label={label}>
+      <Control
+        variant="secondary"
+        aria-label={outLabel}
+        title={outLabel}
+        disabled={busy || level === 1}
+        onClick={() => onChange(level / 2)}
+      >
+        <Icon icon={ZoomOut} size={16} />
+      </Control>
+      <span className={s.zoomLevel} aria-live="polite">
+        {level === 1 ? 'Fit' : String(level) + '×'}
+      </span>
+      <Control
+        variant="secondary"
+        aria-label={inLabel}
+        title={inLabel}
+        disabled={busy || level === 4}
+        onClick={() => onChange(level * 2)}
+      >
+        <Icon icon={ZoomIn} size={16} />
+      </Control>
     </div>
   );
 }
@@ -178,7 +164,10 @@ export function RemoveBackgroundsModal({
   const [activeIndex, setActiveIndex] = useState(-1);
   const nextId = useRef(0);
   const activeChip = useRef<HTMLButtonElement>(null);
-  const [picker, setPicker] = useState<{ mode: 'add' | 'edit'; sampling: boolean } | null>(null);
+  const [picker, setPicker] = useState<{
+    mode: 'add' | 'edit';
+    sampling: boolean;
+  } | null>(null);
   const adding = picker?.mode === 'add';
   const colour = adding ? undefined : colours[activeIndex];
   const hex = colour?.hex ?? null;
@@ -196,13 +185,15 @@ export function RemoveBackgroundsModal({
   const options = colour?.settings ?? shared;
   const { tolerance, softness, connectedToEdges } = options;
   const [removeMatchingColour, setRemoveMatchingColour] = useState(true);
-  const [crop, setCrop] = useState<BackgroundCrop | null>(null);
+  const [crop, setCrop] = useState<ImageCrop | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [prepared, setPrepared] = useState<PreparedBackgroundImages | null>(null);
   const [importing, setImporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [outputNotice, setOutputNotice] = useState<string | null>(null);
   const original = useRef<HTMLCanvasElement>(null);
+  const pixelFields = useRef<HTMLDivElement>(null);
+  const aspectRatioId = useId();
   const result = useRef<HTMLCanvasElement>(null);
   const operation = useRef<AbortController | null>(null);
   const cropDrag = useRef<{
@@ -228,11 +219,28 @@ export function RemoveBackgroundsModal({
       findImageSequences(prepared.images).sequences.some((seq) => seq.frames.length >= 2),
     [prepared],
   );
-  const selection = editingArea ? region : crop;
   const sourceRect =
-    preview !== null && (selection !== null || editingArea)
-      ? backgroundCropBounds(preview.width, preview.height, selection)
-      : null;
+    preview === null
+      ? null
+      : editingArea
+        ? backgroundCropBounds(preview.width, preview.height, region)
+        : crop === null
+          ? null
+          : imageCropBounds(preview.width, preview.height, crop);
+  const selection = editingArea
+    ? region
+    : preview === null || sourceRect === null
+      ? null
+      : normalizedCrop(
+          {
+            x: sourceRect.left,
+            y: sourceRect.top,
+            width: sourceRect.width,
+            height: sourceRect.height,
+          },
+          preview.width,
+          preview.height,
+        );
   const settings = useMemo<BackgroundPalette | null>(() => {
     if (!removeMatchingColour || colours.length === 0) return null;
     return { ...shared, colors: colours.map(colourKey) };
@@ -337,7 +345,7 @@ export function RemoveBackgroundsModal({
   useLayoutEffect(() => {
     const canvas = result.current;
     if (processed === null || canvas === null) return;
-    const bounds = backgroundCropBounds(processed.width, processed.height, crop);
+    const bounds = imageCropBounds(processed.width, processed.height, crop);
     canvas.width = bounds.width;
     canvas.height = bounds.height;
     canvas.style.width = `min(${100 * resultZoom}cqw, ${(100 * resultZoom * bounds.width) / bounds.height}cqh)`;
@@ -395,7 +403,7 @@ export function RemoveBackgroundsModal({
     setZoom(next);
   }
 
-  function applyCrop(next: BackgroundCrop | null): void {
+  function applyCrop(next: ImageCrop | null): void {
     invalidateOutput();
     setCrop(next);
   }
@@ -435,25 +443,27 @@ export function RemoveBackgroundsModal({
 
   function commitPixelRect(next: Partial<CropRect>): void {
     if (previewPending || preview === null || sourceRect === null) return;
-    const nextCrop = clampCrop(
+    const nextCrop = editCrop(
       {
         x: sourceRect.left,
         y: sourceRect.top,
         width: sourceRect.width,
         height: sourceRect.height,
-        ...next,
       },
+      next,
       preview.width,
       preview.height,
+      editingArea ? undefined : crop?.lock?.ratio,
     );
-    const normalized = {
-      left: nextCrop.x / preview.width,
-      top: nextCrop.y / preview.height,
-      width: nextCrop.width / preview.width,
-      height: nextCrop.height / preview.height,
-    };
+    const normalized = normalizedCrop(nextCrop, preview.width, preview.height);
     if (editingArea) changeArea(normalized);
-    else applyCrop(normalized);
+    else applyCrop(crop?.lock ? { ...normalized, lock: crop.lock } : normalized);
+  }
+
+  // A focused number input keeps its edit buffer until blur. Settle that
+  // buffer before a gesture or a preset changes the same coordinates.
+  function finishPixelEdit(): void {
+    pixelFields.current?.querySelector<HTMLInputElement>('input:focus')?.blur();
   }
 
   function beginDrag(event: PointerEvent<HTMLSpanElement>, mode: CropDragMode | 'draw'): void {
@@ -472,6 +482,7 @@ export function RemoveBackgroundsModal({
       return;
     event.preventDefault();
     event.stopPropagation();
+    finishPixelEdit();
     event.currentTarget.setPointerCapture(event.pointerId);
     cropDrag.current = {
       pointerId: event.pointerId,
@@ -523,6 +534,7 @@ export function RemoveBackgroundsModal({
         dy * drag.scaleY,
         preview.width,
         preview.height,
+        editingArea ? undefined : crop?.lock?.ratio,
       ),
     );
   }
@@ -746,8 +758,6 @@ export function RemoveBackgroundsModal({
                   ))}
                 </div>
               </div>
-              <PreviewZoom level={zoom} busy={busy} onChange={changeZoom} />
-              <PreviewZoom result level={resultZoom} busy={busy} onChange={changeResultZoom} />
             </div>
             <div className={s.actions}>
               <label className={s.toggle}>
@@ -776,6 +786,60 @@ export function RemoveBackgroundsModal({
                 />
                 Crop
               </label>
+              {crop !== null && preview !== null && (
+                <>
+                  <label className={s.toggle} htmlFor={aspectRatioId}>
+                    <span>Aspect ratio</span>
+                    <span className={s.ratioChoice}>
+                      <Select
+                        id={aspectRatioId}
+                        aria-label="Aspect ratio"
+                        disabled={busy || previewPending || editingArea}
+                        value={crop.lock?.label ?? 'Free'}
+                        onChange={(event) => {
+                          finishPixelEdit();
+                          applyCrop(
+                            changeCropRatio(
+                              crop,
+                              event.target.value,
+                              preview.width,
+                              preview.height,
+                            ),
+                          );
+                        }}
+                      >
+                        <option>Free</option>
+                        <option>Original</option>
+                        {CROP_RATIOS.map(([name]) => (
+                          <option key={name}>{name}</option>
+                        ))}
+                        {crop.lock?.label === 'Custom' && <option>Custom</option>}
+                      </Select>
+                    </span>
+                  </label>
+                  <label
+                    className={s.toggle}
+                    title="Keep the current width-to-height ratio when resizing the crop"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={crop.lock !== undefined}
+                      disabled={busy || previewPending || editingArea}
+                      onChange={(event) =>
+                        applyCrop(
+                          changeCropRatio(
+                            crop,
+                            event.target.checked ? 'Custom' : 'Free',
+                            preview.width,
+                            preview.height,
+                          ),
+                        )
+                      }
+                    />
+                    Keep
+                  </label>
+                </>
+              )}
             </div>
             {preview !== null && (
               <div className={s.comparison} aria-busy={previewPending}>
@@ -786,6 +850,7 @@ export function RemoveBackgroundsModal({
                       : sampling
                         ? 'Original · click to sample a colour'
                         : 'Original'}
+                    <PreviewZoom level={zoom} busy={busy} onChange={changeZoom} />
                   </figcaption>
                   <div className={s.frame} data-testid="original-preview-frame" ref={originalFrame}>
                     <div className={s.sourceScroll}>
@@ -905,6 +970,12 @@ export function RemoveBackgroundsModal({
                         <Icon icon={Grid2X2} size={15} />
                       </Control>
                     </div>
+                    <PreviewZoom
+                      result
+                      level={resultZoom}
+                      busy={busy}
+                      onChange={changeResultZoom}
+                    />
                   </figcaption>
                   <div
                     className={s.frame}
@@ -933,7 +1004,7 @@ export function RemoveBackgroundsModal({
               <span role="status">Reading preview…</span>
             )}
             {preview !== null && sourceRect !== null && (
-              <div className={s.cropFields}>
+              <div ref={pixelFields} className={s.cropFields}>
                 {(
                   [
                     ['X', 'x', sourceRect.left, 0, preview.width - 1],
@@ -1044,7 +1115,9 @@ export function RemoveBackgroundsModal({
                       disabled={busy || colour === undefined}
                       title="Use separate tolerance, edge softness and removal scope for this colour"
                       onClick={() =>
-                        updateColour({ settings: options === shared ? { ...shared } : null })
+                        updateColour({
+                          settings: options === shared ? { ...shared } : null,
+                        })
                       }
                     >
                       <Icon icon={options === shared ? Square : SquareCheck} size={14} />
@@ -1121,7 +1194,9 @@ export function RemoveBackgroundsModal({
                       value={connectedToEdges ? 'edges' : 'all'}
                       disabled={busy}
                       onChange={(event) =>
-                        changeOptions({ connectedToEdges: event.target.value === 'edges' })
+                        changeOptions({
+                          connectedToEdges: event.target.value === 'edges',
+                        })
                       }
                     >
                       <option value="edges">Connected to edges</option>

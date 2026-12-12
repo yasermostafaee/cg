@@ -8,6 +8,7 @@ import {
   type BackgroundPalette,
 } from './background-key.js';
 import { MAX_NORMALIZATION_FRAME_PIXELS } from './image-sequence.js';
+import { imageCropBounds, type ImageCrop } from './image-crop.js';
 
 export { backgroundCropBounds, type BackgroundCrop };
 
@@ -91,7 +92,7 @@ export async function exportBackgroundFrames(
   config: BackgroundKey | BackgroundPalette | null,
   onProgress: (completed: number) => void,
   signal: AbortSignal,
-  crop: BackgroundCrop | null = null,
+  crop: ImageCrop | null = null,
 ): Promise<PreparedBackgroundImages> {
   if (files.length === 0) throw new Error('Choose at least one PNG, JPEG or WebP image.');
   signal.throwIfAborted();
@@ -125,7 +126,7 @@ export async function exportBackgroundFrames(
       signal.throwIfAborted();
       if (config !== null) keyBackground(frame.data, frame.width, frame.height, config);
       // Key the original perimeter first. Cropping must not turn a protected island into a border.
-      const bounds = backgroundCropBounds(frame.width, frame.height, crop);
+      const bounds = imageCropBounds(frame.width, frame.height, crop);
       canvas.width = bounds.width;
       canvas.height = bounds.height;
       context.putImageData(
@@ -164,5 +165,8 @@ export async function exportBackgroundFrames(
     buffer instanceof ArrayBuffer
       ? new Uint8Array(buffer, byteOffset, byteLength)
       : archive.slice();
-  return { images, archive: new Blob([blobBytes], { type: 'application/zip' }) };
+  return {
+    images,
+    archive: new Blob([blobBytes], { type: 'application/zip' }),
+  };
 }

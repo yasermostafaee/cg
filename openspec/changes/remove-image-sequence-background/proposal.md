@@ -15,11 +15,12 @@ Image sequences often share background colors. Preparing each frame separately t
 - Use the full source image to test edge connectivity separately for each color. Apply the strongest eligible removal once per pixel before cropping.
 - Explain the active removal scope and offer **Use all matching pixels** when a sample is enclosed.
 - Retain the **Preview frame** filename selector and add icons to step forward, step back and return to the first frame with the current position visible.
-- Provide **Zoom in** and **Zoom out** icons and show the current magnification of the original preview.
+- Place the separate zoom icons and magnification level in each caption directly above the preview they control.
 - Give the result independent zoom and scrolling so authors can inspect a cropped or transparent detail while keeping the original view in place.
 - Let the author inspect transparency against a solid color or checkerboard behind the result without affecting sampling or PNG output.
 - Keep both preview frames aligned and stationary when zooming or browsing images.
 - Offer an optional crop shared across the selected frames, with color removal optional.
+- Add **Aspect ratio** presets and a **Keep** checkbox to lock the current crop proportions across resize gestures, numeric edits and frames with different sizes. Keep color areas independent.
 - Align **Reset crop** with the pixel inputs and keep the editor open when Escape dismisses the color picker.
 - Prepare the PNG batch locally, then import those images into Project Assets, use a numbered sequence for video, or download the PNGs as a ZIP.
 

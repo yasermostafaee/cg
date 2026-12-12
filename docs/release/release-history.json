@@ -718,9 +718,14 @@
               "ar": "افحص الشفافية بعرض النتيجة فوق لون موحّد أو خلفية مربّعة. تحتفظ صور PNG الجاهزة بشفافيتها الأصلية."
             },
             {
-              "fa": "با آیکون‌های زوم، تصویر اصلی را تا چهار برابر بزرگ کنید. اندازهٔ هر دو قاب ثابت می‌ماند و Reset crop با کادرهای برش هم‌تراز است. اگر در حالت Connected to edges رنگ انتخابی به لبهٔ تصویر راه نداشته باشد، می‌توانید با یک کلیک آن رنگ را در محدودهٔ تعیین‌شده حذف کنید.",
-              "en": "Zoom the original image up to 4× while both preview frames stay fixed. Reset crop aligns with the crop inputs. If Connected to edges protects the sampled area, one click removes matching pixels within the chosen area.",
-              "ar": "كبّر الصورة الأصلية حتى 4× مع ثبات إطارَي المعاينة. يظهر زر Reset crop بمحاذاة حقول الاقتصاص. إذا أبقى وضع Connected to edges المنطقة المختارة، يمكنك إزالة اللون المطابق داخل المنطقة المحدّدة بنقرة واحدة."
+              "fa": "بالای هر پیش‌نمایش، با دکمه‌های زوم همان تصویر را تا چهار برابر بزرگ کنید. اندازهٔ هر دو قاب ثابت می‌ماند. اگر در حالت Connected to edges رنگ انتخابی به لبهٔ تصویر راه نداشته باشد، می‌توانید با یک کلیک آن رنگ را در محدودهٔ تعیین‌شده حذف کنید.",
+              "en": "Use the zoom buttons above each preview to magnify it independently up to 4× while both frames stay fixed. If Connected to edges protects the sampled area, one click removes matching pixels within the chosen area.",
+              "ar": "كبّر كل صورة بصورة مستقلة حتى 4× باستخدام الأزرار فوقها مع ثبات إطارَي المعاينة. إذا أبقى وضع Connected to edges المنطقة المختارة، يمكنك إزالة اللون المطابق داخل المنطقة المحدّدة بنقرة واحدة."
+            },
+            {
+              "fa": "برای برش همهٔ فریم‌ها از Aspect ratio یک نسبت آماده انتخاب کنید یا با Keep نسبت فعلی را قفل کنید. با تغییر اندازهٔ کادر، این نسبت حفظ می‌شود. دکمهٔ Reset crop کنار فیلدهای برش و هم‌تراز با آن‌هاست.",
+              "en": "Choose an Aspect ratio preset or use Keep to lock the current crop proportions across frames and while resizing. Reset crop aligns with the crop inputs.",
+              "ar": "اختر نسبة جاهزة من Aspect ratio أو فعّل Keep لتثبيت نسبة الاقتصاص الحالية عبر الإطارات وعند تغيير الحجم. يظهر زر Reset crop بمحاذاة حقول الاقتصاص."
             }
           ]
         },

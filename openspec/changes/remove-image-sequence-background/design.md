@@ -30,14 +30,18 @@ Identify the active removal scope beside the control. If **Connected to edges** 
 
 Keep **Preview background colour** and **Checkerboard** in the result caption. Start each editor session with a checkerboard. Draw the chosen backdrop behind the result only, including after applying a crop or switching frames. Keep this display choice separate from the source pixels, removal palette, PNG conversion and prepared output state.
 
-Size both preview frames from the available panel width and viewport height. Give each frame its own zoom and scroll position.
+Size both preview frames from the available panel width and viewport height. Put each zoom group in the caption directly above its own preview. Give each frame its own zoom and scroll position.
 Keep the preview mounted while decoding the next frame or zoom level, with sampling paused until it is ready.
 
 Place crop labels and pixel inputs on separate grid rows. Center **Reset crop** on the input row.
 The color picker handles Escape before it can dismiss the enclosing editor.
 
-Use one normalized crop rectangle for the whole batch. A frame's decoded dimensions determine
-its pixel crop. Show the rectangle over the original and the cropped output in the processed
+Use one normalized crop rectangle for the whole batch. **Free** maps its relative bounds to each frame's decoded dimensions. Choosing **Original** captures the source frame's pixel ratio. Choosing it or a numeric preset enables **Keep** and centers the largest matching rectangle inside the current crop. Checking **Keep** directly captures the crop's current pixel ratio without moving the rectangle. Display **Custom** for a ratio outside the presets.
+
+Anchor the opposite corner when resizing a locked crop. Editing W or H adjusts the paired dimension while X and Y move the crop. Selecting **Free** or clearing **Keep** releases the lock. **Reset crop** and turning **Crop** off restore the full frame and clear the lock. These controls affect only the crop and preserve the separate rectangles used by **Limit to area**.
+
+For a locked crop, map the relative center and bounds to each frame and fit the locked pixel ratio within those bounds. Round to source pixels consistently in the preview and prepared PNGs.
+Show the rectangle over the original and the cropped output in the processed
 preview. Key the full frame first so cropping does not change which pixels are connected to the
 source edges, then retain the requested rectangular region at its original pixel scale. Turning
 off **Remove matching colour** keeps only the crop operation.

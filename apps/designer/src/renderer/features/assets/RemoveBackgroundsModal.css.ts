@@ -39,7 +39,12 @@ export const original = style({
 });
 export const zoomedOriginal = style([
   original,
-  { width: 'max-content', minWidth: '100%', height: 'max-content', placeItems: 'start center' },
+  {
+    width: 'max-content',
+    minWidth: '100%',
+    height: 'max-content',
+    placeItems: 'start center',
+  },
 ]);
 export const cropImage = style({
   position: 'relative',
@@ -78,18 +83,33 @@ export const frame = style([
   },
 ]);
 export const resultScroll = style([sourceScroll, { display: 'flex' }]);
-export const canvas = style({ display: 'block', flex: 'none', margin: 'auto', height: 'auto' });
-export const originalCanvas = style({ display: 'block', width: '100%', height: 'auto' });
+export const canvas = style({
+  display: 'block',
+  flex: 'none',
+  margin: 'auto',
+  height: 'auto',
+});
+export const originalCanvas = style({
+  display: 'block',
+  width: '100%',
+  height: 'auto',
+});
 export const framePicker = style({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) auto auto auto',
+  gridTemplateColumns: 'minmax(0, 1fr) auto',
   gap: '0.75rem',
-  '@media': {
-    '(max-width: 39rem)': { gridTemplateColumns: 'minmax(0, 1fr) auto' },
-  },
 });
+export const ratioChoice = style({ width: '6.5rem' });
+export const zoomControls = style([
+  actions,
+  { flexWrap: 'nowrap', marginInlineStart: 'auto', gap: '0.3rem' },
+]);
 export const position = style([meta, { textAlign: 'center', fontVariantNumeric: 'tabular-nums' }]);
-export const zoomLevel = style({ minWidth: '2rem', textAlign: 'center', fontSize: '0.8rem' });
+export const zoomLevel = style({
+  minWidth: '2rem',
+  textAlign: 'center',
+  fontSize: '0.8rem',
+});
 export const colourSettings = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
@@ -161,7 +181,11 @@ export const resetCrop = style({
   gridColumn: '5',
   gridRow: '2',
   '@media': {
-    '(max-width: 32rem)': { gridColumn: '1 / -1', gridRow: '3', justifySelf: 'end' },
+    '(max-width: 32rem)': {
+      gridColumn: '1 / -1',
+      gridRow: '3',
+      justifySelf: 'end',
+    },
   },
 });
 export const toggle = style({

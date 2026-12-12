@@ -5,6 +5,9 @@
 - [x] 1.3 Convert the full-resolution frames to transparent PNGs in a single ZIP with progress, cancellation and actionable errors.
 - [x] Default to all matching pixels and constrain edge softness to the tolerance range.
 - [x] Add a shared crop rectangle with optional color removal.
+- [x] Move the original and result zoom controls into the captions above their respective previews.
+- [x] Add **Aspect ratio** and **Keep**, preset fitting, current-ratio capture, locked pointer and pixel edits, unlock and reset.
+- [x] Map locked crops at source pixel scale for preview and conversion across different frame dimensions, independently of color areas.
 - [x] Align **Reset crop** with the four pixel inputs and measure their centers in Chromium.
 - [x] Verify Escape dismisses the color picker and preserves the editor after entering a color.
 - [x] Show **Crop or remove backgrounds…** in the sequence dialog and use the same title in the editor.
@@ -30,6 +33,9 @@
 - [x] Verify enclosed colors are eligible by default, sampled colors are removed and opacity is
       retained beyond tolerance.
 - [x] Verify crop position across different frame sizes and crop-only output.
+- [x] Verify each zoom group is in its own caption above the corresponding preview, with equal and stable preview geometry.
+- [x] Verify centered preset fitting, **Original**, **Custom**, opposite-corner anchoring, paired W/H edits, X/Y movement, **Free**, **Reset crop** and disabling **Crop**.
+- [x] Verify locked ratio, relative center, source pixel rounding and matching preview and PNG bounds across different frame sizes. Check that color areas remain independent.
 - [x] Verify edge connectivity is based on the full frame when combining keying with crop.
 - [x] Verify the entry label and editor title, default **None**, explicit color selection and clearing, including preview and PNG alpha.
 - [x] Verify ordinary clicks and crop gestures never sample, the eyedropper starts off in the picker and Escape or outside dismissal disarms it.
