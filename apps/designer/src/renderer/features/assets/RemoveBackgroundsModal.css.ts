@@ -65,6 +65,13 @@ export const sourceScroll = style({
   width: '100%',
   height: '100%',
   overflow: 'auto',
+  // The global track is transparent. Here it would expose the comparison
+  // colour (or the checkerboard) through the rails and their intersection.
+  scrollbarColor: `${colors.textMuted} ${colors.background}`,
+  selectors: {
+    '&::-webkit-scrollbar-track': { background: colors.background },
+    '&::-webkit-scrollbar-corner': { background: colors.background },
+  },
   containerType: 'size',
 });
 export const frame = style([

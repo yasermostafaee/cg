@@ -7299,3 +7299,4 @@ the same element.
 - WHEN **Prepare PNGs** finishes THEN **Import images** adds the processed frames directly to Project Assets with ordinary image deduplication, and **Download PNG ZIP** packages those same PNGs. The prepared files preserve the filename stems and numbering, and use the original dimensions when crop is off.
 - WHEN a prepared batch contains a sequence of at least two numbered PNGs THEN **Use for video…** opens the standard sequence review with the prepared files and keeps the selected frame rate.
 - WHEN conversion is cancelled, a source cannot be processed or output names collide THEN Designer produces no partial ZIP and identifies any file error.
+- WHEN either preview scrolls THEN its scrollbar tracks and corner use an opaque theme background independent of the checkerboard and the preview color.

@@ -126,6 +126,7 @@ The original and result previews SHALL each support independent magnification an
 - **WHEN** the author changes zoom with or without a crop
 - **THEN** the two preview frames keep their positions and equal dimensions throughout zoom changes
 - **AND** each image magnifies and scrolls within its own frame independently
+- **AND** both scrollbar tracks and their corner stay opaque with a checkerboard or a solid preview color
 - **AND** the dialog and its controls stay in place while the preview loads
 
 #### Scenario: Remove a sampled color from enclosed areas or protect those areas explicitly

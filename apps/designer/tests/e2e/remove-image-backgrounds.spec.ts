@@ -471,6 +471,41 @@ test.describe('D-224 — remove a shared image background', () => {
     expect(await original.boundingBox()).toEqual(sourcePosition);
   });
 
+  test('keeps opaque scrollbars on both zoomed images, including over a red preview', async ({
+    app,
+    page,
+  }) => {
+    await app.newProject('Preview scrollbars');
+    const selection = await openSequenceImport(page);
+    await chooseImages(page, selection, [await fixture(page, 'red-01.png', 1280, 720)]);
+    const dialog = await openBackgroundTool(page, selection);
+    await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Zoom result in', exact: true }).click();
+    const tracks = async () =>
+      Promise.all(
+        ['original', 'result'].map(async (name) => {
+          const scroller = dialog.getByTestId(name + '-preview-frame').locator(':scope > div');
+          await expect
+            .poll(() =>
+              scroller.evaluate(
+                (el) => el.scrollWidth > el.clientWidth && el.scrollHeight > el.clientHeight,
+              ),
+            )
+            .toBe(true);
+          return scroller.evaluate((el) => getComputedStyle(el).scrollbarColor);
+        }),
+      );
+    const initial = await tracks();
+    expect(initial[0]).toMatch(/^rgb\([^)]+\) rgb\([^)]+\)$/u);
+    expect(initial[1]).toBe(initial[0]);
+    await enterColour(page, dialog, 'FF0000', 'Preview background colour');
+    await expect(dialog.getByTestId('result-preview-frame')).toHaveCSS(
+      'background-color',
+      'rgb(255, 0, 0)',
+    );
+    expect(await tracks()).toEqual(initial);
+  });
+
   test('changes the preview background alone, including after preparing PNGs', async ({
     app,
     page,

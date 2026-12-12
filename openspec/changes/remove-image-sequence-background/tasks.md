@@ -6,6 +6,8 @@
 - [x] Default to all matching pixels and constrain edge softness to the tolerance range.
 - [x] Add a shared crop rectangle with optional color removal.
 - [x] Move the original and result zoom controls into the captions above their respective previews.
+- [x] Give both scrollbars and their intersection an opaque track independent of the comparison backdrop.
+- [x] Check the two zoomed frames against a bright solid backdrop and the checkerboard in Chromium.
 - [x] Add **Aspect ratio** and **Keep**, preset fitting, current-ratio capture, locked pointer and pixel edits, unlock and reset.
 - [x] Map locked crops at source pixel scale for preview and conversion across different frame dimensions, independently of color areas.
 - [x] Align **Reset crop** with the four pixel inputs and measure their centers in Chromium.
