@@ -98,6 +98,11 @@ export interface PropertyDescriptor {
 // ElementBase; the CSS `filter` is also on ElementBase).
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** B-486 — intrinsic text ignores authored width, height and automatic wrapping. */
+export function isAutoSizedText(element: Element): boolean {
+  return element.type === 'text' && element.fitMode === 'autosize';
+}
+
 const TRANSFORM: readonly PropertyDescriptor[] = [
   {
     property: 'position.x',
@@ -155,6 +160,7 @@ const TRANSFORM: readonly PropertyDescriptor[] = [
     fieldKind: 'number',
     label: 'Width',
     read: (el) => el.transform.size.w,
+    keyframeable: (el) => !isAutoSizedText(el),
     multiSelect: true,
     step: 1,
     min: 0,
@@ -165,6 +171,7 @@ const TRANSFORM: readonly PropertyDescriptor[] = [
     fieldKind: 'number',
     label: 'Height',
     read: (el) => el.transform.size.h,
+    keyframeable: (el) => !isAutoSizedText(el),
     multiSelect: true,
     step: 1,
     min: 0,

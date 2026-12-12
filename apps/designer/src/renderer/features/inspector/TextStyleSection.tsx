@@ -11,6 +11,7 @@ import { elementDataField } from '../../state/slices/fields.js';
 import { DigitsField } from './DigitsField.js';
 import { effectiveColorAt, effectiveNumberAt } from '../timeline/keyframe-helpers.js';
 import { KeyframeDot } from './keyframe-diamond.js';
+import { isAutoSizedText } from './field-registry.js';
 import { applyFillModeChange } from './fill-commit.js';
 import { hasSizeKeyframes, switchTextToAutoSize, switchTextToFixedSize } from './sizing-commit.js';
 import { SizingAutoConfirmModal } from './SizingAutoConfirmModal.js';
@@ -63,7 +64,7 @@ export function TextStyleSection({
     (st) => st.scene !== null && elementDataField(st.scene, id) !== undefined,
   );
   // TEXT-FIT-01 — shrink-to-fit keeps the authored box, so it is a FIXED box (it read as Auto).
-  const sizingValue = element.fitMode === 'autosize' ? 'auto' : 'fixed';
+  const sizingValue = isAutoSizedText(element) ? 'auto' : 'fixed';
   const shrinking = element.fitMode === 'shrink-to-fit';
   // D-046 — guard the switch TO auto when the element has size keyframes (they
   // become content-driven, so they're removed on confirm). No modal otherwise.
@@ -76,11 +77,12 @@ export function TextStyleSection({
       switchTextToFixedSize(element);
       return;
     }
-    if (element.fitMode === 'autosize') return; // already auto — no-op
+    if (sizingValue === 'auto') return; // already auto — no-op
     if (hasSizeKeyframes(element)) setConfirmAuto(true);
     else switchTextToAutoSize([id]);
   };
-  const wrapValue = element.wrap === false ? 'no' : 'yes';
+  // Auto honours explicit newlines only. Preserve the author's Fixed preference.
+  const wrapValue = sizingValue === 'auto' || element.wrap === false ? 'no' : 'yes';
   const verticalAlign = element.verticalAlign ?? 'top';
   // Evaluated-at-playhead values so animated text fields reflect the canvas and a
   // colour edit's result shows immediately (B-005/B-006).
@@ -165,6 +167,7 @@ export function TextStyleSection({
             <span className={s.label}>Text Wrap</span>
             <TogglePair
               value={wrapValue}
+              disabled={sizingValue === 'auto'}
               options={[
                 { value: 'yes', label: 'Yes' },
                 { value: 'no', label: 'No' },
@@ -346,8 +349,10 @@ export function TogglePair<T extends string>({
   value,
   options,
   onChange,
+  disabled = false,
 }: {
   value: T;
+  disabled?: boolean;
   options: readonly [{ value: T; label: string }, { value: T; label: string }];
   onChange: (v: T) => void;
 }): JSX.Element {
@@ -360,6 +365,7 @@ export function TogglePair<T extends string>({
             key={opt.value}
             variant="bare"
             className={cx(s.toggleOption, active && s.toggleOptionActive)}
+            disabled={disabled}
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
           >

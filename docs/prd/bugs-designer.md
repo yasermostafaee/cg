@@ -5063,6 +5063,12 @@ Saving and connecting an Excel sample surfaced a raw browser error if the select
 
 **Expected / regression:** Use the current measured box for selection, inline editing and binding, with the same position, direction and zoom as the outline. Check both edits without toggling Sizing.
 
+## [~] B-486 — Disable ineffective settings on Auto text ⟨priority: medium⟩ — `openspec/changes/disable-ignored-auto-text-controls/`
+
+**Repro / Actual:** Text Wrap and manual width and height edits remain available when the runtime sizes text to its content.
+
+**Expected / regression:** Disable automatic wrapping and manual dimensions in Auto. Keep explicit newlines and horizontal alignment usable. Preserve the Fixed wrapping preference and existing sizing safeguards.
+
 ## [~] B-490 — Keep still artwork visible throughout marked Freeze playback ⟨priority: high⟩ — `openspec/changes/play-marked-native-freeze-to-end/`
 
 **Repro / Actual:** Rehearse a 25 fps title with Hold start 19, Outro start 41 and end 50. The author sees a jump to 41 and removing the nested title makes the remaining static bar disappear at the start of the exit.

@@ -13,6 +13,7 @@ import { CollapseSection } from './CollapseSection.js';
 import { ColorField, NumberField, SelectField } from './controls.js';
 import { FillField } from './FillPopover.js';
 import { MultiKeyframeDot } from './keyframe-diamond.js';
+import { isAutoSizedText } from './field-registry.js';
 import { Seg, SingleField, transformFieldProps } from './transform-fields.js';
 import {
   sharedEditableProperties,
@@ -117,6 +118,9 @@ export function MultiSelectSection({ elements }: { elements: readonly Element[] 
   const hasLockedComposition = useDesignerSelector((state) =>
     [...compositionAspects.keys()].some((id) => isAspectLocked(state, id)),
   );
+  const sizeWithheld = elements.some(isAutoSizedText)
+    ? 'Choose Fixed sizing for all selected text to edit Width and Height.'
+    : undefined;
   const lockedScaleReason = hasLockedComposition
     ? 'A selected composition keeps its proportions. Resize with Width or Height.'
     : hasLockedLiveSource
@@ -253,8 +257,8 @@ export function MultiSelectSection({ elements }: { elements: readonly Element[] 
                 )}
                 {(has('size.w') || has('size.h')) && (
                   <div className="cg-input-group">
-                    {has('size.w') && <Seg {...tf('size.w')} />}
-                    {has('size.h') && <Seg {...tf('size.h')} />}
+                    {has('size.w') && <Seg {...tf('size.w')} withheld={sizeWithheld} />}
+                    {has('size.h') && <Seg {...tf('size.h')} withheld={sizeWithheld} />}
                   </div>
                 )}
                 {(has('scale.x') || has('scale.y')) && (

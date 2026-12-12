@@ -9,7 +9,12 @@ import {
   hasKeyframeAt,
   keyframeVariantFor,
 } from '../timeline/keyframe-helpers.js';
-import { descriptorFor, isKeyframeable, withheldReason } from './field-registry.js';
+import {
+  descriptorFor,
+  isAutoSizedText,
+  isKeyframeable,
+  withheldReason,
+} from './field-registry.js';
 import { Seg, SingleField, transformFieldProps } from './transform-fields.js';
 import * as s from './TransformSection.css.js';
 import { renderedTransformAt } from '../../state/slices/arrangements.js';
@@ -101,6 +106,9 @@ export function TransformSection({ element, selectedKeyframe }: Props): JSX.Elem
     descriptorFor(element, 'opacity') === undefined
       ? (withheldReason(element, 'opacity') ?? 'Not available for this element')
       : undefined;
+  const sizeWithheld = isAutoSizedText(element)
+    ? 'Choose Fixed sizing to edit Width and Height.'
+    : undefined;
   const lockedComposition = aspectLocked && compositionAspect !== undefined;
   const scaleWithheld = lockedComposition
     ? 'Turn off Keep proportions to edit scale directly. Resize with Width or Height.'
@@ -160,11 +168,13 @@ export function TransformSection({ element, selectedKeyframe }: Props): JSX.Elem
         <Seg
           {...transformFieldProps('size.w', sizeW, commitW)}
           point={indicatorFor('size.w')}
+          withheld={sizeWithheld}
           onCommitBoundary={sizeBoundary}
         />
         <Seg
           {...transformFieldProps('size.h', sizeH, commitH)}
           point={indicatorFor('size.h')}
+          withheld={sizeWithheld}
           onCommitBoundary={sizeBoundary}
         />
       </div>
