@@ -16,6 +16,13 @@ For an effective timed Hold, Designer SHALL offer an automatic timer origin and 
 - **THEN** the graphic plays the initial 4 seconds and waits 6 seconds at Outro start
 - **AND** choosing Hold start instead leaves only 2 seconds of waiting
 
+#### Scenario: Freeze completes a Follow Lottie after its full timed Hold
+
+- **GIVEN** a 50 fps composition with Hold start at 50, Outro start at 75, end at 100 and a timed 400 ms Freeze
+- **WHEN** 2000 ms have elapsed since Play
+- **THEN** the 500 ms Outro is 100 ms into its exit and finishes at 2400 ms
+- **AND** the content-driven variant still completes on its content clock
+
 #### Scenario: Timed looping ends between markers
 
 - **GIVEN** a 4-second Middle and a 6-second timer beginning at Hold start

@@ -312,6 +312,13 @@ describe('D-186 — Follow Freeze uses one picture and root cursor', () => {
       expect(lastFrame()).toBe(225);
       const heldIndex = handles[0]!.frames.lastIndexOf(225);
       await clock.advance(1_000);
+      if (holdSource === 'timed') {
+        // D-226 — 1500 ms to Outro start, 400 ms parked, then a 500 ms exit.
+        // At the old 2000 ms checkpoint only the first 5 exit frames have played.
+        expect(lastFrame()).toBe(230);
+        expect(document.body.classList.contains('cg-pending')).toBe(false);
+        await clock.advance(400);
+      }
       expect(lastFrame()).toBe(250);
       expect(document.body.classList.contains('cg-pending')).toBe(true);
       const exit = handles[0]!.frames.slice(heldIndex);
