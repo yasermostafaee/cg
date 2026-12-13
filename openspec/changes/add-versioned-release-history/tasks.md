@@ -48,11 +48,18 @@
       The four-page installation guide calls for matching Control and Bridge minor versions.
       All 106 release tests and 16 focused Windows browser checks passed. Both production
       apps and the public history carry identical notes without a candidate label on 1.4.0.
-- [ ] 1.19 Verify the three installer identities, the included installation PDF, local
+- [x] 1.19 Verify the three installer identities, the included installation PDF, local
       documentation and completed Windows and Linux runs for the customer build.
-- [ ] 1.20 Verify the numbered customer status in all three languages with the pinned
+      [Windows packaging](https://github.com/yasermostafaee/cg/actions/runs/49043451807/job/150858124687)
+      produced all three x64 installers from `ba014113`. All 15 Windows jobs passed.
+      The local copies match the artifact hashes. The four-page Persian installation
+      guide matches the copy embedded in each installer. Verified all five ZIP entries,
+      258 localized chapters and 210 offline images.
+- [x] 1.20 Verify the numbered customer status in all three languages with the pinned
       Chromium on Ubuntu 24.04. Both initial attempts on Ubuntu 26.04 stopped during
       the browser installation before the tests ran (P-046).
+      [Linux Playwright](https://github.com/yasermostafaee/cg/actions/runs/49051243708/job/150880639274)
+      passed on `a0b5bd75`, which retains the application and installer sources of `ba014113`.
 
 ## 2. Generator and delivery
 
@@ -110,10 +117,11 @@
       displayed the published release and delivered build, and navigated to page two.
 - [x] 3.15 The [Linux Playwright job](https://github.com/yasermostafaee/cg/actions/runs/49030040899/job/150819961970)
       on `dfaa1933` passed the pre-existing version history scenarios.
-- [ ] 3.18 Verify the current-build history in both apps on Linux and the Windows installer results.
 - [x] 3.16 The release unit suites and both Windows Edge app-version suites passed. The grouped
       topics open independently, respond to the keyboard, and display localized counts in RTL.
       Public history omits customer handover dates and retains recorded release dates.
 - [x] 3.17 Windows Edge verified Control's English, Persian and Arabic interface settings, its
       default on reopening, and Designer's English default from Home and Help. The standalone page
       verified all supported language fragments, the Persian default and an unknown-language fallback.
+- [x] 3.18 Verify the current-build history in both apps on Linux and the Windows installer results.
+      See 1.19 and 1.20 for the customer build and its verification runs.

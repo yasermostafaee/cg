@@ -38,6 +38,12 @@
 - [x] Verify in Chromium that both captions stay visible through the three amber color cycles. Check the 500 ms **fade-left** exit after 30 seconds, refill on completion and immediate refill with **None**.
 - [x] Verify an older Maghrib project opens with its saved values. Confirm the editor derives the
       hour from the row's deadline even when a different timetable date is selected.
-- [ ] Record the Linux Playwright run for the explicit deadline changes. The preceding
-      [Linux Playwright run](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080)
-      passed on `fcf186f9` before explicit deadline scheduling.
+- [x] Record the Linux Playwright run for the explicit deadline changes.
+      [Linux Playwright](https://github.com/yasermostafaee/cg/actions/runs/49051243708/job/150880639274)
+      passed on `a0b5bd75`. The late Play case during retention passed on its first retry.
+      The [earlier run](https://github.com/yasermostafaee/cg/actions/runs/48384841224/job/148592542080)
+      on `fcf186f9` predates explicit deadline scheduling.
+- [x] Synchronize late Play and replay with the preview iframe before advancing the paused
+      test clock. Preserve the 64 ms sample, both visible captions and the original deadlines.
+      In Windows Chromium the retention case passed 15 consecutive trials with this
+      synchronization. All four starter scenarios then passed with retries disabled.

@@ -28,7 +28,11 @@
 - [x] Both apps passed 16 focused Windows browser checks for history, reading and print.
       All 105 release tests passed, including outdated UI, replaced screenshots and a missing
       in-app history. Compared both production builds with the reviewed manual files.
-- [ ] Record the carrying Linux guide tests and Windows installer checks.
+- [x] Record the carrying Linux guide tests and Windows installer checks.
+      The [Linux browser tests](https://github.com/yasermostafaee/cg/actions/runs/49051243708/job/150880639274)
+      passed on `a0b5bd75` with the same application payload as the
+      [Windows installers](https://github.com/yasermostafaee/cg/actions/runs/49043451807/job/150858124687)
+      built from `ba014113`. Verified the offline chapters and illustrations in all three languages.
 
 ## Printing
 

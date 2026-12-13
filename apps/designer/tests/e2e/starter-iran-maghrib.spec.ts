@@ -206,6 +206,16 @@ test('D-221 — Home opens a live demo and Preview highlights and replaces two c
   await expect.poll(async () => (await artworkSample(masthead)).sha256).toBe(sunset?.sha256);
 });
 
+async function playWithPausedClock(app: DesignerApp) {
+  await app.play();
+  // Play crosses the iframe asynchronously. Start the 64 ms sample only once the
+  // repeater has started, so the second city's 45 ms entrance stagger is included.
+  await expect(
+    app.previewFrame.locator('body:not(.cg-pending) [data-cg-repeater-motion]'),
+  ).toHaveCount(6);
+  await app.page.clock.runFor(64);
+}
+
 async function playAfterDeadline(app: DesignerApp, elapsedMs: number) {
   const { page } = app;
   const { clock } = page;
@@ -220,8 +230,7 @@ async function playAfterDeadline(app: DesignerApp, elapsedMs: number) {
   // Keep the loaded preview idle through the deadline. Play must read the current wall clock.
   await clock.pauseAt(openedAt);
   await clock.setSystemTime(deadline + elapsedMs);
-  await app.play();
-  await clock.runFor(64);
+  await playWithPausedClock(app);
   const rows = app.previewFrame.locator('[data-cg-repeater-row]:visible');
   await expect(rows).toHaveCount(6);
   return {
@@ -292,8 +301,7 @@ test('D-221 — Play during retention starts both cities green and uses only the
   await app.stop();
   await page.clock.runFor(3500);
   await expect(app.previewFrame.locator('body')).toHaveClass(/cg-pending/);
-  await app.play();
-  await page.clock.runFor(64);
+  await playWithPausedClock(app);
   await expect(names).toHaveText(cityOrder.slice(2, 8));
   await expect(times.first()).toHaveText('۱۷:۴۴');
   await expect(cards.first()).not.toHaveAttribute('data-cg-step-asset-id', /.+/);
