@@ -283,7 +283,7 @@ pnpm typecheck
 **GitHub Actions is running again**, and `.github/workflows/pr.yml` triggers on every
 push to `dev` (and to `main`) as well as on pull requests. CI is therefore the
 **authoritative** gate: it runs lint / typecheck / test / build **and the full Playwright
-suite on `ubuntu-latest`**, which is the only signal that settles pixel and layout
+suite on `ubuntu-24.04`**, which is the only signal that settles pixel and layout
 geometry. A Linux `gate:e2e` debt is discharged only by a COMPLETED, GREEN `e2e` job for
 the commit carrying the change, cited by its run URL — a run cancelled by a newer push is
 not a result (`cancel-in-progress: true`). See CLAUDE.md, "E2E coverage".

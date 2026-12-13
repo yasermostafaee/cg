@@ -688,7 +688,7 @@ origin dev` matches local — and only claim CI green after seeing the check's
     evidence outlives the session that produced it. A ticked box with no URL is not a
     discharge — it is a claim, and the next reader cannot check it.
 
-  CI runs the full Playwright suite on `ubuntu-latest` on every push to `dev` whose diff
+  CI runs the full Playwright suite on `ubuntu-24.04` on every push to `dev` whose diff
   can affect what renders, so obtaining one is ordinary practice rather than something to
   arrange.
 

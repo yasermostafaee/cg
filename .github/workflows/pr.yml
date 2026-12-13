@@ -20,7 +20,7 @@ on:
   # `dev` is where ALL work lands (see CLAUDE.md "Branching"): there are no
   # per-change branches and no PRs, so without `dev` here CI fired only on the
   # owner's end-of-day merge to `main` — always AFTER the fact. This job graph
-  # already runs the full Playwright suite on ubuntu-latest, so the Linux
+  # already runs the full Playwright suite on Linux, so the Linux
   # `gate:e2e` debt was never a missing capability, only a missing trigger.
   push:
     branches: [main, dev]
@@ -417,7 +417,8 @@ jobs:
     needs: changes
     # P-030 — and skip when this exact SHA already has a completed run that RAN it.
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.needs_e2e == 'true' && needs.changes.outputs.reuse != 'true'
-    runs-on: ubuntu-latest
+    # P-046 — Playwright 1.60 cannot install Chromium on Ubuntu 26.04 on a cold cache.
+    runs-on: ubuntu-24.04
     # P-038 — the two suites' `globalTimeout`s must SUM under this with room for setup and the
     # build; the arithmetic lives in `apps/runtime/playwright.config.ts`. 20 → 24 on 2026-09-24
     # (`MULTI-CHANNEL-01`): the Runtime suite measured 7.9 of its 8.0. 24 → 30 on 2026-09-30

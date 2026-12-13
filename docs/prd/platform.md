@@ -3296,6 +3296,13 @@ matches an accessible name as a SUBSTRING, so a `region` named `Outputs` also fi
 
 ## [~] P-046 — CI's `Install system deps for cached browser` fails on an apt index download, and takes the whole `e2e` job with it ⟨priority: high — it leaves every commit UNDISCHARGED while `ci` stays green, and it poisons the `dev` → `main` backstop⟩ — FILED 2026-09-09 by `RUNTIME-REPAIR-05`
 
+**Cold browser install for 1.4.0** (`openspec/changes/add-versioned-release-history/`).
+On `ba014113`, [attempt 1](https://github.com/yasermostafaee/cg/actions/runs/49043451780/job/150868928135)
+and [attempt 2](https://github.com/yasermostafaee/cg/actions/runs/49043451780/job/150874542152)
+both failed to install Chromium on Ubuntu 26.04 with Playwright 1.60. Pin the browser job
+to Ubuntu 24.04, supported by the locked browser registry. Keep the existing browser,
+launch probe, suite coverage, retries, deadlines and worker limits.
+
 **What happens.** The `e2e` job's `Install system deps for cached browser` step runs
 `pnpm --filter @cg/designer exec playwright install-deps chromium`. Its `apt-get update` fails
 to fetch one or more index files — `E: Some index files failed to download. They have been

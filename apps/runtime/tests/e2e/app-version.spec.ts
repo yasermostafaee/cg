@@ -43,6 +43,12 @@ test('P-077 — version history opens inside Station setup and returns to the st
     if (candidate) {
       await expect(first.locator(':scope > summary')).toContainText(label);
       await expect(first.locator('.planned')).toHaveCount(0);
+    } else {
+      await expect(first.locator(':scope > summary')).not.toContainText(label);
+      await expect(first.locator('[data-status]')).toHaveAttribute(
+        'data-status',
+        /^(prepared|published)$/u,
+      );
     }
   }
   await expect(history.locator('[id="en-version-1.3.0"] [data-status]')).toHaveText('Published');

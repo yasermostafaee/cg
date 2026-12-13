@@ -105,3 +105,9 @@ The public page SHALL omit the `next` draft and the per-version download section
 - **THEN** the application uses that entry exactly once
 - **WHEN** the tracked public history or either packaged history disagrees with the source
 - **THEN** installer packaging fails with the file to refresh
+
+#### Scenario: Check a customer build from a clean Linux browser installation
+
+- **WHEN** the verified release is a numbered customer version
+- **THEN** both applications display its prepared or published status without a trial label in any language
+- **AND** the Linux browser job uses a runner supported by the locked Playwright version even on a browser cache miss

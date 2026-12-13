@@ -50,6 +50,9 @@
       apps and the public history carry identical notes without a candidate label on 1.4.0.
 - [ ] 1.19 Verify the three installer identities, the included installation PDF, local
       documentation and completed Windows and Linux runs for the customer build.
+- [ ] 1.20 Verify the numbered customer status in all three languages with the pinned
+      Chromium on Ubuntu 24.04. Both initial attempts on Ubuntu 26.04 stopped during
+      the browser installation before the tests ran (P-046).
 
 ## 2. Generator and delivery
 
